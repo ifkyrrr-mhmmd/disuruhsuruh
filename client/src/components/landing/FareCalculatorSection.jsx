@@ -15,25 +15,25 @@ export default function FareCalculatorSection() {
       from: 'Mall Lembuswana',
       to: 'Kosan Jl. Pramuka (Samarinda Ulu)',
       distanceKm: 3.5,
-      fare: 12500,
+      fare: 17000,
       duration: 15,
     },
     {
       id: 'r2',
-      title: 'Pasar Segiri ➔ Juanda',
+      title: 'Pasar Segiri -> Juanda',
       from: 'Pasar Segiri',
       to: 'Jl. Juanda (Air Hitam)',
       distanceKm: 4.8,
-      fare: 16400,
+      fare: 19000,
       duration: 20,
     },
     {
       id: 'r3',
-      title: 'Big Mall ➔ Samarinda Seberang',
+      title: 'Big Mall -> Samarinda Seberang',
       from: 'Big Mall (Untung Suropati)',
       to: 'Jl. Bung Tomo (Seberang)',
       distanceKm: 7.2,
-      fare: 23600,
+      fare: 25000,
       duration: 25,
     },
   ];
@@ -48,9 +48,9 @@ export default function FareCalculatorSection() {
 
   const handleSliderChange = (km) => {
     setCustomKm(km);
-    // Formula tarif dasar kurir: Rp8.000 (0-2 km) + Rp3.000 / km berikutnya
-    const extra = Math.max(0, km - 2);
-    const calculated = 8000 + Math.round(extra * 3000);
+    // Formula tarif dasar kurir motor SOP Bab 1: Rp15.000 (0-3 km) + Rp2.000 / km berikutnya
+    const extraKm = km > 3 ? Math.ceil(km - 3) : 0;
+    const calculated = 15000 + extraKm * 2000;
     setSelectedRoute({
       id: 'custom',
       title: 'Rute Anda',
