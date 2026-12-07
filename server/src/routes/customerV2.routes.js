@@ -1,0 +1,62 @@
+import { Router } from 'express';
+import orderV2Controller from '../controllers/orderV2.controller.js';
+import { validate } from '../middlewares/validate.js';
+import { rateLimit } from '../middlewares/rateLimit.js';
+import {
+  nanoIdParamSchema,
+  routeQuerySchema,
+  estimateV2Schema,
+  createCustomerOrderSchema,
+  customerCancelSchema,
+  switchPaymentMethodSchema,
+} from '../validators/orderV2.validator.js';
+
+const router = Router();
+
+router.get('/services', rateLimit({ max: 120 }), orderV2Controller.getServices);
+
+router.get(
+  '/pricing/route',
+  rateLimit({ max: 60 }),
+  validate(routeQuerySchema, 'query'),
+  orderV2Controller.getRoute
+);
+
+router.post(
+  '/pricing/estimate',
+  rateLimit({ max: 60 }),
+  validate(estimateV2Schema),
+  orderV2Controller.estimatePrice
+);
+
+router.post(
+  '/orders',
+  rateLimit({ max: 15, message: 'Terlalu banyak pengajuan pesanan. Coba lagi nanti.' }),
+  validate(createCustomerOrderSchema),
+  orderV2Controller.createOrder
+);
+
+router.get(
+  '/orders/:nanoId',
+  rateLimit({ max: 120 }),
+  validate(nanoIdParamSchema, 'params'),
+  orderV2Controller.trackOrder
+);
+
+router.patch(
+  '/orders/:nanoId/cancel',
+  rateLimit({ max: 10 }),
+  validate(nanoIdParamSchema, 'params'),
+  validate(customerCancelSchema),
+  orderV2Controller.cancelOrder
+);
+
+router.patch(
+  '/orders/:nanoId/payment-method',
+  rateLimit({ max: 15 }),
+  validate(nanoIdParamSchema, 'params'),
+  validate(switchPaymentMethodSchema),
+  orderV2Controller.switchPaymentMethod
+);
+
+export default router;

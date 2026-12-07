@@ -383,99 +383,76 @@ Seluruh endpoint di bawah prefix `/api/v1/admin/*` wajib melewati `authenticate`
 
 ## 7. Kontrak Integrasi Backend Express (FS) <-> Layanan AI Engineer (AE)
 
-Diselaraskan dari Google Doc **Disuruhsuruh API Contract** tim AE + pembaruan fitur terbaru (dengan wrapper `{ status, data }` dan header opsional `Authorization: Bearer <AE_API_KEY>`).
+Diselaraskan 100% dengan OpenAPI 3.1.0 **Smart Pricing Predictor API V2 (2-Layer)** dan **DISURUHSURUH RAG API Handover**.
 
-- **Environment Server Express:**
-  - `AE_PREDICT_BASE_URL`: contoh `https://ai.disuruhsuruh.id/api/v1` (lokal `http://localhost:8000/api/v1`)
-  - `AE_CHATBOT_BASE_URL`: dapat sama dengan `AE_PREDICT_BASE_URL` atau URL terpisah jika AE men-deploy Chatbot di server berbeda
-  - `AE_API_KEY`: opsional Bearer token internal
-  - **Timeout keras Express:** `3000 ms` (jika timeout / 5xx / JSON invalid -> aktifkan rumus fallback Express dan catat `is_fallback = true` ke `ai_inference_logs`).
-
-### 7.1 `POST /predict/antar_barang`
-- **Request (Express -> AE):**
-  ```json
-  {
-    "vehicle_type": "motor",
-    "distance_km": 8.4,
-    "pickup_location": "Samarinda Ulu",
-    "delivery_location": "Samarinda Seberang",
-    "additional_stops": 1,
-    "urgency_level": "normal",
-    "item_condition": "standard",
-    "is_night_order": false
-  }
-  ```
-  *(Catatan sinkronisasi ke AE: pastikan konfirmasi eksak `item_condition: "heavy"` vs `"heavy_cargo"` dan `is_night_order: boolean` vs `0/1`; `distance_km` mendukung nilai `> 25.0` selama dalam batas Kota Samarinda).*
-
-### 7.2 `POST /predict/titip_beli`
-- **Request (Express -> AE):**
-  ```json
-  {
-    "item_count": 5,
-    "difficulty_item": "sedang/banyak",
-    "shopping_location": "Pasar Segiri",
-    "store_count": 2,
-    "difficulty_level": "kompleks",
-    "distance_km": 4.2
-  }
-  ```
-  *(Catatan sinkronisasi ke AE: pastikan ejaan `difficulty_item` tanpa typo `difficulnty_item` dan nilai string enum eksak; `recommended_price` khusus ongkos jasa di luar uang talangan barang).*
-
-### 7.3 `POST /predict/cleaning` (Cleaning Rumah & Kos)
-- **Request (Express -> AE):**
-  ```json
-  {
-    "distance_km": 6.5,
-    "customer_location": "Sungai Pinang",
-    "dirt_level": "general cleaning",
-    "worker_count": 2,
-    "duration_hours": 2.5
-  }
-  ```
-  *(Basecamp awal hitung jarak: Perumahan Citra Griya, Jl. Adam Malik, Karang Asam Ilir, Kec. Sungai Kunjang, Samarinda).*
-
-### 7.4 `POST /predict/cleaning_tandon` (Menyusul Minggu/Senin)
-- Menunggu daftar field resmi dan nilai enum dari tim AE pasca-pertemuan advisor.
-
-### 7.5 Format Response Standar 200 OK Semua Endpoint `/predict/*`
-```json
-{
-  "status": "success",
-  "data": {
-    "model_name": "antar_barang_motor_v1",
-    "recommended_price": 24000,
-    "currency": "IDR",
-    "breakdown": {
-      "base_tariff": 10000,
-      "distance_fee": 11000,
-      "additional_stops_fee": 3000
-    }
-  }
-}
-```
-*Catatan:* Jika `data.model_name` belum dikirim AE, Express otomatis mengisi fallback `ae-predict-<service_type>`. Express memvalidasi ulang `Number.isFinite(recommended_price) && recommended_price >= 0` sebelum menyimpan.
-
-### 7.6 `POST /companion/chat` (Chatbot Gen AI - Menunggu Detail Final AE)
-- **Target Request (Express -> AE):**
-  ```json
-  {
-    "session_id": "sess_a1b2c3d4",
-    "message": "Berapa tarif bersih-bersih kosan 2 jam?",
-    "history": [
-      { "role": "user", "content": "Halo" },
-      { "role": "assistant", "content": "Halo, ada yang bisa dibantu?" }
-    ]
-  }
-  ```
-- **Target Response 200 OK (AE -> Express):**
+### 7.1 Smart Pricing Predictor V2 (2-Layer Aditif Terbatas)
+- **Base URL:** `https://dzakyay.pythonanywhere.com/api/v1` (env: `AE_PREDICT_BASE_URL`)
+- **Timeout Express:** `5000 ms` (`AE_PREDICT_TIMEOUT_MS`), jika timeout/error -> otomatis fallback ke rumus Layer 1 SOP resmi di Express dan catat `is_fallback = true` ke `ai_inference_logs`.
+- **Zona Waktu `is_night_order`:** Wajib dikirim eksplisit oleh Express (`1` jika jam lokal 22.00-06.00 WITA, `0` di luar jam tersebut) karena server PythonAnywhere menggunakan UTC.
+- **Mapping `urgency_level`:** Endpoint motor menggunakan `'reguler' | 'urgent'`, endpoint mobil menggunakan `'normal' | 'urgent'` (otomatis dipetakan oleh Express).
+- **Endpoint Aktif:**
+  - `GET /api/v1/health` (cek status model `.joblib`)
+  - `POST /api/v1/predict/antar_barang_motor`
+  - `POST /api/v1/predict/antar_barang_mobil`
+  - `POST /api/v1/predict/titip_beli`
+- **Response 200 OK (FLAT JSON, tanpa pembungkus `data`):**
   ```json
   {
     "status": "success",
-    "data": {
-      "model_name": "disuruhsuruh-companion-v1",
-      "reply": "Tarif cleaning rumah mulai Rp60.000/petugas/jam dengan minimal 2 jam.",
-      "suggested_action": "open_order_form"
-    }
+    "service": "antar_barang_motor",
+    "architecture": "2-Layer Additive Bounded (SOP Base + ML Delta)",
+    "layer1_base_price": 28000,
+    "layer1_breakdown": {
+      "base_tariff": 15000,
+      "distance_fee": 8000,
+      "additional_stops_fee": 5000
+    },
+    "layer2_raw_delta_rp": 23800.5,
+    "layer2_delta_rp": 24000,
+    "layer2_alpha": 1.0,
+    "layer2_guardrail_rp": [0, 40000],
+    "layer2_share_pct": 46.15,
+    "raw_total_price": 52000,
+    "recommended_price": 52000,
+    "round_unit": 500,
+    "warnings": []
   }
   ```
-  *(Catatan: menunggu konfirmasi AE apakah response berbentuk JSON biasa atau Streaming SSE, serta nama field persis di endpoint yang sudah di-deploy AE).*
+
+### 7.2 Layanan Cleaning (Deterministik SOP Master Bab 3 & Bab 4 - Tanpa ML)
+API AE mengecualikan `cleaning` (`400 SERVICE_EXCLUDED_OR_INVALID`). Express menghitung langsung secara deterministik berdasarkan Master Operasional Internal disuruhsuruh:
+- **Cleaning Rumah & Kos (Bab 3, min 2 jam, alat & chemical include):**
+  - `light cleaning`: `Rp60.000/orang/jam`
+  - `general cleaning`: `Rp75.000/orang/jam`
+  - `heavy cleaning`: mulai `Rp90.000/orang/jam`
+  - Transport dari Basecamp Citra Griya: `0-5 km` Rp20.000, `>5-10 km` Rp30.000, `>10-15 km` Rp40.000, `>15-20 km` Rp50.000, `>20 km` menyesuaikan (flag konfirmasi Admin/WA).
+- **Cleaning Tandon / Toren (Bab 4, belum termasuk transport basecamp):**
+  - Kapasitas: `250-500 L` Rp150.000, `600-1000 L` Rp200.000, `1100-1500 L` Rp250.000, `1600-2000 L` Rp300.000, `2100-3000 L` Rp400.000, `>3000 L` Survey/custom.
+  - Kondisi: `normal` (+Rp0), `kotor_berat` (+Rp50.000 s/d Rp100.000/unit, estimasi awal +Rp50.000 + disclaimer), `ekstrem` (Survey/custom).
+  - Transport memakai tabel transport basecamp yang sama dengan Bab 3.
+
+### 7.3 DISURUHSURUH RAG Chatbot API
+- **Base URL:** `https://disuruhsuruh-rag-api.onrender.com` (env: `RAG_API_URL`)
+- **Auth Header (khusus di server Express, dilarang di frontend):** `Authorization: Bearer <RAG_API_TOKEN>`
+- **Endpoint:** `POST /chat` (plus `GET /health`, `GET /ready`)
+- **Timeout Express:** `60000 ms` (`RAG_TIMEOUT_MS`) karena cold start Render Free.
+- **Request (Express -> RAG API):**
+  ```json
+  {
+    "query": "Apa saja layanan yang tersedia di DISURUHSURUH?"
+  }
+  ```
+- **Response 200 OK (RAG API -> Express):**
+  ```json
+  {
+    "query": "Apa saja layanan yang tersedia di DISURUHSURUH?",
+    "answer": "Berikut layanan utama yang disediakan oleh Disuruhsuruh: Antar Barang, Titip Beli, dan Bersih-Bersih.",
+    "status": "answered",
+    "sources": [
+      { "category": "umum", "rank": 1, "similarity": 0.8119 }
+    ]
+  }
+  ```
+- **Penanganan Status:**
+  - `answered`: tampilkan jawaban di widget + disclaimer FAQ eksperimental.
+  - `insufficient_context` atau timeout/5xx: tampilkan jawaban sopan + tombol langsung WhatsApp Admin.
