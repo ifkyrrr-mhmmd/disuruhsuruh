@@ -144,7 +144,7 @@ export const sanitizeServiceDetails = (serviceType, raw) => {
       store_count: storeCount,
       difficulty_item: difficultyItem,
       difficulty_level: storeCount > 1 || difficultyItem === 'sulit/khusus' ? 'kompleks' : 'sederhana',
-      shopping_list: String(raw.shopping_list || '').trim() || '-',
+      shopping_list: String(raw.shopping_list || '').trim(),
       estimated_items_cost: Math.max(0, Number(raw.estimated_items_cost) || 0),
     };
   }

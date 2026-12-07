@@ -145,6 +145,26 @@ test('Katalog layanan, geofence Samarinda, dan estimasi 2-Layer / SOP berjalan',
   assert.equal(estRes.status, 200);
   assert.equal(estRes.body.data.recommended_price, 170000);
   assert.ok(estRes.body.data.disclaimer);
+
+  // Estimasi Titip Beli (Alfamidi) saat shopping_list masih kosong tidak boleh gagal validasi 400
+  const estTitip = await api('/pricing/estimate', {
+    method: 'POST',
+    body: {
+      service_type: 'titip_beli',
+      distance_km: 3.5,
+      pickup_district: 'Samarinda Kota',
+      dropoff_district: 'Samarinda Ulu',
+      service_details: {
+        shopping_location: 'Alfamidi',
+        item_count: 3,
+        store_count: 1,
+        difficulty_item: 'sederhana',
+        shopping_list: '',
+      },
+    },
+  });
+  assert.equal(estTitip.status, 200);
+  assert.ok(estTitip.body.data.recommended_price >= 20000);
 });
 
 test('Flow A (Jalur Cepat): Titip Beli + Talangan + Anti-IDOR + Switch COD/QRIS + Confirm COD', async () => {

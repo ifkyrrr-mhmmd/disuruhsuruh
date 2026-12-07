@@ -22,7 +22,7 @@ const shoppingDetailsSchema = Joi.object({
   store_count: Joi.number().integer().min(1).max(20).default(1),
   difficulty_item: Joi.string().valid('sederhana', 'sedang/banyak', 'sulit/khusus').default('sederhana'),
   difficulty_level: Joi.string().valid('sederhana', 'kompleks'),
-  shopping_list: Joi.string().trim().min(2).max(2000).default('-'),
+  shopping_list: Joi.string().trim().max(2000).allow('', null).default(''),
   estimated_items_cost: Joi.number().min(0).max(20000000).default(0),
 });
 
