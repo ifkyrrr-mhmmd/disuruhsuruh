@@ -1,23 +1,28 @@
 import React from 'react';
-import { AlertCircle, CheckCircle, Info, X } from 'lucide-react';
+import { AlertCircle, CheckCircle, Info } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from './Dialog';
 
 export default function ModernAlertDialog({
   isOpen,
   title = 'Pemberitahuan',
   message,
   buttonLabel = 'Mengerti',
-  variant = 'error', // 'error' | 'success' | 'info'
+  variant = 'error',
   onClose,
 }) {
-  if (!isOpen) return null;
-
   const isError = variant === 'error';
   const isSuccess = variant === 'success';
 
   return (
-    <div className="fixed inset-0 z-50 bg-charcoal-950/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 animate-scaleUp text-center">
-        {/* Icon */}
+    <Dialog
+      open={Boolean(isOpen)}
+      onOpenChange={(open) => {
+        if (!open && onClose) {
+          onClose();
+        }
+      }}
+    >
+      <DialogContent hideClose className="max-w-sm text-center space-y-4">
         <div className="flex justify-center">
           <div
             className={`w-12 h-12 rounded-full flex items-center justify-center ${
@@ -38,19 +43,17 @@ export default function ModernAlertDialog({
           </div>
         </div>
 
-        {/* Content */}
         <div className="space-y-1.5">
-          <h3 className="text-base font-extrabold text-charcoal-900 tracking-tight">
-            {title}
-          </h3>
-          {message && (
-            <p className="text-xs text-slate-500 leading-relaxed max-w-xs mx-auto">
+          <DialogTitle className="text-center">{title}</DialogTitle>
+          {message ? (
+            <DialogDescription className="text-center max-w-xs mx-auto">
               {message}
-            </p>
+            </DialogDescription>
+          ) : (
+            <DialogDescription className="sr-only">{title}</DialogDescription>
           )}
         </div>
 
-        {/* Action Button */}
         <div className="pt-2">
           <button
             type="button"
@@ -60,7 +63,7 @@ export default function ModernAlertDialog({
             {buttonLabel}
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

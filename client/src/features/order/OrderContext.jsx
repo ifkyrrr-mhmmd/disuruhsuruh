@@ -1,0 +1,160 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import api from '../../lib/api';
+import { BASECAMP_SAMARINDA } from '../../utils/geo';
+import { useDebounce } from '../../hooks/useDebounce';
+import {
+  DEFAULT_SERVICE_DETAILS,
+  isCleaningServiceType,
+  normalizeServiceType,
+  sanitizeServiceDetails,
+} from './constants';
+
+const OrderContext = createContext(null);
+
+export function OrderProvider({ children }) {
+  const [searchParams] = useSearchParams();
+  const [step, setStep] = useState(1);
+  const [serviceType, setServiceType] = useState(() =>
+    normalizeServiceType(searchParams.get('service'))
+  );
+
+  const [locations, setLocations] = useState({
+    pickupAddress: '',
+    pickupCoords: null,
+    pickupDistrict: null,
+    dropoffAddress: '',
+    dropoffCoords: null,
+    dropoffDistrict: null,
+    distanceKm: 0,
+    durationMinutes: 20,
+    routeCoords: [],
+    routeIsFallback: false,
+  });
+
+  const [serviceDetails, setServiceDetails] = useState(DEFAULT_SERVICE_DETAILS);
+  const [customerInfo, setCustomerInfo] = useState({
+    customer_name: '',
+    customer_phone: '',
+    preferred_payment_method: 'COD',
+  });
+
+  const [pricing, setPricing] = useState({
+    recommended_price: null,
+    layer1_base_price: 0,
+    layer1_breakdown: {},
+    layer2_delta_rp: 0,
+    layer2_share_pct: 0,
+    architecture: '',
+    requires_survey: false,
+    warnings: [],
+    disclaimer: '',
+    is_fallback: false,
+    loading: false,
+    error: null,
+  });
+
+  useEffect(() => {
+    const queryService = searchParams.get('service');
+    if (queryService) {
+      setServiceType(normalizeServiceType(queryService));
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (isCleaningServiceType(serviceType)) {
+      setLocations((prev) => ({
+        ...prev,
+        pickupAddress: BASECAMP_SAMARINDA.address,
+        pickupCoords: { lat: BASECAMP_SAMARINDA.lat, lng: BASECAMP_SAMARINDA.lng },
+        pickupDistrict: BASECAMP_SAMARINDA.district,
+      }));
+    }
+  }, [serviceType]);
+
+  const sanitizedDetails = useMemo(
+    () => sanitizeServiceDetails(serviceType, serviceDetails),
+    [serviceType, serviceDetails]
+  );
+
+  const debouncedEstimateInput = useDebounce(
+    JSON.stringify({
+      service_type: serviceType,
+      distance_km: Number(locations.distanceKm) || 0,
+      pickup_district: locations.pickupDistrict || 'Samarinda Kota',
+      dropoff_district: locations.dropoffDistrict || 'Samarinda Kota',
+      service_details: sanitizedDetails,
+    }),
+    250
+  );
+
+  const refreshPricing = useCallback(async (serializedInput = debouncedEstimateInput) => {
+    try {
+      setPricing((prev) => ({ ...prev, loading: true, error: null }));
+      const payload = JSON.parse(serializedInput);
+      const res = await api.post('/pricing/estimate', payload);
+      const data = res.data?.data;
+      if (data) {
+        setPricing({
+          ...data,
+          loading: false,
+          error: null,
+        });
+      }
+    } catch (err) {
+      setPricing((prev) => ({
+        ...prev,
+        loading: false,
+        error: err.message || 'Gagal menghitung estimasi tarif.',
+      }));
+    }
+  }, [debouncedEstimateInput]);
+
+  useEffect(() => {
+    refreshPricing(debouncedEstimateInput);
+  }, [debouncedEstimateInput, refreshPricing]);
+
+  const updateServiceDetail = useCallback((key, value) => {
+    setServiceDetails((prev) => ({ ...prev, [key]: value }));
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      step,
+      setStep,
+      serviceType,
+      setServiceType,
+      locations,
+      setLocations,
+      serviceDetails,
+      setServiceDetails,
+      updateServiceDetail,
+      sanitizedDetails,
+      customerInfo,
+      setCustomerInfo,
+      pricing,
+      refreshPricing,
+    }),
+    [
+      step,
+      serviceType,
+      locations,
+      serviceDetails,
+      updateServiceDetail,
+      sanitizedDetails,
+      customerInfo,
+      pricing,
+      refreshPricing,
+    ]
+  );
+
+  return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>;
+}
+
+export function useOrder() {
+  const ctx = useContext(OrderContext);
+  if (!ctx) {
+    throw new Error('useOrder harus digunakan di dalam OrderProvider.');
+  }
+  return ctx;
+}

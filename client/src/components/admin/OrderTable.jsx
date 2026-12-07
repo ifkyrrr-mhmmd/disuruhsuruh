@@ -14,8 +14,10 @@ export default function OrderTable({
         return <span className="bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full text-[11px]">Pending Review</span>;
       case 'EXPIRED':
         return <span className="bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full text-[11px]">Kedaluwarsa</span>;
+      case 'AWAITING_FINAL_PRICE':
+        return <span className="bg-red-100 text-red-800 font-bold px-2.5 py-1 rounded-full text-[11px]">Butuh Finalisasi</span>;
       case 'AWAITING_PAYMENT':
-        return <span className="bg-orange-100 text-orange-800 font-bold px-2.5 py-1 rounded-full text-[11px]">Menunggu QRIS</span>;
+        return <span className="bg-orange-100 text-orange-800 font-bold px-2.5 py-1 rounded-full text-[11px]">Menunggu Bayar</span>;
       case 'CONFIRMED':
         return <span className="bg-blue-100 text-blue-800 font-bold px-2.5 py-1 rounded-full text-[11px]">Dikonfirmasi</span>;
       case 'PAYMENT_CONFIRMED':
@@ -125,7 +127,7 @@ export default function OrderTable({
                       </button>
                     )}
 
-                    {['MITRA_ASSIGNED', 'IN_PROGRESS'].includes(o.status) && (
+                    {onCompleteOrder && ['MITRA_ASSIGNED', 'IN_PROGRESS'].includes(o.status) && (
                       <button
                         type="button"
                         onClick={() => onCompleteOrder(o)}
