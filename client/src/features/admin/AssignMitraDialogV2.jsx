@@ -1,0 +1,220 @@
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, Bike, Loader2, MessageCircle, UserCheck } from 'lucide-react';
+import api from '../../lib/api';
+import { createWaLink, formatRupiah } from '../../lib/utils';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
+import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
+
+export default function AssignMitraDialogV2({
+  order,
+  onClose,
+  onSuccess,
+  onGoToAccounts,
+}) {
+  const [mitras, setMitras] = useState([]);
+  const [loadingMitras, setLoadingMitras] = useState(true);
+  const [selectedMitraId, setSelectedMitraId] = useState(order?.mitra_id || '');
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!order) return;
+    let cancelled = false;
+
+    const fetchMitras = async () => {
+      try {
+        setLoadingMitras(true);
+        const res = await api.get('/admin/users?role=MITRA&active=true', { portal: 'admin' });
+        if (!cancelled) {
+          const list = res.data?.data?.users || [];
+          setMitras(list);
+          if (!selectedMitraId) {
+            const firstReady = list.find((m) => m.is_available);
+            if (firstReady) setSelectedMitraId(firstReady.id);
+          }
+        }
+      } catch (err) {
+        if (!cancelled) setError(err.message || 'Gagal memuat daftar mitra.');
+      } finally {
+        if (!cancelled) setLoadingMitras(false);
+      }
+    };
+
+    fetchMitras();
+    return () => {
+      cancelled = true;
+    };
+  }, [order]);
+
+  if (!order) return null;
+
+  const selectedMitra = mitras.find((m) => m.id === selectedMitraId);
+  const readyCount = mitras.filter((m) => m.is_available).length;
+
+  const waPing = createWaLink(
+    order.customer_phone,
+    `Halo ${order.customer_name}, kami dari Admin disuruhsuruh Samarinda untuk konfirmasi pesanan [${order.nano_id}].`
+  );
+
+  const executeAssign = async () => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      await api.patch(
+        `/admin/orders/${order.id}/assign`,
+        {
+          mitra_id: selectedMitraId,
+          expected_status: order.status,
+        },
+        { portal: 'admin' }
+      );
+      setConfirmOpen(false);
+      onSuccess();
+    } catch (err) {
+      setConfirmOpen(false);
+      setError(err.message || 'Gagal menugaskan mitra.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <Dialog open={Boolean(order)} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="max-w-lg space-y-4">
+          <DialogHeader>
+            <DialogTitle>Tugaskan Mitra Lapangan</DialogTitle>
+            <DialogDescription>
+              Resi {order.nano_id} · {order.service_type.replace(/_/g, ' ')} · Estimasi {formatRupiah(order.initial_estimated_price)}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 text-xs">
+            <div className="text-emerald-950">
+              <span className="font-bold block">{order.customer_name} ({order.customer_phone})</span>
+              <span className="text-emerald-800 line-clamp-1">{order.dropoff_address}</span>
+            </div>
+            <a
+              href={waPing}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 inline-flex items-center gap-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-2 rounded-lg"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Chat WA</span>
+            </a>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-stone-700">
+                Pilih Mitra Siap Kerja ({readyCount} tersedia dari {mitras.length}):
+              </span>
+            </div>
+
+            {loadingMitras ? (
+              <div className="p-6 text-center text-xs text-stone-500 flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Memuat daftar mitra...</span>
+              </div>
+            ) : mitras.length === 0 ? (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-2">
+                <p className="font-bold">Belum ada akun Mitra terdaftar.</p>
+                <p>Buat akun Mitra terlebih dahulu di Tab Kelola Akun agar langsung muncul di sini.</p>
+                {onGoToAccounts && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onGoToAccounts();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold"
+                  >
+                    Buka Tab Kelola Akun
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                {mitras.map((mitra) => {
+                  const isReady = Boolean(mitra.is_available);
+                  const isSelected = selectedMitraId === mitra.id;
+                  return (
+                    <button
+                      key={mitra.id}
+                      type="button"
+                      disabled={!isReady}
+                      onClick={() => setSelectedMitraId(mitra.id)}
+                      className={`w-full text-left p-3 rounded-xl border-2 flex items-center justify-between gap-3 transition ${
+                        !isReady
+                          ? 'opacity-50 cursor-not-allowed bg-stone-50 border-stone-200'
+                          : isSelected
+                          ? 'border-brand-600 bg-brand-50/70 shadow-sm'
+                          : 'border-stone-200 bg-white hover:bg-stone-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isSelected ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-600'}`}>
+                          <Bike className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-bold text-xs text-charcoal-900 block truncate">{mitra.name}</span>
+                          <span className="text-[11px] text-stone-500 font-mono">@{mitra.username} · {mitra.phone}</span>
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                          isReady ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'
+                        }`}
+                      >
+                        {isReady ? 'Siap Kerja' : 'Libur'}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {error && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={!selectedMitraId || !selectedMitra?.is_available || submitting}
+              onClick={() => setConfirmOpen(true)}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow disabled:opacity-50"
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>Tugaskan Mitra</span>
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <ModernConfirmDialog
+        isOpen={confirmOpen}
+        title="Konfirmasi Penugasan Mitra"
+        message={`Tugaskan ${selectedMitra?.name || 'Mitra'} untuk menangani pesanan ${order.nano_id}?`}
+        confirmLabel="Ya, Tugaskan"
+        cancelLabel="Batal"
+        isLoading={submitting}
+        onConfirm={executeAssign}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
+  );
+}

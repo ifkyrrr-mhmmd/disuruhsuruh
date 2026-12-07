@@ -1,18 +1,22 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { BarChart3, ClipboardList, Users } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
 import { usePolling } from '../../hooks/usePolling';
 import { useAudioAlert } from '../../hooks/useAudioAlert';
-import { Tabs, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import OrderTable from '../../components/admin/OrderTable';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import OrderDetailModal from '../../components/admin/OrderDetailModal';
-import AssignMitraDialog from '../../components/admin/AssignMitraDialog';
-import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
 import ModernAlertDialog from '../../components/ui/ModernAlertDialog';
 import AdminHeader from './AdminHeader';
 import AdminStatsGrid from './AdminStatsGrid';
+import OrderTableV2 from './OrderTableV2';
+import AssignMitraDialogV2 from './AssignMitraDialogV2';
+import FinalizePriceDialog from './FinalizePriceDialog';
+import CancelOrderDialog from './CancelOrderDialog';
 import ManualOrderModal from './ManualOrderModal';
+import AccountManagerPanel from './AccountManagerPanel';
+import DsAnalyticsPanel from './DsAnalyticsPanel';
 
 const INITIAL_STATS = {
   total: 0,
@@ -26,13 +30,15 @@ const INITIAL_STATS = {
 };
 
 export default function AdminDashboardPage() {
+  const [mainSection, setMainSection] = useState('ORDERS');
   const [orders, setOrders] = useState([]);
   const [stats, setStats] = useState(INITIAL_STATS);
   const [activeTab, setActiveTab] = useState('ALL');
   const [selectedDetailOrder, setSelectedDetailOrder] = useState(null);
   const [selectedAssignOrder, setSelectedAssignOrder] = useState(null);
+  const [selectedFinalizeOrder, setSelectedFinalizeOrder] = useState(null);
+  const [selectedCancelOrder, setSelectedCancelOrder] = useState(null);
   const [showManualModal, setShowManualModal] = useState(false);
-  const [confirmModal, setConfirmModal] = useState(null);
   const [alertModal, setAlertModal] = useState(null);
   const previousCountRef = useRef({ orders: 0, finalize: 0 });
 
@@ -53,7 +59,7 @@ export default function AdminDashboardPage() {
 
       if (
         (previousCountRef.current.orders > 0 && fetchedOrders.length > previousCountRef.current.orders) ||
-        (previousCountRef.current.finalize >= 0 && finalizeCount > previousCountRef.current.finalize)
+        (previousCountRef.current.orders > 0 && finalizeCount > previousCountRef.current.finalize)
       ) {
         play('alert');
       }
@@ -113,10 +119,10 @@ export default function AdminDashboardPage() {
     });
   }, [orders, activeTab]);
 
-  const tabItems = [
+  const orderFilterTabs = [
     { id: 'ALL', label: `Semua (${orders.length})` },
     { id: 'PENDING', label: `Pending (${stats.pending_review ?? 0})` },
-    { id: 'FINALIZE', label: `Finalisasi Harga (${stats.awaiting_final_price ?? 0})` },
+    { id: 'FINALIZE', label: `Butuh Finalisasi (${stats.awaiting_final_price ?? 0})` },
     { id: 'ACTIVE', label: `Aktif (${stats.active ?? 0})` },
     { id: 'AWAITING_PAYMENT', label: `Menunggu Bayar (${stats.awaiting_payment ?? 0})` },
     { id: 'COMPLETED', label: `Selesai (${stats.completed ?? 0})` },
@@ -136,45 +142,52 @@ export default function AdminDashboardPage() {
       />
 
       <main className="max-w-7xl mx-auto px-4 pt-6 space-y-6">
-        <AdminStatsGrid stats={stats} />
-
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
-            {tabItems.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id}>
-                {tab.label}
-              </TabsTrigger>
-            ))}
+        <Tabs value={mainSection} onValueChange={setMainSection} className="space-y-5">
+          <TabsList className="bg-white p-1.5 rounded-2xl border border-stone-200 shadow-sm w-fit">
+            <TabsTrigger value="ORDERS" className="inline-flex items-center gap-1.5 border-transparent">
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>Operasional Pesanan</span>
+            </TabsTrigger>
+            <TabsTrigger value="ACCOUNTS" className="inline-flex items-center gap-1.5 border-transparent">
+              <Users className="w-3.5 h-3.5" />
+              <span>Kelola Akun</span>
+            </TabsTrigger>
+            <TabsTrigger value="ANALYTICS" className="inline-flex items-center gap-1.5 border-transparent">
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>DS Analytics</span>
+            </TabsTrigger>
           </TabsList>
-        </Tabs>
 
-        <OrderTable
-          orders={filteredOrders}
-          onViewDetail={setSelectedDetailOrder}
-          onAssignMitra={setSelectedAssignOrder}
-          onCompleteOrder={(order) => {
-            const nextStatus = order.status === 'MITRA_ASSIGNED' ? 'IN_PROGRESS' : 'COMPLETED';
-            setConfirmModal({
-              title: 'Konfirmasi Perubahan Status',
-              message: `Ubah status pesanan ${order.nano_id} menjadi ${nextStatus}?`,
-              confirmLabel: 'Ya, Ubah Status',
-              onConfirm: async () => {
-                try {
-                  await api.patch(`/admin/orders/${order.id}/status`, { status: nextStatus }, { portal: 'admin' });
-                  setConfirmModal(null);
-                  await fetchData();
-                } catch (err) {
-                  setConfirmModal(null);
-                  setAlertModal({
-                    title: 'Gagal Memperbarui Status',
-                    message: err.message || 'Terjadi kendala saat memperbarui status.',
-                    variant: 'error',
-                  });
-                }
-              },
-            });
-          }}
-        />
+          <TabsContent value="ORDERS" className="space-y-5">
+            <AdminStatsGrid stats={stats} />
+
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList>
+                {orderFilterTabs.map((tab) => (
+                  <TabsTrigger key={tab.id} value={tab.id}>
+                    {tab.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+
+            <OrderTableV2
+              orders={filteredOrders}
+              onViewDetail={setSelectedDetailOrder}
+              onAssignMitra={setSelectedAssignOrder}
+              onFinalizePrice={setSelectedFinalizeOrder}
+              onCancelOrder={setSelectedCancelOrder}
+            />
+          </TabsContent>
+
+          <TabsContent value="ACCOUNTS">
+            <AccountManagerPanel currentAdminId={user?.id} />
+          </TabsContent>
+
+          <TabsContent value="ANALYTICS">
+            <DsAnalyticsPanel />
+          </TabsContent>
+        </Tabs>
       </main>
 
       {selectedDetailOrder && (
@@ -184,32 +197,43 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      {selectedAssignOrder && (
-        <AssignMitraDialog
-          order={selectedAssignOrder}
-          onClose={() => setSelectedAssignOrder(null)}
-          onSuccess={() => {
-            setSelectedAssignOrder(null);
-            fetchData();
-          }}
-        />
-      )}
+      <AssignMitraDialogV2
+        order={selectedAssignOrder}
+        onClose={() => setSelectedAssignOrder(null)}
+        onGoToAccounts={() => setMainSection('ACCOUNTS')}
+        onSuccess={() => {
+          setSelectedAssignOrder(null);
+          fetchData();
+        }}
+      />
+
+      <FinalizePriceDialog
+        order={selectedFinalizeOrder}
+        onClose={() => setSelectedFinalizeOrder(null)}
+        onSuccess={() => {
+          setSelectedFinalizeOrder(null);
+          fetchData();
+          setAlertModal({
+            title: 'Harga Final Disetujui',
+            message: 'Tagihan final sudah diterbitkan ke halaman pelacakan pelanggan.',
+            variant: 'success',
+          });
+        }}
+      />
+
+      <CancelOrderDialog
+        order={selectedCancelOrder}
+        onClose={() => setSelectedCancelOrder(null)}
+        onSuccess={() => {
+          setSelectedCancelOrder(null);
+          fetchData();
+        }}
+      />
 
       <ManualOrderModal
         isOpen={showManualModal}
         onClose={() => setShowManualModal(false)}
         onSuccess={fetchData}
-      />
-
-      <ModernConfirmDialog
-        isOpen={Boolean(confirmModal)}
-        title={confirmModal?.title}
-        message={confirmModal?.message}
-        confirmLabel={confirmModal?.confirmLabel}
-        cancelLabel="Batal"
-        variant={confirmModal?.variant || 'brand'}
-        onConfirm={confirmModal?.onConfirm}
-        onCancel={() => setConfirmModal(null)}
       />
 
       <ModernAlertDialog

@@ -2,11 +2,14 @@ import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, ProtectedRoute } from './context/AuthContext';
 import LandingPage from './pages/LandingPage';
+import FloatingChatWidget from './features/chat/FloatingChatWidget';
 
 const OrderPage = lazy(() => import('./features/order/OrderPage'));
 const TrackingPage = lazy(() => import('./features/tracking/TrackingPage'));
 const AdminLoginPage = lazy(() => import('./features/admin/AdminLoginPage'));
 const AdminDashboardPage = lazy(() => import('./features/admin/AdminDashboardPage'));
+const MitraLoginPage = lazy(() => import('./features/mitra/MitraLoginPage'));
+const MitraDashboardPage = lazy(() => import('./features/mitra/MitraDashboardPage'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -79,6 +82,16 @@ export default function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/order" element={<OrderPage />} />
               <Route path="/track/:nanoId" element={<TrackingPage />} />
+              <Route path="/mitra" element={<MitraLoginPage />} />
+              <Route path="/mitra/login" element={<MitraLoginPage />} />
+              <Route
+                path="/mitra/dashboard"
+                element={
+                  <ProtectedRoute portal="mitra">
+                    <MitraDashboardPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/admin" element={<AdminLoginPage />} />
               <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route
@@ -92,6 +105,7 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
+          <FloatingChatWidget />
         </div>
       </Router>
     </AuthProvider>
