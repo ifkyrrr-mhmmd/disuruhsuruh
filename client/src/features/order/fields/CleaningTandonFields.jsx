@@ -22,7 +22,7 @@ export default function CleaningTandonFields({ details, onChange }) {
       </div>
 
       <div>
-        <span className="block text-xs font-bold text-stone-700 mb-1.5">Kapasitas Tandon (SOP Bab 4):</span>
+        <span className="block text-xs font-bold text-stone-700 mb-1.5">Kapasitas Tandon:</span>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {TANK_CAPACITIES.map((cap) => {
             const active = (details.tank_capacity_label || '600-1000 L') === cap.id;

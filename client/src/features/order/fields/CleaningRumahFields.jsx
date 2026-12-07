@@ -28,7 +28,7 @@ export default function CleaningRumahFields({ details, onChange }) {
       </div>
 
       <div>
-        <span className="block text-xs font-bold text-stone-700 mb-1.5">Kategori Kebersihan (SOP Bab 3):</span>
+        <span className="block text-xs font-bold text-stone-700 mb-1.5">Pilih Paket Kebersihan:</span>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {HOUSE_CLEANING_LEVELS.map((lvl) => {
             const active = (details.dirt_level || 'general cleaning') === lvl.id;

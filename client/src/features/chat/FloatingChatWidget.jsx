@@ -16,7 +16,7 @@ const WELCOME_MESSAGE = {
   id: 'welcome',
   role: 'assistant',
   content:
-    'Halo! Saya Asisten disuruhsuruh Samarinda. Tanyakan seputar layanan, estimasi tarif SOP, atau cara pesan di sini.',
+    'Halo! Saya Asisten disuruhsuruh Samarinda. Tanyakan seputar layanan, estimasi tarif, atau cara pesan di sini.',
 };
 
 export default function FloatingChatWidget() {

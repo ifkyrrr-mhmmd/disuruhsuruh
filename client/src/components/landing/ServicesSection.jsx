@@ -27,7 +27,7 @@ export default function ServicesSection() {
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="max-w-xl mb-12">
           <span className="text-xs font-bold uppercase tracking-wider text-brand-600">
-            Layanan Resmi SOP Samarinda
+            Layanan Kami
           </span>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight mt-1">
             Empat Bantuan Utama di Samarinda
@@ -101,7 +101,7 @@ export default function ServicesSection() {
                   className="w-full accent-orange-600 cursor-pointer h-2 bg-stone-200 rounded-lg"
                 />
                 <div className="flex items-center justify-between pt-0.5 text-xs">
-                  <span className="text-stone-500">Tarif Dasar SOP (Layer 1):</span>
+                  <span className="text-stone-500">Estimasi Tarif Dasar:</span>
                   <span className="text-base font-black text-brand-700">
                     {formatRupiah(estimasiTarif)}
                   </span>

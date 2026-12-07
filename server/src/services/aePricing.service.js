@@ -187,6 +187,11 @@ export const predictServicePrice = async ({
   }
 
   const latency = Date.now() - startTime;
+  if (process.env.NODE_ENV !== 'test') {
+    console.log(
+      `[AE PREDICT] service=${serviceKey} | stage=${stage} | layer1=${result.layer1_base_price} | delta=${result.layer2_delta_rp} | total=${result.recommended_price} | fallback=${result.is_fallback} | ${latency}ms`
+    );
+  }
   await aiLogRepository.insertAiLog({
     order_id,
     stage,

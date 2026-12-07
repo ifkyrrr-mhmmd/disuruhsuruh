@@ -13,11 +13,11 @@ export default function AntarBarangFields({ details, onChange }) {
       </div>
 
       <div>
-        <span className="block text-xs font-bold text-stone-700 mb-1.5">Jenis Armada:</span>
+        <span className="block text-xs font-bold text-stone-700 mb-1.5">Pilih Kendaraan:</span>
         <div className="grid grid-cols-2 gap-2.5">
           {[
-            { id: 'motor', label: 'Motor (Kurir)', desc: '0-3 km Rp15rb, +Rp2rb/km', icon: Bike },
-            { id: 'mobil', label: 'Mobil / Pickup', desc: '0-3 km Rp175rb, +Rp10rb/km', icon: Truck },
+            { id: 'motor', label: 'Motor', desc: 'Mulai Rp15.000 (0-3 km)', icon: Bike },
+            { id: 'mobil', label: 'Mobil', desc: 'Mulai Rp175.000 (0-3 km)', icon: Truck },
           ].map((opt) => {
             const Icon = opt.icon;
             const active = (details.vehicle_type || 'motor') === opt.id;
@@ -46,35 +46,40 @@ export default function AntarBarangFields({ details, onChange }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <span className="block text-xs font-bold text-stone-700 mb-1.5">Titik Singgah Tambahan:</span>
+          <span className="block text-xs font-bold text-stone-700 mb-1.5">Mampir Tambahan:</span>
           <div className="grid grid-cols-4 gap-1.5">
-            {[0, 1, 2, 3].map((count) => (
+            {[
+              { count: 0, label: '0' },
+              { count: 1, label: '+1' },
+              { count: 2, label: '+2' },
+              { count: 3, label: '+3' },
+            ].map((item) => (
               <button
-                key={count}
+                key={item.count}
                 type="button"
-                aria-pressed={stops === count}
-                onClick={() => onChange('additional_stops', count)}
+                aria-pressed={stops === item.count}
+                onClick={() => onChange('additional_stops', item.count)}
                 className={`py-2 rounded-lg border text-xs font-bold transition ${
-                  stops === count
+                  stops === item.count
                     ? 'border-brand-600 bg-brand-600 text-white'
                     : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                 }`}
               >
-                {count}
+                {item.label}
               </button>
             ))}
           </div>
           <span className="text-[10px] text-stone-400 mt-1 block">
-            {isMobil ? '+Rp25.000 / titik' : '+Rp5.000 / titik'}
+            {isMobil ? '+Rp25.000 per lokasi mampir' : '+Rp5.000 per lokasi mampir'}
           </span>
         </div>
 
         <div>
-          <span className="block text-xs font-bold text-stone-700 mb-1.5">Tingkat Urgensi:</span>
+          <span className="block text-xs font-bold text-stone-700 mb-1.5">Kecepatan Pengiriman:</span>
           <div className="grid grid-cols-2 gap-1.5">
             {[
               { id: 'normal', label: 'Reguler' },
-              { id: 'urgent', label: 'Urgent' },
+              { id: 'urgent', label: 'Prioritas' },
             ].map((opt) => (
               <button
                 key={opt.id}
@@ -94,11 +99,11 @@ export default function AntarBarangFields({ details, onChange }) {
         </div>
 
         <div>
-          <span className="block text-xs font-bold text-stone-700 mb-1.5">Kondisi Muatan:</span>
+          <span className="block text-xs font-bold text-stone-700 mb-1.5">Ukuran / Berat Barang:</span>
           <div className="grid grid-cols-2 gap-1.5">
             {[
               { id: 'standard', label: 'Standar' },
-              { id: 'heavy', label: isMobil ? 'Berat / Helper' : 'Besar / Berat' },
+              { id: 'heavy', label: isMobil ? 'Butuh Helper' : 'Besar / Berat' },
             ].map((opt) => (
               <button
                 key={opt.id}
@@ -121,7 +126,7 @@ export default function AntarBarangFields({ details, onChange }) {
       {stops > 0 && (
         <div>
           <label htmlFor="stop-notes" className="block text-xs font-bold text-stone-700 mb-1">
-            Catatan Titik Singgah Tambahan:
+            Alamat / Catatan Lokasi Mampir:
           </label>
           <input
             id="stop-notes"

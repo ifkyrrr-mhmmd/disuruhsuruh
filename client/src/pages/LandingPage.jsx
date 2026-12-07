@@ -24,7 +24,7 @@ export default function LandingPage() {
     {
       num: '2',
       title: 'Cek Estimasi Tarif Transparan',
-      desc: 'Tarif dasar SOP dan penyesuaian dinamis ditampilkan jelas di awal sebelum pesanan diajukan.',
+      desc: 'Tarif dasar, biaya jarak, dan rincian layanan ditampilkan jelas di awal sebelum pesanan diajukan.',
       icon: RiCalculatorLine,
     },
     {
@@ -46,7 +46,7 @@ export default function LandingPage() {
     },
     {
       q: 'Apakah estimasi tarif awal bisa berubah jika kondisi lapangan berbeda?',
-      a: 'Estimasi awal berpatokan pada input yang Anda isi. Jika kondisi lapangan berbeda (misalnya durasi cleaning bertambah atau muatan ternyata berat), mitra akan mengajukan Prediksi #2 yang wajib diperiksa dan disetujui Admin sebelum tagihan final terbit.',
+      a: 'Estimasi awal berpatokan pada detail yang Anda isi. Jika kondisi lapangan berbeda (misalnya durasi cleaning bertambah atau muatan ternyata berat), mitra akan mengajukan penyesuaian yang wajib diperiksa dan disetujui Admin sebelum tagihan final terbit.',
     },
     {
       q: 'Bagaimana jika barang titip beli di toko atau pasar ternyata kosong?',
@@ -147,7 +147,7 @@ export default function LandingPage() {
                   Pertanyaan yang Sering Diajukan
                 </h2>
                 <p className="text-sm text-stone-600 mt-2 leading-relaxed">
-                  Informasi transparan seputar 10 kecamatan Samarinda, tarif SOP, dan pembayaran pasca-layanan.
+                  Informasi transparan seputar 10 kecamatan Samarinda, rincian tarif, dan pembayaran setelah selesai.
                 </p>
               </div>
 
@@ -221,7 +221,7 @@ export default function LandingPage() {
                 Layanan antar barang (motor & pickup), titip beli, cleaning rumah & kos, serta cleaning tandon dengan tarif transparan di 10 kecamatan Kota Samarinda.
               </p>
               <p className="text-xs text-stone-500 font-medium">
-                Jam Layanan Reguler: 07.30 - 22.00 WITA (Order malam 22.00 - 06.00 menyesuaikan SOP)
+                Jam Layanan Reguler: 07.30 - 22.00 WITA (Order malam 22.00 - 06.00 tersedia dengan penyesuaian tarif malam)
               </p>
             </div>
 
