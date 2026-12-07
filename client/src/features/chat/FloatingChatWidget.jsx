@@ -32,8 +32,10 @@ export default function FloatingChatWidget() {
 
   useEffect(() => {
     if (!isOpen || historyLoaded || isInternalPortal) return;
-    const savedToken = localStorage.getItem(SESSION_KEY);
     setHistoryLoaded(true);
+    api.post('/chat/warmup', {}, { skipAuth: true }).catch(() => {});
+
+    const savedToken = localStorage.getItem(SESSION_KEY);
     if (!savedToken) return;
 
     api

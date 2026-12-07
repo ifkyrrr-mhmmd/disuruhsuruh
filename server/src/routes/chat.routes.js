@@ -6,6 +6,8 @@ import { chatMessageSchema, chatSessionParamSchema } from '../validators/chat.va
 
 const router = Router();
 
+router.post('/chat/warmup', rateLimit({ max: 30 }), chatController.warmup);
+
 router.post(
   '/chat',
   rateLimit({ max: 20, message: 'Terlalu banyak pesan ke asisten. Coba lagi sebentar lagi.' }),

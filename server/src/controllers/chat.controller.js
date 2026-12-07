@@ -1,5 +1,10 @@
 import ragChatService from '../services/ragChat.service.js';
 
+export const warmup = (req, res) => {
+  ragChatService.warmupRagService();
+  return res.status(202).json({ status: 'success', message: 'Warmup asisten dimulai.' });
+};
+
 export const sendMessage = async (req, res, next) => {
   try {
     const data = await ragChatService.sendChatMessage({
@@ -22,4 +27,4 @@ export const getHistory = async (req, res, next) => {
   }
 };
 
-export default { sendMessage, getHistory };
+export default { warmup, sendMessage, getHistory };

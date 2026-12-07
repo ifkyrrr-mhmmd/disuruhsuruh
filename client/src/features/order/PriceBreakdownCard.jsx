@@ -22,19 +22,27 @@ export default function PriceBreakdownCard() {
     .filter(([key, val]) => BREAKDOWN_LABELS[key] && Number(val) > 0)
     .map(([key, val]) => ({ label: BREAKDOWN_LABELS[key], amount: Number(val) }));
 
-  const hasLayer2Delta = Number(pricing.layer2_delta_rp) > 0;
+  const isMlService = !isCleaning;
+  const layer2Delta = Number(pricing.layer2_delta_rp) || 0;
+  const statusBadge = pricing.loading
+    ? { label: 'Menghitung AI...', cls: 'text-amber-700 bg-amber-50' }
+    : pricing.is_fallback
+    ? { label: 'Fallback SOP', cls: 'text-amber-800 bg-amber-50' }
+    : isMlService
+    ? { label: 'Model AI Live (2-Layer)', cls: 'text-emerald-700 bg-emerald-50' }
+    : { label: 'Tarif Resmi SOP', cls: 'text-blue-700 bg-blue-50' };
 
   return (
     <div className="bg-white rounded-2xl border-2 border-brand-100 shadow-sm p-5 space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+      <div className="flex items-center justify-between gap-2 pb-3 border-b border-stone-100 flex-wrap">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-emerald-600" />
           <span className="text-xs font-bold text-charcoal-900 uppercase tracking-wider">
             Transparansi Estimasi Tarif
           </span>
         </div>
-        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-          {pricing.architecture || 'Tarif Resmi SOP'}
+        <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${statusBadge.cls}`}>
+          {statusBadge.label}
         </span>
       </div>
 
@@ -55,13 +63,15 @@ export default function PriceBreakdownCard() {
           </div>
         )}
 
-        {hasLayer2Delta && (
+        {isMlService && (
           <div className="flex justify-between items-center pt-1.5 border-t border-dashed border-stone-200 text-brand-700">
             <span className="inline-flex items-center gap-1 font-semibold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Penyesuaian Dinamis AI (Layer 2)</span>
             </span>
-            <span className="font-bold">+{formatRupiah(pricing.layer2_delta_rp)}</span>
+            <span className="font-bold">
+              {layer2Delta > 0 ? `+${formatRupiah(layer2Delta)}` : 'Rp0 (Kondisi Reguler)'}
+            </span>
           </div>
         )}
       </div>

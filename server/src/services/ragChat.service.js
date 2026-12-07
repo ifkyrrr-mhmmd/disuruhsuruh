@@ -13,6 +13,23 @@ const getRagConfig = () => {
   return { baseUrl, token, timeout };
 };
 
+export const sanitizeRagAnswer = (rawText) => {
+  if (typeof rawText !== 'string') return '';
+  return rawText
+    .replace(/[\u00A0\u202F]/g, ' ')
+    .replace(/\u2014/g, ' - ')
+    .replace(/\s*\[(?:FAQ|DOC|SOP|SRC|REF)[-_]?\d+\]/gi, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([.,!?;:])/g, '$1')
+    .trim();
+};
+
+export const warmupRagService = () => {
+  if (process.env.NODE_ENV === 'test') return;
+  const { baseUrl } = getRagConfig();
+  axios.get(`${baseUrl}/health`, { timeout: 15000 }).catch(() => {});
+};
+
 export const sendChatMessage = async ({ sessionToken, message, ipAddress = '' }) => {
   const ipHash = ipAddress ? crypto.createHash('sha256').update(String(ipAddress)).digest('hex') : null;
   const session = await chatRepository.findOrCreateSession({ sessionToken, ipHash });
@@ -46,7 +63,7 @@ export const sendChatMessage = async ({ sessionToken, message, ipAddress = '' })
         }
       );
 
-      const answer = typeof res.data?.answer === 'string' ? res.data.answer.trim() : '';
+      const answer = sanitizeRagAnswer(res.data?.answer);
       if (answer) {
         reply = answer;
         ragStatus = res.data.status || 'answered';
@@ -94,4 +111,4 @@ export const getChatHistory = async (sessionToken) => {
   };
 };
 
-export default { sendChatMessage, getChatHistory };
+export default { sanitizeRagAnswer, warmupRagService, sendChatMessage, getChatHistory };
