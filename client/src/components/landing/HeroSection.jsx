@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { RiSearchLine } from "react-icons/ri";
+import HeroBackdrop from "./HeroBackdrop";
 
 export default function HeroSection() {
   const [trackId, setTrackId] = useState("");
@@ -9,6 +10,7 @@ export default function HeroSection() {
   // Hanya 3 state: 'idle' | 'open' | 'closing' (Tanpa 'entering -> active' agar 0% kedipan di akhir)
   const [animPhase, setAnimPhase] = useState("idle");
   const timerRef = useRef(null);
+  const heroRef = useRef(null);
   const navigate = useNavigate();
 
   const shouldBeOpen = isHovered || focused || trackId.trim().length > 0;
@@ -42,97 +44,8 @@ export default function HeroSection() {
   const isOpen = animPhase === "open";
 
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-white px-4">
-      {/* ── Ambient Gradient Blob (Pink + Kuning) dengan Efek Airbrush / Noise Spray di Ujungnya ── */}
-      <svg
-        aria-hidden="true"
-        className="absolute pointer-events-none select-none z-0"
-        style={{
-          width: "90vw",
-          maxWidth: "1280px",
-          height: "65vh",
-          maxHeight: "560px",
-          left: "50%",
-          top: "43%",
-          transform: "translate(-49%, -50%)",
-          overflow: "visible",
-        }}
-        viewBox="0 0 920 440"
-      >
-        <defs>
-          <filter
-            id="airbrushSpray"
-            x="-30%"
-            y="-30%"
-            width="160%"
-            height="160%"
-          >
-            {/* 1. Fractal noise untuk partikel butiran */}
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.38"
-              numOctaves="3"
-              result="grain"
-            />
-
-            {/* 2. Hamburkan tepi warna menjadi partikel butiran airbrush spray */}
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="grain"
-              scale="150"
-              xChannelSelector="R"
-              yChannelSelector="G"
-              result="scattered"
-            />
-
-            {/* 3. Komposisi butiran menyatu ke dalam warna */}
-            <feComposite
-              in="scattered"
-              in2="grain"
-              operator="arithmetic"
-              k1="0.45"
-              k2="0.65"
-              k3="0"
-              k4="0"
-            />
-          </filter>
-
-          {/* Gradien Pink di bagian atas */}
-          <radialGradient id="pinkSpray" cx="48%" cy="42%" r="65%">
-            <stop offset="0%" stopColor="#EA0BA0" stopOpacity="0.26" />
-            <stop offset="60%" stopColor="#EA0BA0" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#EA0BA0" stopOpacity="0" />
-          </radialGradient>
-
-          {/* Gradien Kuning-Hijau di bagian bawah */}
-          <radialGradient id="yellowSpray" cx="44%" cy="58%" r="65%">
-            <stop offset="0%" stopColor="#B8BB11" stopOpacity="0.30" />
-            <stop offset="60%" stopColor="#B8BB11" stopOpacity="0.15" />
-            <stop offset="100%" stopColor="#B8BB11" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        <g filter="url(#airbrushSpray)">
-          {/* Elips Pink dinaikkan ke atas-kiri agar menutupi kata 'Jangan' */}
-          <ellipse
-            cx="450"
-            cy="190"
-            rx="420"
-            ry="160"
-            fill="url(#pinkSpray)"
-            filter="blur(6px)"
-          />
-          {/* Elips Kuning-Hijau menaungi baris bawah 'Suruh kita aja.' */}
-          <ellipse
-            cx="400"
-            cy="240"
-            rx="430"
-            ry="170"
-            fill="url(#yellowSpray)"
-            filter="blur(8px)"
-          />
-        </g>
-      </svg>
+    <section ref={heroRef} className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-white px-4">
+      <HeroBackdrop heroRef={heroRef} />
 
       {/* ── Konten Tengah ── */}
       <div className="relative z-10 flex flex-col items-center text-center w-full max-w-4xl mx-auto pt-32 pb-12">

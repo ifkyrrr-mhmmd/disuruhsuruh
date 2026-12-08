@@ -10,6 +10,7 @@ export const sendMessage = async (req, res, next) => {
     const data = await ragChatService.sendChatMessage({
       sessionToken: req.body.session_token,
       message: req.body.message,
+      persistHistory: req.body.persist_history,
       ipAddress: req.ip,
     });
     return res.status(200).json({ status: 'success', data });

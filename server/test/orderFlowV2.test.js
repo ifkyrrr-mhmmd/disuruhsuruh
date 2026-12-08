@@ -513,4 +513,16 @@ test('Flow C: Pembatalan Customer, Manual Order layanan_lainnya, Analytics DS, d
   assert.equal(histRes.body.data.messages.length, 2);
   assert.equal(histRes.body.data.messages[0].role, 'user');
   assert.equal(histRes.body.data.messages[1].role, 'assistant');
+
+  const privateRes = await api('/chat', {
+    method: 'POST',
+    body: { message: 'Bagaimana cara pesan?', session_token: sessionToken, persist_history: false },
+  });
+  assert.equal(privateRes.status, 200);
+  assert.equal(privateRes.body.data.session_token, null);
+  assert.equal(privateRes.body.data.message_id, null);
+  assert.ok(privateRes.body.data.reply.length > 10);
+
+  const historyAfterPrivateChat = await api(`/chat/${sessionToken}`);
+  assert.deepEqual(historyAfterPrivateChat.body.data.messages, histRes.body.data.messages);
 });

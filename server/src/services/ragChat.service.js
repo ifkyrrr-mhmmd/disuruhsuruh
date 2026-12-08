@@ -30,15 +30,13 @@ export const warmupRagService = () => {
   axios.get(`${baseUrl}/health`, { timeout: 15000 }).catch(() => {});
 };
 
-export const sendChatMessage = async ({ sessionToken, message, ipAddress = '' }) => {
-  const ipHash = ipAddress ? crypto.createHash('sha256').update(String(ipAddress)).digest('hex') : null;
-  const session = await chatRepository.findOrCreateSession({ sessionToken, ipHash });
-
-  await chatRepository.insertMessage({
-    sessionId: session.id,
-    role: 'user',
-    content: message,
-  });
+export const sendChatMessage = async ({ sessionToken, message, persistHistory = true, ipAddress = '' }) => {
+  let session;
+  if (persistHistory) {
+    const ipHash = ipAddress ? crypto.createHash('sha256').update(String(ipAddress)).digest('hex') : null;
+    session = await chatRepository.findOrCreateSession({ sessionToken, ipHash });
+    await chatRepository.insertMessage({ sessionId: session.id, role: 'user', content: message });
+  }
 
   const startTime = Date.now();
   const { baseUrl, token, timeout } = getRagConfig();
@@ -78,7 +76,7 @@ export const sendChatMessage = async ({ sessionToken, message, ipAddress = '' })
   }
 
   const latencyMs = Date.now() - startTime;
-  const savedAssistant = await chatRepository.insertMessage({
+  const savedAssistant = session && await chatRepository.insertMessage({
     sessionId: session.id,
     role: 'assistant',
     content: reply,
@@ -88,8 +86,8 @@ export const sendChatMessage = async ({ sessionToken, message, ipAddress = '' })
   });
 
   return {
-    session_token: session.session_token,
-    message_id: savedAssistant.id,
+    session_token: session?.session_token ?? null,
+    message_id: savedAssistant?.id ?? null,
     reply,
     rag_status: ragStatus,
     is_fallback: isFallback,

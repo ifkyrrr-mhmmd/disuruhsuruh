@@ -1,39 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
 import Navbar from '../components/landing/Navbar';
 import HeroSection from '../components/landing/HeroSection';
 import ServicesSection from '../components/landing/ServicesSection';
+import OrderStepsSection from '../components/landing/OrderStepsSection';
 import StickyBottomBar from '../components/landing/StickyBottomBar';
 import { Link } from 'react-router-dom';
 import {
-  RiMapPin2Line,
-  RiCalculatorLine,
-  RiEBike2Line,
-  RiArrowRightLine,
   RiArrowDownSLine,
   RiWhatsappLine,
 } from 'react-icons/ri';
 
 export default function LandingPage() {
-  const steps = [
-    {
-      num: '1',
-      title: 'Tandai Titik di Peta Samarinda',
-      desc: 'Tentukan lokasi di dalam 10 kecamatan Samarinda. Kecamatan dan jarak rute jalan raya dihitung otomatis.',
-      icon: RiMapPin2Line,
-    },
-    {
-      num: '2',
-      title: 'Cek Estimasi Tarif Transparan',
-      desc: 'Tarif dasar, biaya jarak, dan rincian layanan ditampilkan jelas di awal sebelum pesanan diajukan.',
-      icon: RiCalculatorLine,
-    },
-    {
-      num: '3',
-      title: 'Mitra Kerjakan & Bayar Setelah Selesai',
-      desc: 'Pantau status via nomor resi unik. Setelah pekerjaan selesai, bayar fleksibel via Tunai (COD) atau QRIS.',
-      icon: RiEBike2Line,
-    },
-  ];
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('landing-scroll');
+
+    const lenis = new Lenis({
+      autoRaf: true,
+      anchors: true,
+      duration: 1.05,
+      easing: (progress) => 1 - (1 - progress) ** 3,
+      wheelMultiplier: 0.95,
+    });
+
+    return () => {
+      lenis.destroy();
+      root.classList.remove('landing-scroll');
+    };
+  }, []);
 
   const faqs = [
     {
@@ -72,70 +68,10 @@ export default function LandingPage() {
 
       <ServicesSection />
 
-      {/* Alur Pemesanan */}
-      <section className="py-16 md:py-20 bg-white border-b border-stone-200/80 scroll-mt-24" id="alur">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="max-w-xl mb-12">
-            <span className="text-xs font-bold uppercase tracking-wider text-brand-600">
-              Cara Pesan
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight mt-1">
-              Alur Cepat Tanpa Ribet
-            </h2>
-            <p className="text-sm text-stone-600 mt-2">
-              Selesai dalam hitungan menit, langsung dari browser tanpa perlu download aplikasi.
-            </p>
-          </div>
-
-          <div className="relative">
-            <div className="hidden md:block absolute top-1/2 left-10 right-10 h-px bg-stone-200/90 -translate-y-1/2 z-0" />
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
-              {steps.map((st) => {
-                const Icon = st.icon;
-                return (
-                  <div
-                    key={st.num}
-                    className="bg-stone-50/90 rounded-2xl p-6 border border-stone-200/90 flex flex-col justify-between hover:border-orange-200 hover:-translate-y-0.5 hover:shadow-md duration-200 transition"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="w-9 h-9 rounded-xl bg-orange-50 text-brand-600 flex items-center justify-center font-bold">
-                          <Icon className="w-5 h-5" />
-                        </div>
-                        <span className="text-2xl font-black text-stone-300">
-                          0{st.num}
-                        </span>
-                      </div>
-
-                      <h3 className="text-base font-bold text-stone-900 tracking-tight">
-                        {st.title}
-                      </h3>
-
-                      <p className="text-xs sm:text-sm text-stone-600 mt-2 leading-relaxed">
-                        {st.desc}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-10 text-center">
-            <Link
-              to="/order"
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-white bg-brand-600 hover:bg-brand-700 px-7 py-3.5 rounded-xl shadow-sm transition active:scale-[0.98]"
-            >
-              <span>Mulai Buat Pesanan</span>
-              <RiArrowRightLine className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
+      <OrderStepsSection />
 
       {/* FAQ */}
-      <section className="py-16 md:py-24 bg-cream border-b border-stone-200/80 scroll-mt-24" id="faq">
+      <section className="py-16 md:py-24 bg-white scroll-mt-24" id="faq">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
             <div className="md:col-span-4 space-y-5">
@@ -205,9 +141,9 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-white text-stone-600 pt-12 pb-8 border-t border-stone-200/80 overflow-hidden relative">
+      <footer className="bg-white text-stone-600 pt-12 pb-8 overflow-hidden relative">
         <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-stone-200">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8">
             <div className="md:col-span-5 space-y-2.5">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-xl font-extrabold text-stone-900 tracking-tight">
@@ -255,7 +191,7 @@ export default function LandingPage() {
 
             <div className="md:col-span-3 space-y-3">
               <span className="text-xs font-bold uppercase tracking-wider text-stone-900 block">
-                Bantuan & Portal Internal
+                Bantuan
               </span>
               <a
                 href="https://wa.me/6285332455999?text=Halo%20Admin%20disuruhsuruh"
@@ -266,15 +202,6 @@ export default function LandingPage() {
                 <RiWhatsappLine className="w-4 h-4 text-emerald-600" />
                 <span>WhatsApp: 0853-3245-5999</span>
               </a>
-              <div className="flex items-center gap-3 pt-1 text-[11px] font-semibold text-stone-400">
-                <Link to="/mitra/login" className="hover:text-brand-600 transition">
-                  Portal Mitra
-                </Link>
-                <span>·</span>
-                <Link to="/admin/login" className="hover:text-brand-600 transition">
-                  Portal Admin
-                </Link>
-              </div>
             </div>
           </div>
 

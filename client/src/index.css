@@ -8,6 +8,16 @@ html {
   scroll-behavior: smooth;
 }
 
+@media (forced-colors: none) {
+  html.landing-scroll {
+    scrollbar-width: none;
+  }
+
+  html.landing-scroll::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 :root {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   color-scheme: light;

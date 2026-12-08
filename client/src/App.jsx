@@ -15,6 +15,12 @@ function ScrollToTop() {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    const section = pathname === '/' && document.getElementById(window.location.hash.slice(1));
+    if (section) {
+      section.scrollIntoView({ behavior: 'instant' });
+      return;
+    }
+
     window.scrollTo(0, 0);
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
