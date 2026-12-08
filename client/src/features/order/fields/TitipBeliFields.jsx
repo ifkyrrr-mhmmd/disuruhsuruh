@@ -15,7 +15,7 @@ const DIFFICULTY_OPTIONS = [
   { id: 'sulit/khusus', label: 'Sulit / Khusus', desc: 'Antre atau item khusus' },
 ];
 
-export default function TitipBeliFields({ details, onChange }) {
+export default function TitipBeliFields({ details, onChange, isMitra = false }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 pb-2 border-b border-stone-200">
@@ -25,15 +25,16 @@ export default function TitipBeliFields({ details, onChange }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="sm:col-span-1">
-          <span className="block text-xs font-bold text-stone-700 mb-1">Lokasi Belanja:</span>
+          <label htmlFor="shopping-location" className="block text-xs font-bold text-stone-700 mb-1">Lokasi belanja (opsional)</label>
           <Select
-            value={details.shopping_location || 'Pasar Segiri'}
-            onValueChange={(value) => onChange('shopping_location', value)}
+            value={details.shopping_location || 'unspecified'}
+            onValueChange={(value) => onChange('shopping_location', value === 'unspecified' ? null : value)}
           >
-            <SelectTrigger aria-label="Pilih lokasi belanja">
+            <SelectTrigger id="shopping-location">
               <SelectValue placeholder="Pilih tempat belanja" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="unspecified">Belum ditentukan</SelectItem>
               {SHOPPING_LOCATIONS.map((loc) => (
                 <SelectItem key={loc} value={loc}>
                   {loc}
@@ -101,12 +102,12 @@ export default function TitipBeliFields({ details, onChange }) {
 
       <div>
         <label htmlFor="shopping-list" className="block text-xs font-bold text-stone-700 mb-1">
-          Daftar Barang Belanja (Wajib Diisi):
+          {isMitra ? 'Daftar barang belanja' : 'Daftar Barang Belanja (Wajib Diisi):'}
         </label>
         <textarea
           id="shopping-list"
           rows={3}
-          required
+          required={!isMitra}
           placeholder="Contoh:&#10;- Telur ayam 1 piring&#10;- Minyak goreng 2L&#10;- Sayur bayam 2 ikat"
           value={details.shopping_list || ''}
           onChange={(e) => onChange('shopping_list', e.target.value)}

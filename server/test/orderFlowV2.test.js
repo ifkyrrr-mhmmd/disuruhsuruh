@@ -526,3 +526,60 @@ test('Flow C: Pembatalan Customer, Manual Order layanan_lainnya, Analytics DS, d
   const historyAfterPrivateChat = await api(`/chat/${sessionToken}`);
   assert.deepEqual(historyAfterPrivateChat.body.data.messages, histRes.body.data.messages);
 });
+
+test('Titip Beli tanpa toko memakai estimasi awal lalu menghitung titik aktual mitra', async () => {
+  const orderIdResponse = await api('/orders', {
+    method: 'POST',
+    body: {
+      service_type: 'titip_beli',
+      customer_name: 'Pelanggan Uji',
+      customer_phone: '081200000031',
+      dropoff_address: 'Titik tujuan uji',
+      dropoff_lat: -0.513781,
+      dropoff_lng: 117.1095202,
+      service_details: { shopping_location: '', item_count: 5, shopping_list: 'Beras' },
+    },
+  });
+  assert.equal(orderIdResponse.status, 201);
+  const { id, nano_id, distance_km, initial_estimated_price } = orderIdResponse.body.data;
+  assert.equal(distance_km, 3);
+  assert.equal(initial_estimated_price, 20000);
+
+  const assigned = await api(`/admin/orders/${id}/assign`, {
+    method: 'PATCH', token: adminToken, body: { mitra_id: mitraAId },
+  });
+  assert.equal(assigned.status, 200);
+  const started = await api(`/mitra/orders/${id}/start`, { method: 'PATCH', token: mitraAToken, body: {} });
+  assert.equal(started.status, 200);
+  const postMitra = (action, body) => api(`/mitra/orders/${id}/${action}`, { method: 'POST', token: mitraAToken, body });
+  const match = await postMitra('complete-match', {});
+  assert.equal(match.status, 400);
+
+  const actual = { shopping_location: 'Mall Lembuswana', store_count: 2, difficulty_item: 'sedang/banyak' };
+  assert.equal((await postMitra('repredict', { actual_details: actual })).status, 400);
+  assert.equal((await postMitra('repredict', {
+    actual_details: actual, shopping_point: { lat: -6.2, lng: 106.8 },
+  })).status, 400);
+
+  const payload = {
+    actual_details: actual,
+    shopping_point: { lat: -0.4948, lng: 117.1492, address: 'Toko uji di Mall Lembuswana' },
+  };
+  const repredicted = await postMitra('repredict', payload);
+  assert.equal(repredicted.status, 200);
+  assert.ok(repredicted.body.data.distance_km > 3);
+  assert.ok(repredicted.body.data.prediction.recommended_price > initial_estimated_price);
+  assert.equal(repredicted.body.data.route_is_estimate, true);
+
+  const adjustment = await postMitra('submit-adjustment', {
+    ...payload, items_reimbursement_amount: 85000, mitra_adjustment_notes: 'Toko ditentukan saat belanja.',
+  });
+  assert.equal(adjustment.status, 200);
+  assert.equal(adjustment.body.data.order.items_reimbursement_amount, 85000);
+  const tracking = await api(`/orders/${nano_id}`);
+  assert.equal(tracking.body.data.details.initial.shopping_location, null);
+  assert.equal(tracking.body.data.details.actual.shopping_location, actual.shopping_location);
+  assert.equal(tracking.body.data.details.actual.route_distance_km, repredicted.body.data.distance_km);
+  assert.equal(tracking.body.data.details.actual.shopping_address, payload.shopping_point.address);
+  assert.equal(tracking.body.data.distance_km, 3);
+});

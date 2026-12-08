@@ -1,7 +1,7 @@
 import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
-import { predictServicePrice } from './aePricing.service.js';
+import { predictMitraConditions } from './mitraPricing.service.js';
 import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
 import { AuthorizationError, ConflictError, InvariantError, NotFoundError } from '../exceptions/index.js';
 
@@ -57,26 +57,20 @@ export const startMitraOrder = async ({ orderId, mitraId, expectedStatus = 'MITR
   return updated;
 };
 
-export const repredictForMitra = async ({ orderId, mitraId, actualDetails = {} }) => {
+export const repredictForMitra = async ({ orderId, mitraId, actualDetails = {}, shoppingPoint }) => {
   const order = await requireOwnedOrder(orderId, mitraId);
   if (order.status !== 'IN_PROGRESS') {
     throw new ConflictError('Prediksi ulang hanya dapat dilakukan saat pesanan berstatus IN_PROGRESS.');
   }
 
-  const prediction = await predictServicePrice({
-    service_type: order.service_type,
-    distance_km: Number(order.distance_km) || 0,
-    pickup_district: order.pickup_district,
-    dropoff_district: order.dropoff_district,
-    service_details: actualDetails,
-    order_id: order.id,
-    stage: 'reprediction',
-  });
+  const { prediction, distance_km, route_is_estimate } = await predictMitraConditions(order, actualDetails, shoppingPoint);
 
   return {
     order_id: order.id,
     initial_estimated_price: Number(order.initial_estimated_price) || 0,
     prediction,
+    distance_km,
+    route_is_estimate,
   };
 };
 
@@ -90,6 +84,9 @@ export const completeMatchByMitra = async ({
   const order = await requireOwnedOrder(orderId, mitraId);
   if (order.status !== 'IN_PROGRESS' || order.status !== expectedStatus) {
     throw new ConflictError(`Pesanan harus berstatus IN_PROGRESS (saat ini: ${order.status}).`);
+  }
+  if (order.service_type === 'titip_beli' && (order.pickup_lat == null || order.pickup_lng == null)) {
+    throw new InvariantError('Titik belanja aktual harus diajukan terlebih dahulu.');
   }
 
   const initialPrice = Number(order.initial_estimated_price) || 0;
@@ -155,6 +152,7 @@ export const submitAdjustmentByMitra = async ({
   mitraId,
   expectedStatus = 'IN_PROGRESS',
   actualDetails = {},
+  shoppingPoint,
   itemsReimbursementAmount = 0,
   mitraAdjustmentNotes,
 }) => {
@@ -163,15 +161,7 @@ export const submitAdjustmentByMitra = async ({
     throw new ConflictError(`Pengajuan penyesuaian hanya berlaku saat IN_PROGRESS (saat ini: ${order.status}).`);
   }
 
-  const prediction = await predictServicePrice({
-    service_type: order.service_type,
-    distance_km: Number(order.distance_km) || 0,
-    pickup_district: order.pickup_district,
-    dropoff_district: order.dropoff_district,
-    service_details: actualDetails,
-    order_id: order.id,
-    stage: 'reprediction',
-  });
+  const { prediction, details } = await predictMitraConditions(order, actualDetails, shoppingPoint);
 
   const reimbursement = order.service_type === 'titip_beli'
     ? Math.max(0, Math.round(Number(itemsReimbursementAmount) || 0))
@@ -179,7 +169,7 @@ export const submitAdjustmentByMitra = async ({
 
   return orderV2Repo.withTransaction(async (client) => {
     const savedDetail = await orderDetailRepo.upsertDetail(
-      { orderId: order.id, serviceType: order.service_type, phase: 'actual', details: actualDetails },
+      { orderId: order.id, serviceType: order.service_type, phase: 'actual', details },
       client
     );
 

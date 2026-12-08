@@ -90,10 +90,11 @@ export default function ManualOrderFields({
           <div>
             <label className="block text-[11px] font-bold text-stone-600 mb-1">Lokasi Belanja:</label>
             <select
-              value={details.shopping_location || 'Pasar Segiri'}
-              onChange={(e) => onChangeDetail('shopping_location', e.target.value)}
+              value={details.shopping_location || ''}
+              onChange={(e) => onChangeDetail('shopping_location', e.target.value || null)}
               className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
             >
+              <option value="">Belum ditentukan</option>
               {SHOPPING_LOCATIONS.map((loc) => (
                 <option key={loc} value={loc}>{loc}</option>
               ))}

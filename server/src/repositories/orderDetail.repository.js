@@ -56,8 +56,9 @@ export const upsertDetail = async ({ orderId, serviceType, phase = 'initial', de
       dbClient,
       `INSERT INTO order_shoppings (
          id, order_id, phase, shopping_location, item_count, store_count,
-         difficulty_item, difficulty_level, shopping_list, estimated_items_cost
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         difficulty_item, difficulty_level, shopping_list, estimated_items_cost,
+         shopping_lat, shopping_lng, shopping_address, route_distance_km, route_is_estimate
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        ON CONFLICT (order_id, phase) DO UPDATE SET
          shopping_location = EXCLUDED.shopping_location,
          item_count = EXCLUDED.item_count,
@@ -65,19 +66,29 @@ export const upsertDetail = async ({ orderId, serviceType, phase = 'initial', de
          difficulty_item = EXCLUDED.difficulty_item,
          difficulty_level = EXCLUDED.difficulty_level,
          shopping_list = EXCLUDED.shopping_list,
-         estimated_items_cost = EXCLUDED.estimated_items_cost
+         estimated_items_cost = EXCLUDED.estimated_items_cost,
+         shopping_lat = EXCLUDED.shopping_lat,
+         shopping_lng = EXCLUDED.shopping_lng,
+         shopping_address = EXCLUDED.shopping_address,
+         route_distance_km = EXCLUDED.route_distance_km,
+         route_is_estimate = EXCLUDED.route_is_estimate
        RETURNING *`,
       [
         id,
         orderId,
         phase,
-        details.shopping_location || 'Pasar Segiri',
+        details.shopping_location || null,
         itemCount,
         storeCount,
         diffItem,
         diffLevel,
         details.shopping_list || '-',
         estCost,
+        details.shopping_lat ?? null,
+        details.shopping_lng ?? null,
+        details.shopping_address ?? null,
+        details.route_distance_km ?? null,
+        details.route_is_estimate ?? null,
       ]
     );
     return res.rows[0];

@@ -3,6 +3,7 @@ import { BASECAMP_SAMARINDA } from '../../utils/geo';
 
 export default function AddressFieldsGrid({
   isCleaningService,
+  isTitipBeli,
   locations,
   isGeocoding,
   onChangePickup,
@@ -15,7 +16,7 @@ export default function AddressFieldsGrid({
           <label htmlFor="pickup-address" className="block text-xs font-bold text-stone-700">
             {isCleaningService
               ? 'Asal Keberangkatan Mitra (Titik A):'
-              : 'Alamat Jemput / Toko (Titik A):'}
+              : isTitipBeli ? 'Alamat toko (opsional)' : 'Alamat Jemput / Toko (Titik A):'}
           </label>
           {isCleaningService ? (
             <span className="text-[10px] font-bold text-brand-700 bg-brand-50 border border-brand-200/80 px-2 py-0.5 rounded">

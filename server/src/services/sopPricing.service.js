@@ -1,3 +1,5 @@
+export const TITIP_BELI_INITIAL_DISTANCE_KM = 3;
+
 export const SAMARINDA_SHOPPING_LOCATIONS = [
   'Alfamidi',
   'Apotek',

@@ -3,7 +3,7 @@ import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 import { predictServicePrice } from './aePricing.service.js';
-import { SAMARINDA_SHOPPING_LOCATIONS } from './sopPricing.service.js';
+import { SAMARINDA_SHOPPING_LOCATIONS, TITIP_BELI_INITIAL_DISTANCE_KM } from './sopPricing.service.js';
 import { fetchRouteGeometry } from './route.service.js';
 import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
 import {
@@ -33,6 +33,9 @@ export const getCatalogMetadata = async () => {
 };
 
 export const calculateValidatedRoute = async ({ pickup_lat, pickup_lng, dropoff_lat, dropoff_lng, service_type }) => {
+  if (service_type === 'titip_beli' && ((pickup_lat == null) !== (pickup_lng == null))) {
+    throw new InvariantError('Koordinat titik belanja harus diisi lengkap.');
+  }
   const dropoffCheck = isInsideSamarindaGeofence(dropoff_lat, dropoff_lng);
   if (!dropoffCheck.isInside) {
     throw new InvariantError('Titik tujuan berada di luar wilayah administratif Kota Samarinda.', 'OUT_OF_COVERAGE');
@@ -57,6 +60,7 @@ export const calculateValidatedRoute = async ({ pickup_lat, pickup_lng, dropoff_
   let distanceKm = 0;
   let durationMinutes = 20;
   let geometry = null;
+  let isFallback = false;
 
   if (effectivePickupLat !== undefined && effectivePickupLng !== undefined && effectivePickupLat !== null) {
     const route = await fetchRouteGeometry(
@@ -66,6 +70,10 @@ export const calculateValidatedRoute = async ({ pickup_lat, pickup_lng, dropoff_
     distanceKm = Math.round((Number(route.distanceKm) || 0) * 10) / 10;
     durationMinutes = Math.max(10, Math.round(Number(route.durationMinutes) || 20));
     geometry = route.coordinates || null;
+    isFallback = route.isFallback;
+  } else if (service_type === 'titip_beli') {
+    distanceKm = TITIP_BELI_INITIAL_DISTANCE_KM;
+    isFallback = true;
   }
 
   return {
@@ -74,6 +82,7 @@ export const calculateValidatedRoute = async ({ pickup_lat, pickup_lng, dropoff_
     pickup_district: pickupDistrict,
     dropoff_district: dropoffCheck.district,
     geometry,
+    is_fallback: isFallback,
   };
 };
 

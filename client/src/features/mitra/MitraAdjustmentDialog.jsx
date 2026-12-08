@@ -4,6 +4,9 @@ import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
 import { DEFAULT_SERVICE_DETAILS, sanitizeServiceDetails } from '../order/constants';
 import ManualOrderFields from '../admin/ManualOrderFields';
+import TitipBeliFields from '../order/fields/TitipBeliFields';
+import MapSearchBox from '../map/MapSearchBox';
+import { isInsideSamarindaGeofence } from '../../utils/geo';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
 
@@ -16,6 +19,8 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState(null);
+  const [shoppingPoint, setShoppingPoint] = useState(null);
+  const [route, setRoute] = useState(null);
 
   useEffect(() => {
     if (!order || !isOpen) return;
@@ -28,23 +33,57 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
     setReimbursement(Number(order.items_reimbursement_amount) || 0);
     setNotes('');
     setPrediction(null);
+    setShoppingPoint(null);
+    setRoute(null);
     setError(null);
   }, [order, isOpen]);
 
   if (!order) return null;
 
   const normalizedActual = sanitizeServiceDetails(order.service_type, actualDetails);
+  const isTitipBeli = order.service_type === 'titip_beli';
+  const pointRequired = isTitipBeli && (order.pickup_lat == null || order.pickup_lng == null
+    || normalizedActual.shopping_location !== (order.dynamic_payload?.shopping_location || null));
+  const requestDetails = {
+    actual_details: normalizedActual,
+    ...(shoppingPoint && { shopping_point: shoppingPoint }),
+  };
+
+  const updateActualDetail = (key, value) => {
+    setActualDetails((prev) => ({ ...prev, [key]: value }));
+    setPrediction(null);
+    setRoute(null);
+  };
+
+  const chooseShoppingPoint = (lat, lng, name) => {
+    if (!isInsideSamarindaGeofence(lat, lng).isInside) {
+      setError('Pilih toko di wilayah Kota Samarinda.');
+      return;
+    }
+    setShoppingPoint({ lat, lng, ...(name?.trim().length >= 3 && { address: name.trim().slice(0, 300) }) });
+    setError(null);
+    setPrediction(null);
+    setRoute(null);
+  };
+
+  const checkShoppingPoint = () => {
+    if (!pointRequired || shoppingPoint) return true;
+    setError('Pilih titik toko aktual sebelum melanjutkan.');
+    return false;
+  };
 
   const handleRepredict = async () => {
     setError(null);
+    if (!checkShoppingPoint()) return;
     setPredicting(true);
     try {
       const res = await api.post(
         `/mitra/orders/${order.id}/repredict`,
-        { actual_details: normalizedActual },
+        requestDetails,
         { portal: 'mitra' }
       );
       setPrediction(res.data?.data?.prediction || null);
+      setRoute(res.data?.data || null);
     } catch (err) {
       setError(err.message || 'Gagal menghitung prediksi ulang.');
     } finally {
@@ -60,7 +99,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
         `/mitra/orders/${order.id}/submit-adjustment`,
         {
           expected_status: 'IN_PROGRESS',
-          actual_details: normalizedActual,
+          ...requestDetails,
           items_reimbursement_amount: order.service_type === 'titip_beli' ? Math.max(0, Number(reimbursement) || 0) : 0,
           mitra_adjustment_notes: notes.trim(),
         },
@@ -79,6 +118,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
   const handleTriggerSubmit = (event) => {
     event.preventDefault();
     setError(null);
+    if (!checkShoppingPoint()) return;
     if (notes.trim().length < 3) {
       setError('Catatan kondisi aktual lapangan wajib diisi minimal 3 karakter.');
       return;
@@ -98,18 +138,36 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
           </DialogHeader>
 
           <form onSubmit={handleTriggerSubmit} className="space-y-4">
+            <fieldset disabled={predicting || submitting} className="min-w-0 space-y-4">
             <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-3">
               <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
                 Parameter Kondisi Aktual
               </span>
-              <ManualOrderFields
+              {isTitipBeli ? (
+                <TitipBeliFields details={actualDetails} onChange={updateActualDetail} isMitra />
+              ) : <ManualOrderFields
                 serviceType={order.service_type}
                 details={actualDetails}
                 customNotes=""
-                onChangeDetail={(key, val) => setActualDetails((prev) => ({ ...prev, [key]: val }))}
+                onChangeDetail={updateActualDetail}
                 onChangeCustomNotes={() => {}}
-              />
+              />}
             </div>
+
+            {isTitipBeli && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-stone-700">
+                  {pointRequired ? 'Titik toko aktual wajib dipilih' : 'Ubah titik toko jika berbeda dari titik awal'}
+                </p>
+                <MapSearchBox searchPlaceholder="Cari titik toko aktual" onSelectLocation={chooseShoppingPoint} />
+                {shoppingPoint && (
+                  <p className="text-xs text-stone-700" role="status">
+                    Titik dipilih: {shoppingPoint.address || 'Toko di Samarinda'}
+                  </p>
+                )}
+              </div>
+            )}
+            </fieldset>
 
             <button
               type="button"
@@ -127,6 +185,11 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
                   <span>Estimasi Awal:</span>
                   <span className="font-semibold">{formatRupiah(order.initial_estimated_price)}</span>
                 </div>
+                {isTitipBeli && route && (
+                  <p className="text-stone-700">
+                    {route.route_is_estimate ? 'Perkiraan jarak (rute jalan belum tersedia)' : 'Jarak yang dipakai'}: {route.distance_km} km
+                  </p>
+                )}
                 <div className="flex justify-between text-emerald-900 font-extrabold text-sm">
                   <span>Rekomendasi Prediksi #2:</span>
                   <span>{formatRupiah(prediction.recommended_price)}</span>
@@ -187,7 +250,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
               </button>
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || predicting}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />

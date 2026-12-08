@@ -24,8 +24,9 @@ import AddressFieldsGrid from './AddressFieldsGrid';
 export default function SamarindaMapPicker() {
   const { serviceType, locations, setLocations, setStep } = useOrder();
   const isCleaning = isCleaningServiceType(serviceType);
+  const isTitipBeli = serviceType === 'titip_beli';
 
-  const [activePinTarget, setActivePinTarget] = useState(isCleaning ? 'dropoff' : 'pickup');
+  const [activePinTarget, setActivePinTarget] = useState(isCleaning || isTitipBeli ? 'dropoff' : 'pickup');
   const [geofenceWarning, setGeofenceWarning] = useState(null);
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const [isRouteFallback, setIsRouteFallback] = useState(false);
@@ -35,8 +36,8 @@ export default function SamarindaMapPicker() {
   const hintTimeoutRef = useRef(null);
 
   useEffect(() => {
-    setActivePinTarget(isCleaning ? 'dropoff' : 'pickup');
-  }, [isCleaning]);
+    setActivePinTarget(isCleaning || isTitipBeli ? 'dropoff' : 'pickup');
+  }, [isCleaning, isTitipBeli]);
 
   useEffect(() => () => {
     if (hintTimeoutRef.current) clearTimeout(hintTimeoutRef.current);
@@ -106,7 +107,7 @@ export default function SamarindaMapPicker() {
       ...prev,
       [coordsKey]: { lat, lng },
       [districtKey]: check.district,
-      [addressKey]: presetName || prev[addressKey] || 'Mencari nama jalan...',
+      [addressKey]: presetName || (isTitipBeli ? '' : prev[addressKey] || 'Mencari nama jalan...'),
       routeCoords: [],
       distanceKm: 0,
       routeIsFallback: false,
@@ -121,7 +122,12 @@ export default function SamarindaMapPicker() {
       const realAddress = await reverseGeocode(lat, lng);
       setIsGeocoding(false);
       if (realAddress) {
-        setLocations((prev) => ({ ...prev, [addressKey]: realAddress }));
+        setLocations((prev) => {
+          if (isTitipBeli && (prev[coordsKey]?.lat !== lat || prev[coordsKey]?.lng !== lng || prev[addressKey])) {
+            return prev;
+          }
+          return { ...prev, [addressKey]: realAddress };
+        });
       }
     }
   };
@@ -134,7 +140,8 @@ export default function SamarindaMapPicker() {
   const canProceed = Boolean(
     locations.dropoffCoords &&
       locations.dropoffAddress.trim().length >= 3 &&
-      (isCleaning || locations.pickupCoords)
+      (isCleaning || isTitipBeli || locations.pickupCoords) &&
+      (!isTitipBeli || !locations.pickupCoords || locations.distanceKm > 0)
   );
 
   return (
@@ -146,7 +153,9 @@ export default function SamarindaMapPicker() {
         <p className="text-xs sm:text-sm text-stone-500 mt-1">
           {isCleaning
             ? 'Mitra berangkat dari Basecamp Sungai Kunjang. Cukup tandai lokasi pengerjaan (Pin B).'
-            : 'Pilih pin target lalu klik di dalam area 10 kecamatan Kota Samarinda.'}
+            : isTitipBeli
+              ? 'Tandai alamat tujuan. Titik toko boleh dilewati jika belum ditentukan.'
+              : 'Pilih pin target lalu klik di dalam area 10 kecamatan Kota Samarinda.'}
         </p>
       </div>
 
@@ -164,7 +173,7 @@ export default function SamarindaMapPicker() {
             <span className="w-4 h-4 rounded-full bg-white text-emerald-700 flex items-center justify-center text-[10px] font-black">
               A
             </span>
-            <span>Atur Titik Jemput</span>
+            <span>{isTitipBeli ? 'Titik Toko (opsional)' : 'Atur Titik Jemput'}</span>
           </button>
           <button
             type="button"
@@ -197,7 +206,17 @@ export default function SamarindaMapPicker() {
         isCleaningService={isCleaning}
         activePinTarget={activePinTarget}
         onSelectLocation={handleSelectSearchOrPreset}
+        searchPlaceholder={isTitipBeli ? (activePinTarget === 'pickup' ? 'Cari lokasi toko' : 'Cari alamat tujuan') : undefined}
       />
+
+      {isTitipBeli && locations.pickupCoords && (
+        <button type="button" className="min-h-11 text-xs font-semibold text-brand-800 underline" onClick={() => {
+          setLocations((prev) => ({ ...prev, pickupCoords: null, pickupAddress: '', pickupDistrict: null, distanceKm: 0, routeCoords: [] }));
+          setActivePinTarget('dropoff');
+        }}>
+          Hapus titik toko
+        </button>
+      )}
 
       {geofenceWarning && (
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-xs text-amber-800">
@@ -215,7 +234,7 @@ export default function SamarindaMapPicker() {
           />
           <span>
             {activePinTarget === 'pickup' && !isCleaning
-              ? 'Klik peta untuk Pin A (Jemput)'
+              ? (isTitipBeli ? 'Klik peta untuk Pin A (Toko)' : 'Klik peta untuk Pin A (Jemput)')
               : 'Klik peta untuk Pin B (Tujuan)'}
           </span>
         </div>
@@ -281,6 +300,7 @@ export default function SamarindaMapPicker() {
 
       <AddressFieldsGrid
         isCleaningService={isCleaning}
+        isTitipBeli={isTitipBeli}
         locations={locations}
         isGeocoding={isGeocoding}
         onChangePickup={(value) =>

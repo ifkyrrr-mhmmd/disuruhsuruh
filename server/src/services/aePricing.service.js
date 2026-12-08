@@ -33,8 +33,9 @@ const deriveTitipBeliDifficultyLevel = (storeCount, difficultyItem) => {
 
 const callAePredictEndpoint = async (serviceKey, payload) => {
   const url = `${getPredictBaseUrl()}/predict/${serviceKey}`;
+  const timeout = getPredictTimeout();
   const response = await axios.post(url, payload, {
-    timeout: getPredictTimeout(),
+    timeout: serviceKey === 'titip_beli' ? Math.min(5000, Math.max(3000, timeout)) : timeout,
     headers: { 'Content-Type': 'application/json' },
   });
 
@@ -45,6 +46,14 @@ const callAePredictEndpoint = async (serviceKey, payload) => {
   const price = Number(body?.recommended_price);
   if (!Number.isFinite(price) || price < 0 || price > 100000000) {
     throw new Error('Nilai recommended_price dari layanan AI tidak valid.');
+  }
+
+  if (serviceKey === 'titip_beli') {
+    const { layer1_base_price: base, layer2_delta_rp: fee, recommended_price: total } = body;
+    if (![base, fee, total].every((value) => Number.isInteger(value) && value >= 0 && value <= 100000000)
+      || Math.abs(base + fee - total) > 250) {
+      throw new Error('Rincian estimasi Titip Beli dari layanan AI tidak valid.');
+    }
   }
 
   return {
@@ -163,7 +172,7 @@ export const predictServicePrice = async ({
     const storeCount = Math.max(1, Number(service_details.store_count) || 1);
     const difficultyItem = service_details.difficulty_item || 'sederhana';
     aePayload = {
-      shopping_location: service_details.shopping_location || 'Pasar Segiri',
+      shopping_location: service_details.shopping_location?.trim() || null,
       item_count: Math.max(1, Number(service_details.item_count) || 1),
       store_count: storeCount,
       difficulty_item: difficultyItem,

@@ -345,7 +345,11 @@ Semua tabel pada kelompok ini memiliki constraint **`UNIQUE (order_id, phase)`**
 | `id` | `UUID` | `PRIMARY KEY DEFAULT gen_random_uuid()` | ID detail |
 | `order_id` | `UUID` | `NOT NULL REFERENCES orders(id) ON DELETE CASCADE` | Induk order |
 | `phase` | `order_detail_phase` | `NOT NULL DEFAULT 'initial'` | `'initial'` atau `'actual'` |
-| `shopping_location` | `VARCHAR(64)` | `NOT NULL` | 1 dari 9 Lokasi Belanja Samarinda |
+| `shopping_location` | `VARCHAR(64)` | Nullable | Pilihan lokasi belanja Samarinda jika diketahui |
+| `shopping_lat`, `shopping_lng` | `DOUBLE PRECISION` | Nullable | Koordinat toko aktual yang dipilih mitra |
+| `shopping_address` | `VARCHAR(300)` | Nullable | Alamat hasil pencarian toko aktual |
+| `route_distance_km` | `NUMERIC(6, 2)` | Nullable | Jarak toko aktual ke pelanggan yang dipakai untuk prediksi ulang |
+| `route_is_estimate` | `BOOLEAN` | Nullable | Bernilai `true` jika rute jalan tidak tersedia dan jarak memakai perkiraan |
 | `item_count` | `INT` | `NOT NULL CHECK (item_count >= 1)` | Jumlah item belanjaan |
 | `store_count` | `INT` | `NOT NULL DEFAULT 1 CHECK (store_count >= 1)` | Jumlah toko dikunjungi |
 | `difficulty_item` | `VARCHAR(32)` | `NOT NULL DEFAULT 'sederhana'` | `'sederhana'`, `'sedang/banyak'`, `'sulit/khusus'` |

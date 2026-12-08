@@ -43,6 +43,7 @@ export const repredictOrder = async (req, res, next) => {
       orderId: req.params.id,
       mitraId: getMitraId(req),
       actualDetails: req.body.actual_details,
+      shoppingPoint: req.body.shopping_point,
     });
     return res.status(200).json({ status: 'success', data });
   } catch (err) {
@@ -72,6 +73,7 @@ export const submitAdjustment = async (req, res, next) => {
       mitraId: getMitraId(req),
       expectedStatus: req.body.expected_status,
       actualDetails: req.body.actual_details,
+      shoppingPoint: req.body.shopping_point,
       itemsReimbursementAmount: req.body.items_reimbursement_amount,
       mitraAdjustmentNotes: req.body.mitra_adjustment_notes,
     });

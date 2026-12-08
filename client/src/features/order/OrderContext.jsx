@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../lib/api';
 import { BASECAMP_SAMARINDA } from '../../utils/geo';
@@ -8,6 +8,7 @@ import {
   isCleaningServiceType,
   normalizeServiceType,
   sanitizeServiceDetails,
+  TITIP_BELI_INITIAL_DISTANCE_KM,
 } from './constants';
 
 const OrderContext = createContext(null);
@@ -33,6 +34,8 @@ export function OrderProvider({ children }) {
   });
 
   const [serviceDetails, setServiceDetails] = useState(DEFAULT_SERVICE_DETAILS);
+  const wasCleaning = useRef(false);
+  const estimateRequest = useRef(0);
   const [customerInfo, setCustomerInfo] = useState({
     customer_name: '',
     customer_phone: '',
@@ -62,14 +65,18 @@ export function OrderProvider({ children }) {
   }, [searchParams]);
 
   useEffect(() => {
-    if (isCleaningServiceType(serviceType)) {
+    const cleaning = isCleaningServiceType(serviceType);
+    if (cleaning) {
       setLocations((prev) => ({
         ...prev,
         pickupAddress: BASECAMP_SAMARINDA.address,
         pickupCoords: { lat: BASECAMP_SAMARINDA.lat, lng: BASECAMP_SAMARINDA.lng },
         pickupDistrict: BASECAMP_SAMARINDA.district,
       }));
+    } else if (wasCleaning.current) {
+      setLocations((prev) => ({ ...prev, pickupAddress: '', pickupCoords: null, pickupDistrict: null, distanceKm: 0, routeCoords: [] }));
     }
+    wasCleaning.current = cleaning;
   }, [serviceType]);
 
   const sanitizedDetails = useMemo(
@@ -80,7 +87,9 @@ export function OrderProvider({ children }) {
   const debouncedEstimateInput = useDebounce(
     JSON.stringify({
       service_type: serviceType,
-      distance_km: Number(locations.distanceKm) || 0,
+      distance_km: serviceType === 'titip_beli' && !locations.pickupCoords
+        ? TITIP_BELI_INITIAL_DISTANCE_KM
+        : Number(locations.distanceKm) || 0,
       pickup_district: locations.pickupDistrict || 'Samarinda Kota',
       dropoff_district: locations.dropoffDistrict || 'Samarinda Kota',
       service_details: sanitizedDetails,
@@ -89,10 +98,12 @@ export function OrderProvider({ children }) {
   );
 
   const refreshPricing = useCallback(async (serializedInput = debouncedEstimateInput) => {
+    const request = ++estimateRequest.current;
     try {
       setPricing((prev) => ({ ...prev, loading: true, error: null }));
       const payload = JSON.parse(serializedInput);
       const res = await api.post('/pricing/estimate', payload);
+      if (request !== estimateRequest.current) return;
       const data = res.data?.data;
       if (data) {
         setPricing({
@@ -102,6 +113,7 @@ export function OrderProvider({ children }) {
         });
       }
     } catch (err) {
+      if (request !== estimateRequest.current) return;
       setPricing((prev) => ({
         ...prev,
         loading: false,

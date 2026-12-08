@@ -92,6 +92,8 @@ export const normalizeServiceType = (rawType) => {
   return 'antar_barang';
 };
 
+export const TITIP_BELI_INITIAL_DISTANCE_KM = 3;
+
 export const DEFAULT_SERVICE_DETAILS = {
   // Antar Barang
   vehicle_type: 'motor',
@@ -101,7 +103,7 @@ export const DEFAULT_SERVICE_DETAILS = {
   item_condition: 'standard',
   item_notes: '',
   // Titip Beli
-  shopping_location: 'Pasar Segiri',
+  shopping_location: null,
   item_count: 3,
   store_count: 1,
   difficulty_item: 'sederhana',
@@ -139,7 +141,7 @@ export const sanitizeServiceDetails = (serviceType, raw) => {
     return {
       shopping_location: SHOPPING_LOCATIONS.includes(raw.shopping_location)
         ? raw.shopping_location
-        : 'Pasar Segiri',
+        : null,
       item_count: Math.min(100, Math.max(1, Number(raw.item_count) || 1)),
       store_count: storeCount,
       difficulty_item: difficultyItem,

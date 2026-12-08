@@ -16,8 +16,8 @@ const deliveryDetailsSchema = Joi.object({
   item_notes: Joi.string().trim().max(500).allow('', null),
 });
 
-const shoppingDetailsSchema = Joi.object({
-  shopping_location: Joi.string().valid(...SAMARINDA_SHOPPING_LOCATIONS).default('Pasar Segiri'),
+export const shoppingDetailsSchema = Joi.object({
+  shopping_location: Joi.string().trim().valid(...SAMARINDA_SHOPPING_LOCATIONS).empty('').allow(null).default(null),
   item_count: Joi.number().integer().min(1).max(100).default(1),
   store_count: Joi.number().integer().min(1).max(20).default(1),
   difficulty_item: Joi.string().valid('sederhana', 'sedang/banyak', 'sulit/khusus').default('sederhana'),
@@ -105,8 +105,15 @@ export const mitraStartSchema = Joi.object({
   expected_status: Joi.string().valid('MITRA_ASSIGNED').default('MITRA_ASSIGNED'),
 });
 
+const shoppingPointSchema = Joi.object({
+  lat: Joi.number().min(-90).max(90).required(),
+  lng: Joi.number().min(-180).max(180).required(),
+  address: Joi.string().trim().min(3).max(300),
+});
+
 export const mitraRepredictSchema = Joi.object({
   actual_details: Joi.object().unknown(true).required(),
+  shopping_point: shoppingPointSchema,
 });
 
 export const mitraCompleteMatchSchema = Joi.object({
@@ -118,6 +125,7 @@ export const mitraCompleteMatchSchema = Joi.object({
 export const mitraSubmitAdjustmentSchema = Joi.object({
   expected_status: Joi.string().valid('IN_PROGRESS').default('IN_PROGRESS'),
   actual_details: Joi.object().unknown(true).required(),
+  shopping_point: shoppingPointSchema,
   items_reimbursement_amount: Joi.number().min(0).max(20000000).default(0),
   mitra_adjustment_notes: Joi.string().trim().min(3).max(500).required(),
 });

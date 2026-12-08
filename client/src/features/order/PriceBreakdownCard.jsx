@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, Clock, Info, ShieldCheck } from 'lucide-react';
 import { useOrder } from './OrderContext';
-import { isCleaningServiceType } from './constants';
+import { isCleaningServiceType, TITIP_BELI_INITIAL_DISTANCE_KM } from './constants';
 import { formatRupiah } from '../../lib/utils';
 
 const getBreakdownRows = ({ serviceType, locations, breakdown }) => {
@@ -76,6 +76,8 @@ const getExtraFeeDescription = (serviceType, details) => {
 export default function PriceBreakdownCard() {
   const { serviceType, locations, sanitizedDetails, pricing } = useOrder();
   const isCleaning = isCleaningServiceType(serviceType);
+  const isTitipBeli = serviceType === 'titip_beli';
+  const hasShoppingPoint = Boolean(locations.pickupCoords);
 
   const breakdownRows = getBreakdownRows({
     serviceType,
@@ -101,7 +103,7 @@ export default function PriceBreakdownCard() {
       </div>
 
       <div className="space-y-2.5 text-xs text-stone-600">
-        {breakdownRows.length > 0 ? (
+        {!isTitipBeli && breakdownRows.length > 0 ? (
           breakdownRows.map((row) => (
             <div key={row.label} className="flex justify-between items-center gap-2">
               <span>{row.label}</span>
@@ -110,7 +112,7 @@ export default function PriceBreakdownCard() {
           ))
         ) : (
           <div className="flex justify-between items-center">
-            <span>Tarif Dasar</span>
+            <span>{isTitipBeli ? 'Ongkir awal' : 'Tarif Dasar'}</span>
             <span className="font-semibold text-stone-800">
               {pricing.loading ? 'Menghitung...' : formatRupiah(pricing.layer1_base_price || 0)}
             </span>
@@ -131,10 +133,12 @@ export default function PriceBreakdownCard() {
       <div className="p-2.5 bg-stone-50 rounded-xl flex items-center justify-between text-xs text-stone-600 border border-stone-100">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-stone-400" />
-          <span>{isCleaning ? 'Jarak dari Basecamp:' : 'Jarak & Estimasi Tempuh:'}</span>
+          <span>{isTitipBeli && !hasShoppingPoint ? 'Asumsi jarak awal' : isCleaning ? 'Jarak dari Basecamp:' : 'Jarak & Estimasi Tempuh:'}</span>
         </div>
         <span className="font-bold text-charcoal-900">
-          {locations.distanceKm} km ({locations.durationMinutes || 20} menit)
+          {isTitipBeli && !hasShoppingPoint
+            ? `${TITIP_BELI_INITIAL_DISTANCE_KM} km`
+            : `${locations.distanceKm} km (${locations.durationMinutes || 20} menit)`}
         </span>
       </div>
 
@@ -166,10 +170,10 @@ export default function PriceBreakdownCard() {
       <div className="pt-3 border-t border-stone-200 flex items-baseline justify-between gap-4">
         <div>
           <span className="text-xs font-bold text-stone-500 uppercase block">
-            Estimasi Total Biaya:
+            {isTitipBeli ? 'Total Estimasi Jasa' : 'Estimasi Total Biaya:'}
           </span>
           <span className="text-[11px] text-stone-400">
-            Dibayar setelah layanan selesai dikerjakan
+            {isTitipBeli ? 'Harga barang dibayar sesuai struk' : 'Dibayar setelah layanan selesai dikerjakan'}
           </span>
         </div>
         <span className="text-2xl font-black text-brand-600 shrink-0" aria-live="polite">

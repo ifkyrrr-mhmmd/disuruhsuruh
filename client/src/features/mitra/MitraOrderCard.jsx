@@ -38,6 +38,7 @@ export default function MitraOrderCard({
   const reimbursement = Number(order.items_reimbursement_amount) || 0;
   const totalPayable = servicePrice + reimbursement;
   const isTitipBeli = order.service_type === 'titip_beli';
+  const needsShoppingPoint = isTitipBeli && (order.pickup_lat == null || order.pickup_lng == null);
 
   const waLink = createWaLink(
     order.customer_phone,
@@ -55,7 +56,7 @@ export default function MitraOrderCard({
             </span>
           </div>
           <p className="text-xs font-bold text-charcoal-900 capitalize mt-1">
-            {order.service_type.replace(/_/g, ' ')} · {order.distance_km} km
+            {order.service_type.replace(/_/g, ' ')} · {needsShoppingPoint ? 'Estimasi awal ' : ''}{order.distance_km} km
           </p>
         </div>
 
@@ -137,7 +138,7 @@ export default function MitraOrderCard({
 
       {order.status === 'IN_PROGRESS' && (
         <div className="space-y-3 pt-1">
-          {isTitipBeli && (
+          {isTitipBeli && !needsShoppingPoint && (
             <div>
               <label className="block text-[11px] font-bold text-stone-700 mb-1">
                 Total Struk Talangan Belanja Asli (Rp, opsional jika 0):
@@ -155,7 +156,7 @@ export default function MitraOrderCard({
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
+            {!needsShoppingPoint && <button
               type="button"
               onClick={() =>
                 onCompleteMatch(order, isTitipBeli ? Math.max(0, Number(reimbursementInput) || 0) : 0)
@@ -164,7 +165,7 @@ export default function MitraOrderCard({
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Kondisi Sesuai · Tagih</span>
-            </button>
+            </button>}
 
             <button
               type="button"
@@ -172,7 +173,7 @@ export default function MitraOrderCard({
               className="py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>Ada Perubahan (Prediksi #2)</span>
+              <span>{needsShoppingPoint ? 'Tentukan Titik Toko Aktual' : 'Ada Perubahan (Prediksi #2)'}</span>
             </button>
           </div>
         </div>

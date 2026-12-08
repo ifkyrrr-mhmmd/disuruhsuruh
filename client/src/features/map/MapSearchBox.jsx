@@ -8,6 +8,7 @@ export default function MapSearchBox({
   isCleaningService,
   activePinTarget,
   onSelectLocation,
+  searchPlaceholder,
 }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -62,12 +63,13 @@ export default function MapSearchBox({
         <div className="relative">
           <input
             type="text"
+            aria-label={searchPlaceholder}
             placeholder={
-              isCleaningService
+              searchPlaceholder || (isCleaningService
                 ? 'Cari alamat rumah, kos, atau lokasi tandon di Samarinda...'
                 : `Cari jalan atau lokasi di Samarinda untuk Titik ${
                     activePinTarget === 'pickup' ? 'A (Jemput)' : 'B (Tujuan)'
-                  }...`
+                  }...`)
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}

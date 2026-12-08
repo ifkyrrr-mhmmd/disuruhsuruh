@@ -11,6 +11,8 @@ const formatDetailPairs = (detail) => {
     urgency_level: 'Urgensi',
     item_condition: 'Kondisi Muatan',
     shopping_location: 'Lokasi Belanja',
+    shopping_address: 'Alamat Toko Aktual',
+    route_distance_km: detail.route_is_estimate ? 'Perkiraan Jarak Belanja' : 'Jarak Rute Belanja',
     item_count: 'Jumlah Item',
     store_count: 'Jumlah Toko',
     difficulty_item: 'Kompleksitas',
@@ -25,7 +27,7 @@ const formatDetailPairs = (detail) => {
 
   return Object.entries(detail)
     .filter(([k, v]) => !skip.has(k) && labels[k] && v !== null && v !== undefined && v !== '')
-    .map(([k, v]) => ({ label: labels[k], value: String(v) }));
+    .map(([k, v]) => ({ label: labels[k], value: k === 'route_distance_km' ? `${Number(v)} km` : String(v) }));
 };
 
 export default function TrackingPricingCard({ order }) {
