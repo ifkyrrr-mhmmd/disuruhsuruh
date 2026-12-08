@@ -74,7 +74,7 @@ const getExtraFeeDescription = (serviceType, details) => {
 };
 
 export default function PriceBreakdownCard() {
-  const { serviceType, locations, sanitizedDetails, pricing } = useOrder();
+  const { serviceType, locations, sanitizedDetails, pricing, refreshPricing } = useOrder();
   const isCleaning = isCleaningServiceType(serviceType);
 
   const breakdownRows = getBreakdownRows({
@@ -96,7 +96,7 @@ export default function PriceBreakdownCard() {
           </span>
         </div>
         <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-          {pricing.loading ? 'Menghitung...' : 'Estimasi Transparan'}
+          {pricing.loading ? 'Menghitung...' : 'Bayar setelah selesai'}
         </span>
       </div>
 
@@ -121,7 +121,7 @@ export default function PriceBreakdownCard() {
           <div className="flex justify-between items-start gap-2 pt-2 border-t border-dashed border-stone-200">
             <div>
               <span className="font-semibold text-stone-800 block">{extraInfo.label}</span>
-              <span className="text-[11px] text-stone-400">{extraInfo.hint}</span>
+              <span className="text-[11px] text-stone-600">{extraInfo.hint}</span>
             </div>
             <span className="font-bold text-brand-700 shrink-0">+{formatRupiah(extraDelta)}</span>
           </div>
@@ -130,7 +130,7 @@ export default function PriceBreakdownCard() {
 
       <div className="p-2.5 bg-stone-50 rounded-xl flex items-center justify-between text-xs text-stone-600 border border-stone-100">
         <div className="flex items-center gap-2">
-          <Clock className="w-4 h-4 text-stone-400" />
+          <Clock className="w-4 h-4 text-stone-600" />
           <span>{isCleaning ? 'Jarak dari Basecamp:' : 'Jarak & Estimasi Tempuh:'}</span>
         </div>
         <span className="font-bold text-charcoal-900">
@@ -158,21 +158,22 @@ export default function PriceBreakdownCard() {
       )}
 
       {pricing.error && !pricing.loading && (
-        <p className="text-[11px] text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert">
-          {pricing.error}
-        </p>
+        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
+          <p>Perkiraan biaya belum bisa dimuat.</p>
+          <button type="button" onClick={refreshPricing} className="min-h-11 font-bold underline">Coba lagi</button>
+        </div>
       )}
 
-      <div className="pt-3 border-t border-stone-200 flex items-baseline justify-between gap-4">
+      <div className="pt-3 border-t border-stone-200 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <span className="text-xs font-bold text-stone-500 uppercase block">
-            Estimasi Total Biaya:
+          <span className="text-xs font-bold text-stone-600 uppercase block">
+            Perkiraan biaya
           </span>
-          <span className="text-[11px] text-stone-400">
+          <span className="text-[11px] text-stone-600">
             Dibayar setelah layanan selesai dikerjakan
           </span>
         </div>
-        <span className="text-2xl font-black text-brand-600 shrink-0" aria-live="polite">
+        <span className="text-xl font-extrabold text-brand-800 sm:text-2xl" aria-live="polite">
           {pricing.loading
             ? 'Menghitung...'
             : pricing.error
@@ -182,7 +183,7 @@ export default function PriceBreakdownCard() {
       </div>
 
       <div className="p-3 bg-stone-50 border border-stone-200 rounded-xl flex items-start gap-2 text-[11px] text-stone-600 leading-relaxed">
-        <Info className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
+        <Info className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
         <span>
           {pricing.disclaimer ||
             'Tarif ini adalah estimasi awal dan dapat berubah sewaktu-waktu menyesuaikan kondisi aktual di lapangan atas persetujuan Admin.'}

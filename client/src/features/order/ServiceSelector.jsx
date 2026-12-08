@@ -9,14 +9,7 @@ export default function ServiceSelector() {
 
   return (
     <div className="space-y-6">
-      <div className="text-left">
-        <h2 className="text-xl sm:text-2xl font-extrabold text-charcoal-900 tracking-tight">
-          Pilih Kategori Layanan
-        </h2>
-        <p className="text-xs sm:text-sm text-stone-500 mt-1">
-          Pilih salah satu dari 4 layanan resmi disuruhsuruh Samarinda untuk melihat estimasi transparan.
-        </p>
-      </div>
+      <p className="text-sm text-stone-600">Pilih jasa untuk melihat perkiraan biaya.</p>
 
       <div className="grid grid-cols-1 gap-3.5">
         {CUSTOMER_SERVICES.map((opt) => {
@@ -38,7 +31,7 @@ export default function ServiceSelector() {
               <div className="flex items-start gap-3.5">
                 <div
                   className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition ${
-                    isSelected ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-600'
+                    isSelected ? 'bg-brand-700 text-white' : 'bg-stone-100 text-stone-600'
                   }`}
                 >
                   <Icon className="w-5 h-5" />
@@ -48,11 +41,9 @@ export default function ServiceSelector() {
                     <span className="font-bold text-sm sm:text-base text-charcoal-900">
                       {opt.title}
                     </span>
-                    <span className="text-[11px] font-semibold bg-white border border-stone-200 text-stone-600 px-2 py-0.5 rounded-full">
-                      {opt.badge}
-                    </span>
+
                   </div>
-                  <p className="text-xs text-stone-500 mt-1 leading-relaxed">{opt.description}</p>
+                  <p className="text-xs text-stone-600 mt-1 leading-relaxed">{opt.description}</p>
                   <span className="text-xs font-bold text-brand-700 mt-2">
                     Mulai {formatRupiah(opt.baseFare)}
                   </span>
@@ -61,7 +52,7 @@ export default function ServiceSelector() {
 
               <div className="shrink-0 mt-1">
                 {isSelected ? (
-                  <CheckCircle2 className="w-6 h-6 text-brand-600" />
+                  <CheckCircle2 className="w-6 h-6 text-brand-700" />
                 ) : (
                   <div className="w-5 h-5 rounded-full border-2 border-stone-300" />
                 )}
@@ -75,7 +66,7 @@ export default function ServiceSelector() {
         <button
           type="button"
           onClick={() => setStep(2)}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-6 py-3.5 rounded-xl shadow transition active:scale-95"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm px-6 py-3.5 rounded-xl shadow transition active:scale-95"
         >
           <span>Lanjut ke Lokasi & Peta</span>
           <span>&rarr;</span>

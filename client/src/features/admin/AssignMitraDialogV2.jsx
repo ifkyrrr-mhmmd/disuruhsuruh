@@ -114,7 +114,7 @@ export default function AssignMitraDialogV2({
             </div>
 
             {loadingMitras ? (
-              <div className="p-6 text-center text-xs text-stone-500 flex items-center justify-center gap-2">
+              <div className="p-6 text-center text-xs text-stone-600 flex items-center justify-center gap-2">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Memuat daftar mitra...</span>
               </div>
@@ -155,12 +155,12 @@ export default function AssignMitraDialogV2({
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isSelected ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-600'}`}>
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isSelected ? 'bg-brand-700 text-white' : 'bg-stone-100 text-stone-600'}`}>
                           <Bike className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
                           <span className="font-bold text-xs text-charcoal-900 block truncate">{mitra.name}</span>
-                          <span className="text-[11px] text-stone-500 font-mono">@{mitra.username} · {mitra.phone}</span>
+                          <span className="text-[11px] text-stone-600 font-mono">@{mitra.username} · {mitra.phone}</span>
                         </div>
                       </div>
                       <span
@@ -196,7 +196,7 @@ export default function AssignMitraDialogV2({
               type="button"
               disabled={!selectedMitraId || !selectedMitra?.is_available || submitting}
               onClick={() => setConfirmOpen(true)}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold shadow disabled:opacity-50"
             >
               <UserCheck className="w-3.5 h-3.5" />
               <span>Tugaskan Mitra</span>

@@ -1,3 +1,4 @@
+import 'leaflet/dist/leaflet.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, Marker, Polyline, TileLayer } from 'react-leaflet';
 import { AlertTriangle } from 'lucide-react';
@@ -30,7 +31,8 @@ export default function SamarindaMapPicker() {
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const [isRouteFallback, setIsRouteFallback] = useState(false);
   const [flyCoords, setFlyCoords] = useState(null);
-  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [geocodingTarget, setGeocodingTarget] = useState(null);
+  const addressRequest = useRef({});
   const [showCtrlHint, setShowCtrlHint] = useState(false);
   const hintTimeoutRef = useRef(null);
 
@@ -97,16 +99,19 @@ export default function SamarindaMapPicker() {
     }
     setGeofenceWarning(null);
 
+
     const isPickup = activePinTarget === 'pickup' && !isCleaning;
     const coordsKey = isPickup ? 'pickupCoords' : 'dropoffCoords';
     const addressKey = isPickup ? 'pickupAddress' : 'dropoffAddress';
     const districtKey = isPickup ? 'pickupDistrict' : 'dropoffDistrict';
+    const requestId = Symbol();
+    addressRequest.current[addressKey] = requestId;
 
     setLocations((prev) => ({
       ...prev,
       [coordsKey]: { lat, lng },
       [districtKey]: check.district,
-      [addressKey]: presetName || prev[addressKey] || 'Mencari nama jalan...',
+      [addressKey]: presetName || '',
       routeCoords: [],
       distanceKm: 0,
       routeIsFallback: false,
@@ -116,12 +121,13 @@ export default function SamarindaMapPicker() {
       setActivePinTarget('dropoff');
     }
 
+    setGeocodingTarget(presetName ? null : addressKey);
     if (!presetName) {
-      setIsGeocoding(true);
       const realAddress = await reverseGeocode(lat, lng);
-      setIsGeocoding(false);
+      if (requestId !== addressRequest.current[addressKey]) return;
+      setGeocodingTarget((target) => target === addressKey ? null : target);
       if (realAddress) {
-        setLocations((prev) => ({ ...prev, [addressKey]: realAddress }));
+        setLocations((prev) => prev[addressKey] ? prev : { ...prev, [addressKey]: realAddress });
       }
     }
   };
@@ -132,28 +138,23 @@ export default function SamarindaMapPicker() {
   };
 
   const canProceed = Boolean(
-    locations.dropoffCoords &&
+    !isCalculatingRoute && locations.distanceKm > 0 && locations.dropoffCoords &&
       locations.dropoffAddress.trim().length >= 3 &&
-      (isCleaning || locations.pickupCoords)
+      (isCleaning || (locations.pickupCoords && locations.pickupAddress.trim().length >= 3))
   );
 
   return (
     <div className="space-y-4">
-      <div className="text-left">
-        <h2 className="text-xl sm:text-2xl font-extrabold text-charcoal-900 tracking-tight">
-          Tentukan Lokasi di Peta Samarinda
-        </h2>
-        <p className="text-xs sm:text-sm text-stone-500 mt-1">
-          {isCleaning
-            ? 'Mitra berangkat dari Basecamp Sungai Kunjang. Cukup tandai lokasi pengerjaan (Pin B).'
-            : 'Pilih pin target lalu klik di dalam area 10 kecamatan Kota Samarinda.'}
-        </p>
-      </div>
+      <p className="text-sm text-stone-700">
+        Cari alamat atau ketuk peta untuk menandai lokasi di Samarinda.
+        {isCleaning && ' Biaya transport dihitung dari basecamp mitra.'}
+      </p>
 
       {!isCleaning ? (
         <div className="flex gap-2">
           <button
             type="button"
+            aria-pressed={activePinTarget === 'pickup'}
             onClick={() => setActivePinTarget('pickup')}
             className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
               activePinTarget === 'pickup'
@@ -168,30 +169,21 @@ export default function SamarindaMapPicker() {
           </button>
           <button
             type="button"
+            aria-pressed={activePinTarget === 'dropoff'}
             onClick={() => setActivePinTarget('dropoff')}
             className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border transition ${
               activePinTarget === 'dropoff'
-                ? 'bg-brand-600 text-white border-brand-700 shadow'
+                ? 'bg-brand-700 text-white border-brand-700 shadow'
                 : 'bg-white text-stone-700 border-stone-200 hover:bg-stone-50'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-white text-brand-600 flex items-center justify-center text-[10px] font-black">
+            <span className="w-4 h-4 rounded-full bg-white text-brand-700 flex items-center justify-center text-[10px] font-black">
               B
             </span>
             <span>Atur Titik Tujuan</span>
           </button>
         </div>
-      ) : (
-        <div className="p-3 bg-brand-50/70 border border-brand-200 rounded-xl flex items-center gap-2.5 text-xs text-brand-950">
-          <span className="w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center text-[11px] font-black shrink-0">
-            B
-          </span>
-          <span>
-            <strong>Basecamp Terkunci:</strong> Transport dihitung otomatis dari{' '}
-            <strong>{BASECAMP_SAMARINDA.name}</strong> ke lokasi Anda (Pin B).
-          </span>
-        </div>
-      )}
+      ) : null}
 
       <MapSearchBox
         isCleaningService={isCleaning}
@@ -206,19 +198,7 @@ export default function SamarindaMapPicker() {
         </div>
       )}
 
-      <div className="relative rounded-2xl overflow-hidden border border-stone-200 shadow-sm h-[320px] sm:h-[400px]">
-        <div className="absolute top-3 left-3 z-[1000] bg-charcoal-900/90 text-white backdrop-blur px-3 py-1.5 rounded-xl shadow text-[11px] font-bold flex items-center gap-2 pointer-events-none">
-          <span
-            className={`w-2.5 h-2.5 rounded-full ${
-              activePinTarget === 'pickup' && !isCleaning ? 'bg-emerald-400' : 'bg-brand-400'
-            } animate-ping`}
-          />
-          <span>
-            {activePinTarget === 'pickup' && !isCleaning
-              ? 'Klik peta untuk Pin A (Jemput)'
-              : 'Klik peta untuk Pin B (Tujuan)'}
-          </span>
-        </div>
+      <div className="relative isolate h-[clamp(11rem,40dvh,22rem)] overflow-hidden rounded-xl border border-stone-200">
 
         <MapContainer
           center={[SAMARINDA_CENTER.lat, SAMARINDA_CENTER.lng]}
@@ -257,32 +237,16 @@ export default function SamarindaMapPicker() {
           </div>
         )}
 
-        <div className="absolute top-3 right-3 z-[1000] bg-white/95 backdrop-blur shadow-md border border-stone-200 rounded-xl px-3.5 py-2 text-xs flex items-center gap-3">
-          <div>
-            <span className="text-[10px] text-stone-400 block font-semibold uppercase">Jarak Rute</span>
-            <span className="font-extrabold text-charcoal-900 text-sm">
-              {isCalculatingRoute
-                ? 'Menghitung...'
-                : locations.pickupCoords && locations.dropoffCoords
-                ? `${locations.distanceKm} km`
-                : 'Pilih titik'}
-            </span>
-          </div>
-          {isRouteFallback && (
-            <span className="text-[10px] text-amber-700 font-semibold">Estimasi</span>
-          )}
-          <div className="w-px h-6 bg-stone-200" />
-          <div>
-            <span className="text-[10px] text-stone-400 block font-semibold uppercase">Cakupan</span>
-            <span className="font-bold text-emerald-700">10 Kec. Samarinda</span>
-          </div>
-        </div>
       </div>
-
+      <p role="status" className="text-sm text-stone-700">
+        {isCalculatingRoute ? 'Menghitung jarak…' : locations.distanceKm > 0
+          ? (isRouteFallback ? 'Perkiraan jarak ' : 'Jarak rute ') + locations.distanceKm + ' km'
+          : 'Tandai ' + (isCleaning ? 'lokasi pengerjaan' : activePinTarget === 'pickup' ? 'titik jemput' : 'titik tujuan') + ' di peta atau lewat hasil pencarian.'}
+      </p>
       <AddressFieldsGrid
         isCleaningService={isCleaning}
         locations={locations}
-        isGeocoding={isGeocoding}
+        geocodingTarget={geocodingTarget}
         onChangePickup={(value) =>
           setLocations((prev) => ({ ...prev, pickupAddress: value }))
         }
@@ -291,22 +255,22 @@ export default function SamarindaMapPicker() {
         }
       />
 
-      <div className="pt-4 flex items-center justify-between gap-3">
+      <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setStep(1)}
           className="text-xs sm:text-sm font-semibold text-stone-600 hover:text-charcoal-900 bg-stone-100 hover:bg-stone-200 px-5 py-3 rounded-xl transition"
         >
-          &larr; Ganti Layanan
+          &larr; Ganti layanan
         </button>
 
         <button
           type="button"
           disabled={!canProceed}
           onClick={() => setStep(3)}
-          className="inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center gap-2 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <span>Lanjut ke Rincian</span>
+          <span>Lanjut ke rincian</span>
           <span>&rarr;</span>
         </button>
       </div>

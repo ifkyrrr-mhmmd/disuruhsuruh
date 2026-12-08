@@ -91,7 +91,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
       <Dialog open={Boolean(isOpen)} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="max-w-xl space-y-4">
           <DialogHeader>
-            <DialogTitle>Ajukan Penyesuaian Lapangan (Prediksi #2)</DialogTitle>
+            <DialogTitle>Ajukan penyesuaian</DialogTitle>
             <DialogDescription>
               Resi {order.nano_id}: ubah parameter sesuai kondisi aktual agar sistem menghitung ulang tarif untuk persetujuan Admin.
             </DialogDescription>
@@ -99,7 +99,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
 
           <form onSubmit={handleTriggerSubmit} className="space-y-4">
             <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-600 block">
                 Parameter Kondisi Aktual
               </span>
               <ManualOrderFields
@@ -118,7 +118,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
               className="w-full py-2.5 px-4 rounded-xl border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
             >
               {predicting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
-              <span>{predicting ? 'Menghitung Prediksi #2...' : 'Hitung Prediksi Tarif Baru (#2)'}</span>
+              <span>{predicting ? 'Menghitung…' : 'Hitung perkiraan baru'}</span>
             </button>
 
             {prediction && (
@@ -128,7 +128,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
                   <span className="font-semibold">{formatRupiah(order.initial_estimated_price)}</span>
                 </div>
                 <div className="flex justify-between text-emerald-900 font-extrabold text-sm">
-                  <span>Rekomendasi Prediksi #2:</span>
+                  <span>Perkiraan baru</span>
                   <span>{formatRupiah(prediction.recommended_price)}</span>
                 </div>
                 {Number(prediction.layer2_delta_rp) > 0 && (
@@ -141,11 +141,11 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
 
             {order.service_type === 'titip_beli' && (
               <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">
-                  Total Struk Talangan Belanja (Rp):
+                <label htmlFor="mitra-adjust-struk" className="block text-xs font-bold text-stone-700 mb-1">
+                  Biaya belanja sesuai struk (Rp)
                 </label>
                 <input
-                  type="number"
+                  id="mitra-adjust-struk" type="number"
                   min="0"
                   step="500"
                   value={reimbursement}
@@ -188,7 +188,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-xs font-bold text-white shadow disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Kirim ke Admin</span>

@@ -16,6 +16,7 @@ export default function AccountManagerPanel({ currentAdminId }) {
   const [users, setUsers] = useState([]);
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [resetTarget, setResetTarget] = useState(null);
   const [newPassword, setNewPassword] = useState('');
@@ -35,14 +36,11 @@ export default function AccountManagerPanel({ currentAdminId }) {
   const loadUsers = useCallback(async () => {
     try {
       setLoading(true);
+      setLoadError(false);
       const res = await api.get('/admin/users', { portal: 'admin' });
       setUsers(res.data?.data?.users || []);
-    } catch (err) {
-      setAlertModal({
-        title: 'Gagal Memuat Akun',
-        message: err.message || 'Tidak dapat memuat daftar pengguna.',
-        variant: 'error',
-      });
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -138,12 +136,12 @@ export default function AccountManagerPanel({ currentAdminId }) {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
             <Users className="w-4 h-4" />
           </div>
           <div>
             <h2 className="text-sm font-extrabold text-charcoal-900">Kelola Akun Mitra & Admin</h2>
-            <p className="text-[11px] text-stone-500">
+            <p className="text-[11px] text-stone-600">
               Mitra baru yang dibuat langsung tersedia pada dropdown Penugasan Mitra.
             </p>
           </div>
@@ -170,7 +168,7 @@ export default function AccountManagerPanel({ currentAdminId }) {
               setFormError(null);
               setShowCreate(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold shadow-sm transition"
           >
             <UserPlus className="w-3.5 h-3.5" />
             <span>Tambah Akun</span>
@@ -178,38 +176,44 @@ export default function AccountManagerPanel({ currentAdminId }) {
         </div>
       </div>
 
+      {loadError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <p>Daftar akun belum bisa diperbarui.</p>
+          <button type="button" onClick={loadUsers} className="min-h-11 rounded-lg bg-white px-3 font-bold">Coba lagi</button>
+        </div>
+      )}
       {loading ? (
-        <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
+        <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-600">
           Memuat daftar akun...
         </div>
-      ) : visibleUsers.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
+      ) : visibleUsers.length === 0 && !loadError ? (
+        <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-600">
           Belum ada akun untuk kategori ini. Klik &quot;Tambah Akun&quot; untuk membuat akun Mitra pertama.
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-stone-50 border-b border-stone-200 text-stone-500 uppercase tracking-wider font-bold text-[10px]">
-                  <th className="py-3 px-4">Nama & Username</th>
-                  <th className="py-3 px-4">Peran</th>
-                  <th className="py-3 px-4">WhatsApp</th>
-                  <th className="py-3 px-4">Status Akun</th>
-                  <th className="py-3 px-4">Ketersediaan</th>
-                  <th className="py-3 px-4 text-right">Aksi</th>
+          <div className="overflow-x-auto" role="region" aria-label="Tabel akun" tabIndex={0}>
+            <table role="table" className="w-full text-left border-collapse text-sm max-md:block">
+              <thead role="rowgroup" className="max-md:sr-only">
+                <tr className="bg-stone-50 border-b border-stone-200 text-stone-600 uppercase tracking-wider font-bold text-[10px]">
+                  <th scope="col" className="py-3 px-4">Nama & Username</th>
+                  <th scope="col" className="py-3 px-4">Peran</th>
+                  <th scope="col" className="py-3 px-4">WhatsApp</th>
+                  <th scope="col" className="py-3 px-4">Status Akun</th>
+                  <th scope="col" className="py-3 px-4">Ketersediaan</th>
+                  <th scope="col" className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody role="rowgroup" className="divide-y divide-stone-200 max-md:block">
                 {visibleUsers.map((u) => {
                   const isSelf = u.id === currentAdminId;
                   return (
-                    <tr key={u.id} className="hover:bg-stone-50/70">
-                      <td className="py-3 px-4">
-                        <span className="font-bold text-charcoal-900 block">{u.name}</span>
-                        <span className="text-[11px] font-mono text-stone-400">@{u.username}</span>
+                    <tr role="row" key={u.id} className="hover:bg-stone-50/70 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-2 max-md:gap-y-1.5 max-md:p-3">
+                      <td role="cell" className="py-3 px-4 max-md:p-0">
+                        <span className="break-words font-bold text-charcoal-900 block">{u.name}</span>
+                        <span className="text-[11px] font-mono text-stone-600">@{u.username}</span>
                       </td>
-                      <td className="py-3 px-4">
+                      <td role="cell" className="py-3 px-4 max-md:p-0">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             u.role === 'ADMIN'
@@ -220,8 +224,8 @@ export default function AccountManagerPanel({ currentAdminId }) {
                           {u.role}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono text-stone-700">{u.phone}</td>
-                      <td className="py-3 px-4">
+                      <td role="cell" className="py-3 px-4 max-md:p-0 font-mono text-stone-700">{u.phone}</td>
+                      <td role="cell" className="py-3 px-4 max-md:p-0">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             u.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'
@@ -230,23 +234,23 @@ export default function AccountManagerPanel({ currentAdminId }) {
                           {u.is_active ? 'Aktif' : 'Nonaktif'}
                         </span>
                       </td>
-                      <td className="py-3 px-4">
+                      <td role="cell" className="py-3 px-4 max-md:p-0">
                         {u.role === 'MITRA' ? (
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               u.is_available
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : 'bg-stone-100 text-stone-500'
+                                : 'bg-stone-100 text-stone-600'
                             }`}
                           >
                             {u.is_available ? 'Siap Kerja' : 'Libur'}
                           </span>
                         ) : (
-                          <span className="text-stone-400">-</span>
+                          <span className="text-stone-600">-</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td role="cell" className="py-3 px-4 max-md:p-0 max-md:w-full max-md:text-left text-right">
+                        <div className="inline-flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
@@ -371,7 +375,7 @@ export default function AccountManagerPanel({ currentAdminId }) {
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold disabled:opacity-50"
               >
                 {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>Simpan Akun</span>

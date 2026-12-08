@@ -4,57 +4,57 @@ import api from '../../lib/api';
 import { QrCode, Clock, Copy, Check, AlertCircle, Loader2, Download, ExternalLink } from 'lucide-react';
 import ModernAlertDialog from '../ui/ModernAlertDialog';
 
+const secondsUntil = (timestamp) => Number.isFinite(timestamp)
+  ? Math.max(0, Math.ceil((timestamp - Date.now()) / 1000))
+  : 0;
+
 export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, onPaymentSuccess }) {
-  const [timeLeftSeconds, setTimeLeftSeconds] = useState(0);
+  const expiresAt = expiryAt ? new Date(expiryAt).getTime() : NaN;
+  const [timeLeftSeconds, setTimeLeftSeconds] = useState(() => secondsUntil(expiresAt));
   const [qrImageFailed, setQrImageFailed] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
-  const [isQrStringCopied, setIsQrStringCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [simError, setSimError] = useState(null);
   const showPaymentMock = import.meta.env.DEV && import.meta.env.VITE_ENABLE_PAYMENT_MOCK === 'true';
 
-  const qrImageUrl = qrisUrl || (nanoId ? `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=https://simulator.sandbox.midtrans.com/qris/${nanoId}` : '');
-  const rawQrPayload = qrisUrl || `https://simulator.sandbox.midtrans.com/qris/${nanoId || ''}`;
+  const qrImageUrl = qrisUrl || (showPaymentMock && nanoId ? `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=https://simulator.sandbox.midtrans.com/qris/${nanoId}` : '');
 
   useEffect(() => {
-    if (!expiryAt) return;
-
-    const targetTime = new Date(expiryAt).getTime();
-    if (!Number.isFinite(targetTime)) return undefined;
-    setTimeLeftSeconds(Math.max(0, Math.floor((targetTime - Date.now()) / 1000)));
+    const initial = secondsUntil(expiresAt);
+    setTimeLeftSeconds(initial);
+    if (!initial) return;
 
     const interval = setInterval(() => {
-      const remaining = Math.max(0, Math.floor((targetTime - Date.now()) / 1000));
+      const remaining = secondsUntil(expiresAt);
       setTimeLeftSeconds(remaining);
       if (remaining <= 0) clearInterval(interval);
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [expiryAt]);
+  }, [expiresAt]);
 
   const minutes = Math.floor(timeLeftSeconds / 60);
   const seconds = timeLeftSeconds % 60;
-  const hasExpiry = Boolean(expiryAt);
-  const isExpired = hasExpiry && timeLeftSeconds <= 0;
+  const hasExpiry = Number.isFinite(expiresAt);
+  const isExpired = hasExpiry && secondsUntil(expiresAt) <= 0;
 
-  const copyAmount = () => {
-    navigator.clipboard.writeText(String(finalPrice));
-    setIsCopied(true);
-    setTimeout(() => setIsCopied(false), 2000);
-  };
-
-  const copyQrCode = () => {
-    navigator.clipboard.writeText(rawQrPayload);
-    setIsQrStringCopied(true);
-    setTimeout(() => setIsQrStringCopied(false), 2000);
+  const copyAmount = async () => {
+    try {
+      await navigator.clipboard.writeText(String(finalPrice));
+      setIsCopied(true);
+      setTimeout(() => setIsCopied(false), 2000);
+    } catch {
+      setSimError('Nominal belum tersalin. Salin angka yang tampil secara manual.');
+    }
   };
 
   const downloadQrImage = async () => {
-    if (!qrImageUrl) return;
+    if (!qrImageUrl || isExpired || qrImageFailed) return;
     try {
       setIsDownloading(true);
       const res = await fetch(qrImageUrl);
+      if (!res.ok) throw new Error('QRIS belum bisa diunduh.');
       const blob = await res.blob();
       const blobUrl = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -65,8 +65,7 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
       window.URL.revokeObjectURL(blobUrl);
       document.body.removeChild(a);
     } catch {
-      // Fallback direct open jika blob gagal
-      window.open(qrImageUrl, '_blank');
+      setSimError('QRIS belum bisa diunduh. Tampilkan kode ini untuk dipindai atau terbitkan ulang QRIS.');
     } finally {
       setIsDownloading(false);
     }
@@ -96,7 +95,7 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <QrCode className="w-5 h-5 text-brand-600" />
+          <QrCode className="w-5 h-5 text-brand-700" />
           <span className="text-xs font-bold uppercase tracking-wider text-charcoal-900">
             Pembayaran QRIS
           </span>
@@ -124,16 +123,16 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
       {/* Bill Amount */}
       <div className="py-2">
         <span className="text-xs text-slate-500 font-medium block">
-          Nominal Pembayaran Terkunci:
+          Nominal QRIS
         </span>
         <div className="flex items-center justify-center gap-2 mt-1">
-          <span className="text-3xl font-black text-charcoal-900 tracking-tight">
+          <span className="text-2xl font-extrabold text-charcoal-900 tracking-tight">
             {formatRupiah(finalPrice)}
           </span>
           <button
             type="button"
             onClick={copyAmount}
-            className="p-1.5 text-slate-400 hover:text-charcoal-900 rounded-lg hover:bg-slate-100 transition"
+            className="p-1.5 text-slate-600 hover:text-charcoal-900 rounded-lg hover:bg-slate-100 transition"
             title="Salin Angka Tagihan"
             aria-label="Salin nominal pembayaran"
           >
@@ -145,7 +144,7 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
       {/* QR Code Container */}
       <div className="flex flex-col items-center justify-center py-2">
         <div className="p-3 bg-white border border-slate-200 rounded-2xl shadow-inner max-w-[220px]">
-          {(qrisUrl || (showPaymentMock && nanoId)) && !qrImageFailed ? (
+          {(qrisUrl || (showPaymentMock && nanoId)) && !qrImageFailed && !isExpired ? (
             <img
               src={qrImageUrl}
               alt="QRIS disuruhsuruh"
@@ -153,10 +152,10 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
               onError={() => setQrImageFailed(true)}
             />
           ) : (
-            <div className="w-48 h-48 bg-slate-50 rounded-lg flex flex-col items-center justify-center p-4 text-slate-600 text-xs" role="status">
-              <QrCode className="w-12 h-12 stroke-1 mb-2 text-slate-400" />
-              <span className="font-semibold">QRIS belum tersedia</span>
-              <span className="mt-1 text-center text-[11px] text-slate-400">Hubungi admin jika kode pembayaran tidak muncul.</span>
+            <div className="aspect-square w-full max-w-48 bg-slate-50 rounded-lg flex flex-col items-center justify-center p-4 text-slate-600 text-xs" role="status">
+              <QrCode className="w-12 h-12 stroke-1 mb-2 text-slate-600" />
+              <span className="font-semibold">{isExpired ? "QRIS kedaluwarsa" : "QRIS belum tersedia"}</span>
+              <span className="mt-1 text-center text-xs text-slate-600">Gunakan Terbitkan ulang QRIS atau hubungi Admin.</span>
             </div>
           )}
         </div>
@@ -166,21 +165,14 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
           <button
             type="button"
             onClick={downloadQrImage}
-            disabled={isDownloading || !qrImageUrl}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold shadow-xs transition"
+            disabled={isDownloading || !qrImageUrl || qrImageFailed || isExpired}
+            className="inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold shadow-xs transition"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{isDownloading ? 'Mengunduh...' : 'Unduh Gambar QR'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={copyQrCode}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold shadow-xs transition"
-          >
-            {isQrStringCopied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{isQrStringCopied ? 'Kode Tersalin!' : 'Salin Kode QRIS'}</span>
-          </button>
+
         </div>
 
         {showPaymentMock ? (
@@ -195,7 +187,7 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
               href="https://simulator.sandbox.midtrans.com/qris/index"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-600 hover:text-brand-700 underline underline-offset-2"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-700 hover:text-brand-700 underline underline-offset-2"
             >
               <span>Buka Simulator QRIS Midtrans</span>
               <ExternalLink className="w-3 h-3" />
@@ -214,7 +206,7 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
           type="button"
           onClick={handleSimulatePayment}
           disabled={simulating || isExpired || !hasExpiry}
-          className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition active:scale-95 disabled:opacity-50"
+          className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-sm transition active:scale-95 disabled:opacity-50"
         >
           {simulating ? (
             <>
@@ -225,7 +217,7 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
             <span>Simulasi Pembayaran Lunas (1-Click Sandbox Test)</span>
           )}
         </button>
-        <span className="text-[10px] text-slate-400 mt-1 block">
+        <span className="text-[10px] text-slate-600 mt-1 block">
           Klik tombol di atas untuk menguji deteksi pembayaran otomatis tanpa memotong uang asli.
         </span>
       </div>}
@@ -233,7 +225,7 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
       {isExpired && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center gap-2 text-xs text-red-700 font-bold">
           <AlertCircle className="w-4 h-4" />
-          <span>Batas waktu pembayaran telah habis. Silakan hubungi admin via WhatsApp untuk perpanjangan.</span>
+          <span>Waktu pembayaran habis. Terbitkan ulang QRIS untuk mencoba lagi.</span>
         </div>
       )}
 

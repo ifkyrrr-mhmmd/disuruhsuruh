@@ -4,7 +4,7 @@ import { BASECAMP_SAMARINDA } from '../../utils/geo';
 export default function AddressFieldsGrid({
   isCleaningService,
   locations,
-  isGeocoding,
+  geocodingTarget,
   onChangePickup,
   onChangeDropoff,
 }) {
@@ -14,12 +14,12 @@ export default function AddressFieldsGrid({
         <div className="flex items-center justify-between gap-2 mb-1">
           <label htmlFor="pickup-address" className="block text-xs font-bold text-stone-700">
             {isCleaningService
-              ? 'Asal Keberangkatan Mitra (Titik A):'
-              : 'Alamat Jemput / Toko (Titik A):'}
+              ? 'Basecamp mitra'
+              : 'Alamat jemput atau toko'}
           </label>
           {isCleaningService ? (
             <span className="text-[10px] font-bold text-brand-700 bg-brand-50 border border-brand-200/80 px-2 py-0.5 rounded">
-              Basecamp Terkunci
+              Asal transport
             </span>
           ) : locations.pickupDistrict ? (
             <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
@@ -47,8 +47,8 @@ export default function AddressFieldsGrid({
         <div className="flex items-center justify-between gap-2 mb-1">
           <label htmlFor="dropoff-address" className="block text-xs font-bold text-stone-700">
             {isCleaningService
-              ? 'Alamat Lokasi Pengerjaan (Titik B):'
-              : 'Alamat Tujuan Pengantaran (Titik B):'}
+              ? 'Alamat pengerjaan'
+              : 'Alamat tujuan'}
           </label>
           {locations.dropoffDistrict && (
             <span className="text-[10px] font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded">
@@ -64,8 +64,8 @@ export default function AddressFieldsGrid({
           onChange={(e) => onChangeDropoff(e.target.value)}
           className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
-        {isGeocoding && (
-          <span className="text-[10px] text-stone-400 mt-1 block">Mengambil nama jalan...</span>
+        {geocodingTarget === 'dropoffAddress' && (
+          <span role="status" className="text-xs text-stone-600 mt-1 block">Mengambil nama jalan...</span>
         )}
       </div>
     </div>

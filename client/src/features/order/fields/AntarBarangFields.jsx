@@ -8,7 +8,7 @@ export default function AntarBarangFields({ details, onChange }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 pb-2 border-b border-stone-200">
-        <Package className="w-4 h-4 text-brand-600" />
+        <Package className="w-4 h-4 text-brand-700" />
         <h3 className="text-sm font-bold text-charcoal-900">Rincian Antar Barang</h3>
       </div>
 
@@ -33,10 +33,10 @@ export default function AntarBarangFields({ details, onChange }) {
                     : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                 }`}
               >
-                <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${active ? 'text-brand-600' : 'text-stone-500'}`} />
+                <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${active ? 'text-brand-700' : 'text-stone-600'}`} />
                 <div>
                   <span className="block text-xs font-bold">{opt.label}</span>
-                  <span className="block text-[10px] text-stone-500 font-normal mt-0.5">{opt.desc}</span>
+                  <span className="block text-[10px] text-stone-600 font-normal mt-0.5">{opt.desc}</span>
                 </div>
               </button>
             );
@@ -61,7 +61,7 @@ export default function AntarBarangFields({ details, onChange }) {
                 onClick={() => onChange('additional_stops', item.count)}
                 className={`py-2 rounded-lg border text-xs font-bold transition ${
                   stops === item.count
-                    ? 'border-brand-600 bg-brand-600 text-white'
+                    ? 'border-brand-600 bg-brand-700 text-white'
                     : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                 }`}
               >
@@ -69,7 +69,7 @@ export default function AntarBarangFields({ details, onChange }) {
               </button>
             ))}
           </div>
-          <span className="text-[10px] text-stone-400 mt-1 block">
+          <span className="text-[10px] text-stone-600 mt-1 block">
             {isMobil ? '+Rp25.000 per lokasi mampir' : '+Rp5.000 per lokasi mampir'}
           </span>
         </div>

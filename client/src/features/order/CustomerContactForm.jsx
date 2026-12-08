@@ -33,11 +33,13 @@ export default function CustomerContactForm() {
       return;
     }
     if (!PHONE_REGEX.test(phone)) {
-      setErrorMessage('Nomor WhatsApp tidak valid (gunakan awalan 08 atau +628).');
+      setErrorMessage('Masukkan nomor WhatsApp dengan awalan 08 atau +628.');
+      event.currentTarget.elements.namedItem('customer_phone')?.focus();
       return;
     }
     if (serviceType === 'titip_beli' && (!sanitizedDetails.shopping_list || sanitizedDetails.shopping_list === '-')) {
-      setErrorMessage('Daftar barang belanjaan wajib diisi.');
+      setErrorMessage('Isi daftar barang yang ingin dibeli.');
+      document.getElementById('shopping-list')?.focus();
       return;
     }
     if (!locations.dropoffCoords || locations.dropoffAddress.trim().length < 3) {
@@ -80,7 +82,7 @@ export default function CustomerContactForm() {
     <form onSubmit={handleSubmit} className="space-y-5">
       <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
         <h3 className="text-sm font-bold text-charcoal-900 pb-2 border-b border-stone-200">
-          Data Pemesan (Tanpa Perlu Buat Akun)
+          Kontak pemesan
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -90,6 +92,7 @@ export default function CustomerContactForm() {
             </label>
             <input
               id="customer-name"
+              name="customer_name" autoComplete="name" minLength={2}
               type="text"
               placeholder="Contoh: Budi Santoso"
               value={customerInfo.customer_name}
@@ -105,6 +108,7 @@ export default function CustomerContactForm() {
             </label>
             <input
               id="customer-phone"
+              name="customer_phone" autoComplete="tel" aria-describedby="customer-phone-help"
               type="tel"
               placeholder="081234567890"
               value={customerInfo.customer_phone}
@@ -112,7 +116,7 @@ export default function CustomerContactForm() {
               className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
               required
             />
-            <span className="text-[10px] text-stone-400 mt-1 block">
+            <span id="customer-phone-help" className="text-xs text-stone-600 mt-1 block">
               Admin & mitra menghubungi status pesanan via WhatsApp ini.
             </span>
           </div>
@@ -121,8 +125,8 @@ export default function CustomerContactForm() {
 
       <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="pb-2 border-b border-stone-200">
-          <h3 className="text-sm font-bold text-charcoal-900">Preferensi Pembayaran (Bayar Setelah Selesai)</h3>
-          <p className="text-[11px] text-stone-500 mt-0.5">
+          <h3 className="text-sm font-bold text-charcoal-900">Metode bayar</h3>
+          <p className="text-[11px] text-stone-600 mt-0.5">
             Pembayaran dilakukan setelah layanan selesai. Metode tetap dapat ditukar di halaman pelacakan.
           </p>
         </div>
@@ -141,7 +145,7 @@ export default function CustomerContactForm() {
             <Banknote className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
             <div>
               <span className="text-xs font-bold text-charcoal-900 block">Tunai / COD</span>
-              <span className="text-[11px] text-stone-500 block mt-0.5">
+              <span className="text-[11px] text-stone-600 block mt-0.5">
                 Bayar langsung ke mitra setelah pengerjaan tuntas.
               </span>
             </div>
@@ -157,10 +161,10 @@ export default function CustomerContactForm() {
                 : 'border-stone-200 bg-white hover:bg-stone-50'
             }`}
           >
-            <QrCode className="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
+            <QrCode className="w-5 h-5 text-brand-700 shrink-0 mt-0.5" />
             <div>
               <span className="text-xs font-bold text-charcoal-900 block">QRIS Digital</span>
-              <span className="text-[11px] text-stone-500 block mt-0.5">
+              <span className="text-[11px] text-stone-600 block mt-0.5">
                 Scan QRIS otomatis saat tagihan final diterbitkan.
               </span>
             </div>
@@ -175,7 +179,7 @@ export default function CustomerContactForm() {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3 pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
         <button
           type="button"
           onClick={() => setStep(2)}
@@ -187,7 +191,7 @@ export default function CustomerContactForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm px-7 py-3.5 rounded-xl shadow-md transition active:scale-95 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm px-7 py-3.5 rounded-xl shadow-md transition active:scale-95 disabled:opacity-50"
         >
           {isSubmitting ? (
             <>

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../lib/api';
 import { BASECAMP_SAMARINDA } from '../../utils/geo';
@@ -18,6 +18,8 @@ export function OrderProvider({ children }) {
   const [serviceType, setServiceType] = useState(() =>
     normalizeServiceType(searchParams.get('service'))
   );
+  const previousService = useRef(serviceType);
+  const [estimateAttempt, setEstimateAttempt] = useState(0);
 
   const [locations, setLocations] = useState({
     pickupAddress: '',
@@ -62,14 +64,19 @@ export function OrderProvider({ children }) {
   }, [searchParams]);
 
   useEffect(() => {
-    if (isCleaningServiceType(serviceType)) {
-      setLocations((prev) => ({
-        ...prev,
-        pickupAddress: BASECAMP_SAMARINDA.address,
-        pickupCoords: { lat: BASECAMP_SAMARINDA.lat, lng: BASECAMP_SAMARINDA.lng },
-        pickupDistrict: BASECAMP_SAMARINDA.district,
-      }));
-    }
+    const wasCleaning = isCleaningServiceType(previousService.current);
+    const isCleaning = isCleaningServiceType(serviceType);
+    previousService.current = serviceType;
+    if (!isCleaning && !wasCleaning) return;
+    setLocations((prev) => ({
+      ...prev,
+      pickupAddress: isCleaning ? BASECAMP_SAMARINDA.address : '',
+      pickupCoords: isCleaning ? { lat: BASECAMP_SAMARINDA.lat, lng: BASECAMP_SAMARINDA.lng } : null,
+      pickupDistrict: isCleaning ? BASECAMP_SAMARINDA.district : null,
+      distanceKm: 0,
+      routeCoords: [],
+      routeIsFallback: false,
+    }));
   }, [serviceType]);
 
   const sanitizedDetails = useMemo(
@@ -77,42 +84,34 @@ export function OrderProvider({ children }) {
     [serviceType, serviceDetails]
   );
 
-  const debouncedEstimateInput = useDebounce(
-    JSON.stringify({
-      service_type: serviceType,
-      distance_km: Number(locations.distanceKm) || 0,
-      pickup_district: locations.pickupDistrict || 'Samarinda Kota',
-      dropoff_district: locations.dropoffDistrict || 'Samarinda Kota',
-      service_details: sanitizedDetails,
-    }),
-    250
-  );
-
-  const refreshPricing = useCallback(async (serializedInput = debouncedEstimateInput) => {
-    try {
-      setPricing((prev) => ({ ...prev, loading: true, error: null }));
-      const payload = JSON.parse(serializedInput);
-      const res = await api.post('/pricing/estimate', payload);
-      const data = res.data?.data;
-      if (data) {
-        setPricing({
-          ...data,
-          loading: false,
-          error: null,
-        });
-      }
-    } catch (err) {
-      setPricing((prev) => ({
-        ...prev,
-        loading: false,
-        error: err.message || 'Gagal menghitung estimasi tarif.',
-      }));
-    }
-  }, [debouncedEstimateInput]);
+  const estimateInput = JSON.stringify({
+    service_type: serviceType,
+    distance_km: Number(locations.distanceKm) || 0,
+    pickup_district: locations.pickupDistrict || 'Samarinda Kota',
+    dropoff_district: locations.dropoffDistrict || 'Samarinda Kota',
+    service_details: sanitizedDetails,
+  });
+  const debouncedEstimateInput = useDebounce(estimateInput, 350);
+  const refreshPricing = useCallback(() => setEstimateAttempt((attempt) => attempt + 1), []);
 
   useEffect(() => {
-    refreshPricing(debouncedEstimateInput);
-  }, [debouncedEstimateInput, refreshPricing]);
+    if (step !== 3 || estimateInput !== debouncedEstimateInput) return;
+    const controller = new AbortController();
+    const request = JSON.parse(debouncedEstimateInput);
+    setPricing({ input: estimateInput, loading: true, error: null });
+    api.post('/pricing/estimate', request, { signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        if (data?.data?.recommended_price == null) throw new Error('Perkiraan biaya belum tersedia.');
+        setPricing({ ...data.data, input: estimateInput, loading: false, error: null });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setPricing({ input: estimateInput, loading: false, error: error.message || 'Gagal menghitung perkiraan biaya.' });
+        }
+      });
+    return () => controller.abort();
+  }, [step, estimateInput, debouncedEstimateInput, estimateAttempt]);
 
   const updateServiceDetail = useCallback((key, value) => {
     setServiceDetails((prev) => ({ ...prev, [key]: value }));
@@ -132,7 +131,7 @@ export function OrderProvider({ children }) {
       sanitizedDetails,
       customerInfo,
       setCustomerInfo,
-      pricing,
+      pricing: pricing.input === estimateInput ? pricing : { loading: true, error: null },
       refreshPricing,
     }),
     [
@@ -145,6 +144,7 @@ export function OrderProvider({ children }) {
       customerInfo,
       pricing,
       refreshPricing,
+      estimateInput,
     ]
   );
 

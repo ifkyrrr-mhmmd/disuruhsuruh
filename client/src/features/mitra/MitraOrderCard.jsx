@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
   Banknote,
   CheckCircle2,
@@ -25,6 +25,7 @@ export default function MitraOrderCard({
   onOpenAdjustment,
   onConfirmCod,
 }) {
+  const reimbursementId = useId();
   const [reimbursementInput, setReimbursementInput] = useState(
     String(order.items_reimbursement_amount || '')
   );
@@ -49,7 +50,7 @@ export default function MitraOrderCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono font-black text-sm text-brand-600">{order.nano_id}</span>
+            <span className="font-mono font-black text-sm text-brand-700">{order.nano_id}</span>
             <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badge.cls}`}>
               {badge.label}
             </span>
@@ -72,7 +73,7 @@ export default function MitraOrderCard({
 
       <div className="bg-stone-50 rounded-xl p-3 border border-stone-200/80 space-y-2 text-xs">
         <div className="flex justify-between">
-          <span className="text-stone-500">Pelanggan:</span>
+          <span className="text-stone-600">Pelanggan:</span>
           <span className="font-bold text-charcoal-900">
             {order.customer_name} ({order.customer_phone})
           </span>
@@ -93,13 +94,13 @@ export default function MitraOrderCard({
         </div>
         {order.dynamic_payload?.shopping_list && (
           <div className="pt-1.5 border-t border-stone-200">
-            <span className="text-[10px] font-bold uppercase text-stone-500 block">Daftar Belanja:</span>
+            <span className="text-[10px] font-bold uppercase text-stone-600 block">Daftar Belanja:</span>
             <p className="text-stone-800 whitespace-pre-line">{order.dynamic_payload.shopping_list}</p>
           </div>
         )}
         {order.custom_service_notes && (
           <div className="pt-1.5 border-t border-stone-200">
-            <span className="text-[10px] font-bold uppercase text-stone-500 block">Catatan Khusus:</span>
+            <span className="text-[10px] font-bold uppercase text-stone-600 block">Catatan Khusus:</span>
             <p className="text-stone-800">{order.custom_service_notes}</p>
           </div>
         )}
@@ -107,12 +108,12 @@ export default function MitraOrderCard({
 
       <div className="flex items-center justify-between text-xs bg-brand-50/50 border border-brand-200/70 rounded-xl px-3.5 py-2.5">
         <div>
-          <span className="text-[10px] text-stone-500 font-bold uppercase block">
+          <span className="text-[10px] text-stone-600 font-bold uppercase block">
             {order.status === 'AWAITING_PAYMENT' || order.status === 'COMPLETED'
               ? 'Total Tagihan Final'
-              : 'Estimasi Tarif Jasa'}
+              : 'Perkiraan total tagihan'}
           </span>
-          <span className="text-base font-black text-brand-600">{formatRupiah(totalPayable)}</span>
+          <span className="text-base font-black text-brand-700">{formatRupiah(totalPayable)}</span>
           {reimbursement > 0 && (
             <span className="block text-[10px] text-stone-600">
               Jasa {formatRupiah(servicePrice)} + Talangan {formatRupiah(reimbursement)}
@@ -128,7 +129,7 @@ export default function MitraOrderCard({
         <button
           type="button"
           onClick={() => onStart(order)}
-          className="w-full py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow transition active:scale-[0.98]"
+          className="w-full py-3 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow transition active:scale-[0.98]"
         >
           <Play className="w-4 h-4 fill-current" />
           <span>Mulai Kerjakan Pesanan</span>
@@ -139,11 +140,11 @@ export default function MitraOrderCard({
         <div className="space-y-3 pt-1">
           {isTitipBeli && (
             <div>
-              <label className="block text-[11px] font-bold text-stone-700 mb-1">
-                Total Struk Talangan Belanja Asli (Rp, opsional jika 0):
+              <label htmlFor={reimbursementId} className="block text-[11px] font-bold text-stone-700 mb-1">
+                Biaya belanja sesuai struk (Rp)
               </label>
               <input
-                type="number"
+                id={reimbursementId} type="number"
                 min="0"
                 step="500"
                 placeholder="Contoh: 85000"
@@ -160,10 +161,10 @@ export default function MitraOrderCard({
               onClick={() =>
                 onCompleteMatch(order, isTitipBeli ? Math.max(0, Number(reimbursementInput) || 0) : 0)
               }
-              className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-[0.98]"
+              className="py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-[0.98]"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>Kondisi Sesuai · Tagih</span>
+              <span>Sesuai pesanan · terbitkan tagihan</span>
             </button>
 
             <button
@@ -172,7 +173,7 @@ export default function MitraOrderCard({
               className="py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>Ada Perubahan (Prediksi #2)</span>
+              <span>Ajukan penyesuaian</span>
             </button>
           </div>
         </div>
@@ -195,7 +196,7 @@ export default function MitraOrderCard({
           <button
             type="button"
             onClick={() => onConfirmCod(order, totalPayable)}
-            className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow transition active:scale-[0.98]"
+            className="w-full py-3 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow transition active:scale-[0.98]"
           >
             <Banknote className="w-4 h-4" />
             <span>Konfirmasi Terima Tunai ({formatRupiah(totalPayable)})</span>

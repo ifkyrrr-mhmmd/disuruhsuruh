@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   HOUSE_CLEANING_LEVELS,
   SHOPPING_LOCATIONS,
@@ -13,6 +13,8 @@ export default function ManualOrderFields({
   onChangeDetail,
   onChangeCustomNotes,
 }) {
+  const fieldId = useId();
+
   if (serviceType === 'layanan_lainnya') {
     return (
       <div>
@@ -36,8 +38,8 @@ export default function ManualOrderFields({
     return (
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Armada:</label>
-          <select
+          <label htmlFor={fieldId + "-vehicle"} className="block text-[11px] font-bold text-stone-600 mb-1">Armada:</label>
+          <select id={fieldId + "-vehicle"}
             value={details.vehicle_type || 'motor'}
             onChange={(e) => onChangeDetail('vehicle_type', e.target.value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -47,8 +49,8 @@ export default function ManualOrderFields({
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Stop Tambahan:</label>
-          <input
+          <label htmlFor={fieldId + "-stops"} className="block text-[11px] font-bold text-stone-600 mb-1">Titik singgah:</label>
+          <input id={fieldId + "-stops"}
             type="number"
             min="0"
             max="3"
@@ -58,8 +60,8 @@ export default function ManualOrderFields({
           />
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Urgensi:</label>
-          <select
+          <label htmlFor={fieldId + "-urgency"} className="block text-[11px] font-bold text-stone-600 mb-1">Prioritas:</label>
+          <select id={fieldId + "-urgency"}
             value={details.urgency_level || 'normal'}
             onChange={(e) => onChangeDetail('urgency_level', e.target.value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -69,8 +71,8 @@ export default function ManualOrderFields({
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Muatan:</label>
-          <select
+          <label htmlFor={fieldId + "-load"} className="block text-[11px] font-bold text-stone-600 mb-1">Muatan:</label>
+          <select id={fieldId + "-load"}
             value={details.item_condition || 'standard'}
             onChange={(e) => onChangeDetail('item_condition', e.target.value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -88,8 +90,8 @@ export default function ManualOrderFields({
       <div className="space-y-2.5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label className="block text-[11px] font-bold text-stone-600 mb-1">Lokasi Belanja:</label>
-            <select
+            <label htmlFor={fieldId + "-shop"} className="block text-[11px] font-bold text-stone-600 mb-1">Lokasi Belanja:</label>
+            <select id={fieldId + "-shop"}
               value={details.shopping_location || 'Pasar Segiri'}
               onChange={(e) => onChangeDetail('shopping_location', e.target.value)}
               className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -100,8 +102,8 @@ export default function ManualOrderFields({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah Item:</label>
-            <input
+            <label htmlFor={fieldId + "-items"} className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah Item:</label>
+            <input id={fieldId + "-items"}
               type="number"
               min="1"
               max="100"
@@ -111,8 +113,8 @@ export default function ManualOrderFields({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-stone-600 mb-1">Estimasi Belanja (Rp):</label>
-            <input
+            <label htmlFor={fieldId + "-cost"} className="block text-[11px] font-bold text-stone-600 mb-1">Estimasi Belanja (Rp):</label>
+            <input id={fieldId + "-cost"}
               type="number"
               min="0"
               step="5000"
@@ -122,7 +124,7 @@ export default function ManualOrderFields({
             />
           </div>
         </div>
-        <textarea
+        <textarea aria-label="Daftar belanja"
           rows={2}
           placeholder="Daftar belanja dari WhatsApp pelanggan..."
           value={details.shopping_list || ''}
@@ -137,8 +139,8 @@ export default function ManualOrderFields({
     return (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Kategori SOP:</label>
-          <select
+          <label htmlFor={fieldId + "-cleaning"} className="block text-[11px] font-bold text-stone-600 mb-1">Jenis pembersihan:</label>
+          <select id={fieldId + "-cleaning"}
             value={details.dirt_level || 'general cleaning'}
             onChange={(e) => onChangeDetail('dirt_level', e.target.value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -149,8 +151,8 @@ export default function ManualOrderFields({
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Petugas (1-3):</label>
-          <input
+          <label htmlFor={fieldId + "-workers"} className="block text-[11px] font-bold text-stone-600 mb-1">Petugas (1-3):</label>
+          <input id={fieldId + "-workers"}
             type="number"
             min="1"
             max="3"
@@ -160,8 +162,8 @@ export default function ManualOrderFields({
           />
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Durasi (Min. 2 Jam):</label>
-          <input
+          <label htmlFor={fieldId + "-hours"} className="block text-[11px] font-bold text-stone-600 mb-1">Durasi (Min. 2 Jam):</label>
+          <input id={fieldId + "-hours"}
             type="number"
             min="2"
             max="12"
@@ -177,8 +179,8 @@ export default function ManualOrderFields({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
       <div>
-        <label className="block text-[11px] font-bold text-stone-600 mb-1">Kapasitas Tandon:</label>
-        <select
+        <label htmlFor={fieldId + "-capacity"} className="block text-[11px] font-bold text-stone-600 mb-1">Kapasitas Tandon:</label>
+        <select id={fieldId + "-capacity"}
           value={details.tank_capacity_label || '600-1000 L'}
           onChange={(e) => onChangeDetail('tank_capacity_label', e.target.value)}
           className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -189,8 +191,8 @@ export default function ManualOrderFields({
         </select>
       </div>
       <div>
-        <label className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah Unit:</label>
-        <input
+        <label htmlFor={fieldId + "-tanks"} className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah Unit:</label>
+        <input id={fieldId + "-tanks"}
           type="number"
           min="1"
           max="10"
@@ -200,8 +202,8 @@ export default function ManualOrderFields({
         />
       </div>
       <div>
-        <label className="block text-[11px] font-bold text-stone-600 mb-1">Kondisi Tandon:</label>
-        <select
+        <label htmlFor={fieldId + "-condition"} className="block text-[11px] font-bold text-stone-600 mb-1">Kondisi Tandon:</label>
+        <select id={fieldId + "-condition"}
           value={details.tank_dirt_level || 'normal'}
           onChange={(e) => onChangeDetail('tank_dirt_level', e.target.value)}
           className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
