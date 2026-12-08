@@ -36,19 +36,19 @@ export default function MitraLoginPage() {
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-charcoal-900 mb-6"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-charcoal-900 mb-6"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Kembali ke Beranda disuruhsuruh</span>
         </Link>
 
-        <div className="w-12 h-12 rounded-2xl bg-brand-700 text-white flex items-center justify-center mx-auto shadow-md">
+        <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto shadow-md">
           <Bike className="w-6 h-6" />
         </div>
         <h1 className="mt-4 text-center text-2xl font-extrabold text-charcoal-900 tracking-tight">
           Portal Mitra Lapangan
         </h1>
-        <p className="mt-1 text-center text-xs text-stone-600">
+        <p className="mt-1 text-center text-xs text-stone-500">
           Masuk dengan akun Mitra yang diberikan oleh Admin disuruhsuruh
         </p>
       </div>
@@ -99,7 +99,7 @@ export default function MitraLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-xl shadow font-bold text-sm text-white bg-brand-700 hover:bg-brand-800 transition active:scale-[0.98] disabled:opacity-50"
+              className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-xl shadow font-bold text-sm text-white bg-brand-600 hover:bg-brand-700 transition active:scale-[0.98] disabled:opacity-50"
             >
               {loading ? (
                 <>
@@ -112,7 +112,7 @@ export default function MitraLoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-stone-100 flex items-center justify-center gap-2 text-xs text-stone-600">
+          <div className="mt-6 pt-5 border-t border-stone-100 flex items-center justify-center gap-2 text-xs text-stone-400">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>Akses aman khusus mitra terdaftar</span>
           </div>

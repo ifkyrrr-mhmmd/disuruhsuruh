@@ -28,14 +28,14 @@ export default function OrderDetailModal({ order, onClose }) {
             <h3 className="text-base font-extrabold text-charcoal-900">
               Rincian Lengkap Pesanan
             </h3>
-            <span className="text-xs font-mono font-bold text-brand-700">
+            <span className="text-xs font-mono font-bold text-brand-600">
               {order.nano_id}
             </span>
           </div>
           <button
             onClick={onClose}
             aria-label="Tutup rincian pesanan"
-            className="p-1.5 text-slate-600 hover:text-charcoal-900 rounded-lg"
+            className="p-1.5 text-slate-400 hover:text-charcoal-900 rounded-lg"
           >
             <X className="w-5 h-5" />
           </button>
@@ -44,15 +44,15 @@ export default function OrderDetailModal({ order, onClose }) {
         {/* Basic Info */}
         <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
           <div>
-            <span className="text-slate-600 block text-[10px] uppercase font-bold">Layanan</span>
+            <span className="text-slate-400 block text-[10px] uppercase font-bold">Layanan</span>
             <span className="font-bold text-slate-800 capitalize">{order.service_type.replace('_', ' ')}</span>
           </div>
           <div>
-            <span className="text-slate-600 block text-[10px] uppercase font-bold">Waktu Pesan</span>
+            <span className="text-slate-400 block text-[10px] uppercase font-bold">Waktu Pesan</span>
             <span className="font-medium text-slate-800">{new Date(order.created_at).toLocaleString('id-ID')}</span>
           </div>
           <div>
-            <span className="text-slate-600 block text-[10px] uppercase font-bold">Pelanggan</span>
+            <span className="text-slate-400 block text-[10px] uppercase font-bold">Pelanggan</span>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               <span className="font-bold text-slate-800">{order.customer_name} ({order.customer_phone})</span>
               <a
@@ -68,7 +68,7 @@ export default function OrderDetailModal({ order, onClose }) {
             </div>
           </div>
           <div>
-            <span className="text-slate-600 block text-[10px] uppercase font-bold">Metode / Status Bayar</span>
+            <span className="text-slate-400 block text-[10px] uppercase font-bold">Metode / Status Bayar</span>
             <span className="font-bold text-slate-800">{order.payment_method} ({order.payment_status})</span>
           </div>
         </div>
@@ -81,7 +81,7 @@ export default function OrderDetailModal({ order, onClose }) {
                 A
               </span>
               <div>
-                <span className="text-slate-600 block text-[10px]">Titik Jemput:</span>
+                <span className="text-slate-400 block text-[10px]">Titik Jemput:</span>
                 <span className="text-slate-800 font-medium">{order.pickup_address}</span>
               </div>
             </div>
@@ -92,7 +92,7 @@ export default function OrderDetailModal({ order, onClose }) {
               B
             </span>
             <div>
-              <span className="text-slate-600 block text-[10px]">Titik Antar:</span>
+              <span className="text-slate-400 block text-[10px]">Titik Antar:</span>
               <span className="text-slate-800 font-medium">{order.dropoff_address}</span>
             </div>
           </div>
@@ -101,7 +101,7 @@ export default function OrderDetailModal({ order, onClose }) {
         {/* Dynamic Payload Content scoped strictly to service_type */}
         {order.dynamic_payload && Object.keys(order.dynamic_payload).length > 0 && (
           <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1.5">
-            <span className="text-slate-600 font-bold block text-[10px] uppercase tracking-wider">
+            <span className="text-slate-500 font-bold block text-[10px] uppercase tracking-wider">
               Variabel Khusus ({order.service_type.replace('_', ' ')}):
             </span>
 
@@ -220,7 +220,7 @@ export default function OrderDetailModal({ order, onClose }) {
         {/* Pricing Info */}
         <div className="p-3.5 bg-brand-50/60 border border-brand-200 rounded-xl flex justify-between items-center text-xs">
           <div>
-            <span className="text-slate-600 block text-[11px]">Harga Awal: {formatRupiah(order.initial_estimated_price)}</span>
+            <span className="text-slate-500 block text-[11px]">Harga Awal: {formatRupiah(order.initial_estimated_price)}</span>
             <span className="font-extrabold text-charcoal-900 text-sm">
               Harga Final: {formatRupiah(order.final_price)}
             </span>
@@ -257,7 +257,7 @@ export default function OrderDetailModal({ order, onClose }) {
                 </>
               ) : (
                 <>
-                  <Copy className="w-3.5 h-3.5 text-slate-600" />
+                  <Copy className="w-3.5 h-3.5 text-slate-500" />
                   <span>Salin Link Tracking</span>
                 </>
               )}

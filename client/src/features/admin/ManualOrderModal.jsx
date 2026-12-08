@@ -112,8 +112,8 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
             </div>
             <div>
               <h3 className="text-base font-extrabold text-charcoal-900">Pesanan Manual Tercatat</h3>
-              <p className="text-xs text-stone-600 mt-1">
-                Resi <span className="font-mono font-bold text-brand-700">{createdOrder.nano_id}</span> siap dibagikan ke pelanggan.
+              <p className="text-xs text-stone-500 mt-1">
+                Resi <span className="font-mono font-bold text-brand-600">{createdOrder.nano_id}</span> siap dibagikan ke pelanggan.
               </p>
             </div>
             <div className="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs">
@@ -138,7 +138,7 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-5 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-xs font-bold text-white"
+                className="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white"
               >
                 Selesai
               </button>
@@ -154,7 +154,7 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
                   onClick={() => setServiceType(tab.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                     serviceType === tab.id
-                      ? 'bg-brand-700 text-white border-brand-600'
+                      ? 'bg-brand-600 text-white border-brand-600'
                       : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
                   }`}
                 >
@@ -165,8 +165,8 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="manual-order-field-1" className="block text-[11px] font-bold text-stone-600 mb-1">Nama Pelanggan:</label>
-                <input id="manual-order-field-1"
+                <label className="block text-[11px] font-bold text-stone-600 mb-1">Nama Pelanggan:</label>
+                <input
                   type="text"
                   required
                   placeholder="Contoh: Ibu Rina"
@@ -176,8 +176,8 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
                 />
               </div>
               <div>
-                <label htmlFor="manual-order-field-2" className="block text-[11px] font-bold text-stone-600 mb-1">Nomor WhatsApp:</label>
-                <input id="manual-order-field-2"
+                <label className="block text-[11px] font-bold text-stone-600 mb-1">Nomor WhatsApp:</label>
+                <input
                   type="tel"
                   required
                   placeholder="081234567890"
@@ -190,8 +190,8 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="manual-order-field-3" className="block text-[11px] font-bold text-stone-600 mb-1">Alamat Jemput (Opsional):</label>
-                <input id="manual-order-field-3"
+                <label className="block text-[11px] font-bold text-stone-600 mb-1">Alamat Jemput (Opsional):</label>
+                <input
                   type="text"
                   placeholder="Alamat awal / toko"
                   value={pickupAddress}
@@ -200,8 +200,8 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
                 />
               </div>
               <div>
-                <label htmlFor="manual-order-field-4" className="block text-[11px] font-bold text-stone-600 mb-1">Alamat Tujuan / Pengerjaan:</label>
-                <input id="manual-order-field-4"
+                <label className="block text-[11px] font-bold text-stone-600 mb-1">Alamat Tujuan / Pengerjaan:</label>
+                <input
                   type="text"
                   required
                   placeholder="Alamat lengkap di Samarinda"
@@ -214,8 +214,8 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="manual-order-field-5" className="block text-[11px] font-bold text-stone-600 mb-1">Kecamatan Tujuan:</label>
-                <select id="manual-order-field-5"
+                <label className="block text-[11px] font-bold text-stone-600 mb-1">Kecamatan Tujuan:</label>
+                <select
                   value={dropoffDistrict}
                   onChange={(e) => setDropoffDistrict(e.target.value)}
                   className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -226,8 +226,8 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
                 </select>
               </div>
               <div>
-                <label htmlFor="manual-order-field-6" className="block text-[11px] font-bold text-stone-600 mb-1">Perkiraan Jarak (km):</label>
-                <input id="manual-order-field-6"
+                <label className="block text-[11px] font-bold text-stone-600 mb-1">Perkiraan Jarak (km):</label>
+                <input
                   type="number"
                   min="0"
                   max="200"
@@ -238,8 +238,8 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
                 />
               </div>
               <div>
-                <label htmlFor="manual-order-field-7" className="block text-[11px] font-bold text-stone-600 mb-1">Metode Bayar:</label>
-                <select id="manual-order-field-7"
+                <label className="block text-[11px] font-bold text-stone-600 mb-1">Metode Bayar:</label>
+                <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
                   className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -261,10 +261,10 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
             </div>
 
             <div>
-              <label htmlFor="manual-order-field-8" className="block text-[11px] font-bold text-stone-600 mb-1">
+              <label className="block text-[11px] font-bold text-stone-600 mb-1">
                 Tarif Kesepakatan Manual (Rp) {serviceType === 'layanan_lainnya' ? '(Wajib)' : '(Opsional, kosongkan untuk hitung otomatis)'}:
               </label>
-              <input id="manual-order-field-8"
+              <input
                 type="number"
                 min="0"
                 step="1000"
@@ -294,7 +294,7 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-xs font-bold text-white shadow disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow disabled:opacity-50"
               >
                 {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
                 <span>{submitting ? 'Menyimpan...' : 'Simpan Pesanan'}</span>

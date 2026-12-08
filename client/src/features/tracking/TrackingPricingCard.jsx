@@ -49,7 +49,7 @@ export default function TrackingPricingCard({ order }) {
 
   return (
     <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-4 text-xs">
-      <h3 className="font-bold text-stone-600 uppercase tracking-wider text-[11px]">
+      <h3 className="font-bold text-stone-400 uppercase tracking-wider text-[11px]">
         Rincian Lokasi & Tagihan
       </h3>
 
@@ -60,7 +60,7 @@ export default function TrackingPricingCard({ order }) {
               A
             </span>
             <div>
-              <span className="text-stone-600 block text-[10px]">
+              <span className="text-stone-400 block text-[10px]">
                 Titik Asal {order.pickup_district ? `(${order.pickup_district})` : ''}:
               </span>
               <span className="font-semibold text-stone-800">{order.pickup_address}</span>
@@ -73,7 +73,7 @@ export default function TrackingPricingCard({ order }) {
             B
           </span>
           <div>
-            <span className="text-stone-600 block text-[10px]">
+            <span className="text-stone-400 block text-[10px]">
               Titik Tujuan {order.dropoff_district ? `(${order.dropoff_district})` : ''}:
             </span>
             <span className="font-semibold text-stone-800">{order.dropoff_address}</span>
@@ -89,10 +89,10 @@ export default function TrackingPricingCard({ order }) {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
             <div className="bg-white rounded-lg p-2.5 border border-stone-200 space-y-1">
-              <span className="font-bold text-stone-600 uppercase text-[10px] block">Pengajuan Awal</span>
+              <span className="font-bold text-stone-500 uppercase text-[10px] block">Pengajuan Awal</span>
               {initialPairs.map((pair) => (
                 <p key={pair.label} className="text-stone-700">
-                  <span className="text-stone-600">{pair.label}:</span> {pair.value}
+                  <span className="text-stone-400">{pair.label}:</span> {pair.value}
                 </p>
               ))}
             </div>
@@ -100,7 +100,7 @@ export default function TrackingPricingCard({ order }) {
               <span className="font-bold text-amber-800 uppercase text-[10px] block">Aktual Lapangan</span>
               {actualPairs.map((pair) => (
                 <p key={pair.label} className="text-stone-800 font-medium">
-                  <span className="text-stone-600 font-normal">{pair.label}:</span> {pair.value}
+                  <span className="text-stone-400 font-normal">{pair.label}:</span> {pair.value}
                 </p>
               ))}
             </div>
@@ -158,14 +158,14 @@ export default function TrackingPricingCard({ order }) {
                 : 'bg-amber-100 text-amber-800'
             }`}
           >
-            {{ PAID: "Lunas", UNPAID: "Belum dibayar", EXPIRED: "Kedaluwarsa", REFUNDED: "Dana dikembalikan" }[payment.status] || "Belum tersedia"}
+            {payment.status}
           </span>
         </div>
       </div>
 
       <div className="flex justify-between items-baseline pt-3 border-t border-stone-200">
-        <span className="font-bold text-stone-800">{payment.status === "PAID" ? "Total dibayar" : "Total tagihan"}</span>
-        <span className="text-lg font-black text-brand-700">
+        <span className="font-bold text-stone-800">Total Tagihan Dibayar:</span>
+        <span className="text-lg font-black text-brand-600">
           {formatRupiah(pricing.total_payable)}
         </span>
       </div>

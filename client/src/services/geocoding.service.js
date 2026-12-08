@@ -68,7 +68,7 @@ export async function reverseGeocode(lat, lng) {
 /**
  * Cari nama jalan / lokasi di Samarinda / Kaltim
  */
-export async function searchLocationsInSamarinda(query, { signal } = {}) {
+export async function searchLocationsInSamarinda(query) {
   const cleanQ = (query || '').trim();
   if (cleanQ.length < 3) return [];
 
@@ -77,37 +77,41 @@ export async function searchLocationsInSamarinda(query, { signal } = {}) {
     return searchCache.get(cacheKey);
   }
 
-  // Bounded search sekitar area Samarinda & sekitarnya (Kaltim)
-  const searchQuery = cleanQ.toLowerCase().includes('samarinda') ? cleanQ : `${cleanQ}, Samarinda`;
-  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-    searchQuery
-  )}&format=json&addressdetails=1&countrycodes=id&viewbox=117.05,-0.65,117.25,-0.35&limit=6`;
+  try {
+    // Bounded search sekitar area Samarinda & sekitarnya (Kaltim)
+    const searchQuery = cleanQ.toLowerCase().includes('samarinda') ? cleanQ : `${cleanQ}, Samarinda`;
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+      searchQuery
+    )}&format=json&addressdetails=1&countrycodes=id&viewbox=117.05,-0.65,117.25,-0.35&limit=6`;
 
-  const res = await fetch(url, {
-    signal,
-    headers: {
-      'Accept': 'application/json',
-      'Accept-Language': 'id-ID,id;q=0.9',
-    },
-  });
+    const res = await fetch(url, {
+      headers: {
+        'Accept': 'application/json',
+        'Accept-Language': 'id-ID,id;q=0.9',
+      },
+    });
 
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const items = await res.json();
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const items = await res.json();
 
-  const results = items.map((item) => {
-    const lat = parseFloat(item.lat);
-    const lng = parseFloat(item.lon);
-    return {
-      id: item.place_id,
-      name: formatCleanAddress(item.address, item.display_name),
-      fullAddress: item.display_name,
-      lat,
-      lng,
-    };
-  });
+    const results = items.map((item) => {
+      const lat = parseFloat(item.lat);
+      const lng = parseFloat(item.lon);
+      return {
+        id: item.place_id,
+        name: formatCleanAddress(item.address, item.display_name),
+        fullAddress: item.display_name,
+        lat,
+        lng,
+      };
+    });
 
-  searchCache.set(cacheKey, results);
-  return results;
+    searchCache.set(cacheKey, results);
+    return results;
+  } catch (err) {
+    console.warn('[GEOCODE SEARCH FAIL]', err.message);
+    return [];
+  }
 }
 
 export default {

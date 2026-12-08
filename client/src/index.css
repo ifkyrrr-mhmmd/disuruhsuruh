@@ -1,3 +1,5 @@
+@import 'leaflet/dist/leaflet.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -52,11 +54,20 @@ button, a, input, select, textarea {
   outline-offset: 2px;
 }
 
-:where(input:not([type="range"]), select, textarea):focus,
-:where(input:not([type="range"]), select, textarea):focus-visible {
+:where(input:not(.hero-search-input):not(.border-none), select, textarea):focus,
+:where(input:not(.hero-search-input):not(.border-none), select, textarea):focus-visible {
   outline: none !important;
   border-color: #ea580c !important;
   box-shadow: 0 0 0 1px #ea580c !important;
+}
+
+.hero-search-input,
+.hero-search-input:focus,
+.hero-search-input:focus-visible {
+  outline: none !important;
+  border: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 
 :where(button, a) {
@@ -67,10 +78,7 @@ button, a, input, select, textarea {
   cursor: not-allowed;
 }
 
-@media (max-width: 767px) {
-  :is(input:not([type="range"]), select, textarea) {
-    font-size: max(1rem, 1em) !important;
-  }
+@media (max-width: 640px) {
   :where(button, a[role='button']) {
     min-height: 44px;
   }
@@ -87,6 +95,207 @@ button, a, input, select, textarea {
 }
 
 
+@keyframes wizard-step-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.wizard-step-enter {
+  animation: wizard-step-enter 180ms ease-out both;
+}
+
+/* ── ANIMASI MASUK (KIRI KE KANAN - 900ms): TARIK, MENIPIS (NECKING), PUTUS MULUS ── */
+@keyframes mozzaButtonEnter {
+  0% {
+    transform: translate3d(-82px, 0, 0) scale(0.45, 0.72);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  70% {
+    transform: translate3d(2px, 0, 0) scale(1.02, 0.98);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translate3d(0px, 0, 0) scale(1, 1);
+  }
+}
+
+@keyframes mozzaWhiteTendrilEnter {
+  0% {
+    transform: translate3d(0px, 0, 0) scale(0.5, 0.5);
+    opacity: 1;
+  }
+  24% {
+    transform: translate3d(16px, 0, 0) scale(1.35, 0.78);
+    opacity: 1;
+  }
+  46% {
+    /* Puncak tarikan: bibir putih melar ke kanan bertemu oranye */
+    transform: translate3d(26px, 0, 0) scale(1.6, 0.58);
+    opacity: 1;
+  }
+  60% {
+    /* Fase Necking: jembatan menipis vertikal (scaleY: 0.22) sehingga putus alami */
+    transform: translate3d(18px, 0, 0) scale(1.15, 0.22);
+    opacity: 0.95;
+  }
+  78% {
+    /* Meresap masuk kembali ke ujung kanan kapsul putih */
+    transform: translate3d(2px, 0, 0) scale(0.65, 0.45);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(-10px, 0, 0) scale(0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes mozzaOrangeTendrilEnter {
+  0% {
+    transform: translate3d(-54px, 0, 0) scale(0.5, 0.5);
+    opacity: 1;
+  }
+  24% {
+    transform: translate3d(-36px, 0, 0) scale(1.4, 0.78);
+    opacity: 1;
+  }
+  46% {
+    /* Puncak tarikan: bibir oranye menahan di tengah celah */
+    transform: translate3d(-24px, 0, 0) scale(1.65, 0.56);
+    opacity: 1;
+  }
+  60% {
+    /* Fase Necking: menipis vertikal lalu terbelah halus dari bibir putih */
+    transform: translate3d(-12px, 0, 0) scale(1.15, 0.22);
+    opacity: 0.95;
+  }
+  78% {
+    /* Meresap masuk ke dalam kiri tombol Lacak */
+    transform: translate3d(4px, 0, 0) scale(0.65, 0.45);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(14px, 0, 0) scale(0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes mozzaWhiteAnchorEnter {
+  0%, 62% {
+    opacity: 1;
+  }
+  100% {
+    /* Memudar halus setelah jembatan putus agar tidak ada bayangan ganda */
+    opacity: 0;
+  }
+}
+
+/* ── ANIMASI KELUAR (KANAN KE KIRI - 780ms): MENYATU LALU TERSEDOT KE KAPSUL PUTIH ── */
+@keyframes mozzaButtonExit {
+  0% {
+    transform: translate3d(0px, 0, 0) scale(1, 1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  35% {
+    transform: translate3d(-18px, 0, 0) scale(1.06, 0.9);
+    opacity: 1;
+  }
+  78% {
+    transform: translate3d(-76px, 0, 0) scale(0.48, 0.68);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-94px, 0, 0) scale(0.2, 0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes mozzaWhiteTendrilExit {
+  0% {
+    transform: translate3d(-8px, 0, 0) scale(0, 0);
+    opacity: 0;
+  }
+  18% {
+    transform: translate3d(10px, 0, 0) scale(0.9, 0.45);
+    opacity: 1;
+  }
+  36% {
+    /* Bibir putih menjulur menyambut tombol oranye yang mundur */
+    transform: translate3d(22px, 0, 0) scale(1.5, 0.65);
+    opacity: 1;
+  }
+  68% {
+    transform: translate3d(8px, 0, 0) scale(1.15, 0.78);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-12px, 0, 0) scale(0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes mozzaOrangeTendrilExit {
+  0% {
+    transform: translate3d(12px, 0, 0) scale(0, 0);
+    opacity: 0;
+  }
+  18% {
+    transform: translate3d(-8px, 0, 0) scale(0.95, 0.45);
+    opacity: 1;
+  }
+  36% {
+    transform: translate3d(-22px, 0, 0) scale(1.55, 0.65);
+    opacity: 1;
+  }
+  72% {
+    transform: translate3d(-60px, 0, 0) scale(1.1, 0.72);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(-86px, 0, 0) scale(0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes mozzaWhiteAnchorExit {
+  0% {
+    opacity: 0;
+  }
+  15%, 75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.mozza-btn-enter {
+  animation: mozzaButtonEnter 900ms linear forwards;
+}
+.mozza-white-enter {
+  animation: mozzaWhiteTendrilEnter 900ms linear forwards;
+}
+.mozza-orange-enter {
+  animation: mozzaOrangeTendrilEnter 900ms linear forwards;
+}
+.mozza-anchor-enter {
+  animation: mozzaWhiteAnchorEnter 900ms linear forwards;
+}
+
+.mozza-btn-exit {
+  animation: mozzaButtonExit 780ms linear forwards;
+}
+.mozza-white-exit {
+  animation: mozzaWhiteTendrilExit 780ms linear forwards;
+}
+.mozza-orange-exit {
+  animation: mozzaOrangeTendrilExit 780ms linear forwards;
+}
+.mozza-anchor-exit {
+  animation: mozzaWhiteAnchorExit 780ms linear forwards;
+}
+
+/* Custom high-contrast reticle cursor: dark charcoal outline + orange center dot + white halo */
 .leaflet-container.pin-drop-mode,
 .leaflet-container.pin-drop-mode .leaflet-grab,
 .leaflet-container.pin-drop-mode .leaflet-interactive {

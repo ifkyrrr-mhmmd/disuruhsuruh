@@ -38,8 +38,8 @@ export default function AdminStatsGrid({ stats }) {
       label: 'Omzet Lunas',
       value: formatRupiah(stats.revenue_idr || 0),
       icon: DollarSign,
-      boxClass: 'bg-brand-50 text-brand-700',
-      valueClass: 'text-base sm:text-lg text-brand-700',
+      boxClass: 'bg-brand-50 text-brand-600',
+      valueClass: 'text-base sm:text-lg text-brand-600',
     },
   ];
 
@@ -56,7 +56,7 @@ export default function AdminStatsGrid({ stats }) {
               <Icon className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] text-stone-600 uppercase font-bold block truncate">
+              <span className="text-[10px] text-stone-400 uppercase font-bold block truncate">
                 {card.label}
               </span>
               <span className={`font-black text-charcoal-900 block truncate ${card.valueClass || 'text-xl'}`}>

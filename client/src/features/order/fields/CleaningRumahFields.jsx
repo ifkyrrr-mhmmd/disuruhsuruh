@@ -19,7 +19,7 @@ export default function CleaningRumahFields({ details, onChange }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between pb-2 border-b border-stone-200">
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-brand-700" />
+          <Sparkles className="w-4 h-4 text-brand-600" />
           <h3 className="text-sm font-bold text-charcoal-900">Rincian Cleaning Rumah & Kos</h3>
         </div>
         <span className="text-[11px] font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded">
@@ -50,7 +50,7 @@ export default function CleaningRumahFields({ details, onChange }) {
                     {lvl.rateLabel}
                   </span>
                 </div>
-                <span className="block text-[11px] text-stone-600 font-normal leading-relaxed">{lvl.desc}</span>
+                <span className="block text-[11px] text-stone-500 font-normal leading-relaxed">{lvl.desc}</span>
               </button>
             );
           })}
@@ -69,7 +69,7 @@ export default function CleaningRumahFields({ details, onChange }) {
                 onClick={() => onChange('worker_count', count)}
                 className={`py-2.5 rounded-xl border text-xs font-bold transition ${
                   (Number(details.worker_count) || 1) === count
-                    ? 'border-brand-600 bg-brand-700 text-white'
+                    ? 'border-brand-600 bg-brand-600 text-white'
                     : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                 }`}
               >
@@ -90,7 +90,7 @@ export default function CleaningRumahFields({ details, onChange }) {
                 onClick={() => onChange('duration_hours', hours)}
                 className={`py-2.5 rounded-xl border text-xs font-bold transition ${
                   (Number(details.duration_hours) || 2) === hours
-                    ? 'border-brand-600 bg-brand-700 text-white'
+                    ? 'border-brand-600 bg-brand-600 text-white'
                     : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                 }`}
               >

@@ -6,7 +6,7 @@ import { formatRupiah } from '../../lib/utils';
 import { useAuth } from '../../hooks/useAuth';
 import { usePolling } from '../../hooks/usePolling';
 import { useAudioAlert } from '../../hooks/useAudioAlert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
+import { Tabs, TabsList, TabsTrigger } from '../../components/ui/Tabs';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
 import ModernAlertDialog from '../../components/ui/ModernAlertDialog';
 import MitraOrderCard from './MitraOrderCard';
@@ -14,8 +14,7 @@ import MitraAdjustmentDialog from './MitraAdjustmentDialog';
 
 export default function MitraDashboardPage() {
   const [scope, setScope] = useState('active');
-  const [taskData, setTaskData] = useState({});
-  const { orders = [], state = 'loading' } = taskData[scope] || {};
+  const [orders, setOrders] = useState([]);
   const [togglingAvail, setTogglingAvail] = useState(false);
   const [adjustOrder, setAdjustOrder] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null);
@@ -37,14 +36,12 @@ export default function MitraDashboardPage() {
         }
         prevActiveCountRef.current = fetched.length;
       }
-      setTaskData((previous) => ({ ...previous, [scope]: { orders: fetched, state: 'ready' } }));
+      setOrders(fetched);
     } catch (err) {
       if (err.status === 401 || err.status === 403) {
         await logout();
         navigate('/mitra/login', { replace: true });
-        return;
       }
-      setTaskData((previous) => ({ ...previous, [scope]: { ...previous[scope], state: 'error' } }));
     }
   }, [logout, navigate, play, scope]);
 
@@ -151,16 +148,16 @@ export default function MitraDashboardPage() {
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-charcoal-900 pb-20">
       <header className="sticky top-0 z-30 bg-white border-b border-stone-200 shadow-sm">
-        <div className="mx-auto flex min-h-16 max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2">
+        <div className="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-brand-700 text-white flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
               <Bike className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="font-extrabold text-sm text-charcoal-900 block break-words">
+              <span className="font-extrabold text-sm text-charcoal-900 block truncate">
                 {user?.name || 'Portal Mitra'}
               </span>
-              <span className="text-[10px] font-bold text-stone-600 block">
+              <span className="text-[10px] font-bold text-stone-500 block">
                 {isAvailable ? 'Status: Siap Kerja' : 'Status: Libur'}
               </span>
             </div>
@@ -184,10 +181,10 @@ export default function MitraDashboardPage() {
             <button
               type="button"
               onClick={toggleMute}
-              aria-label={isMuted ? "Aktifkan suara notifikasi" : "Bisukan suara notifikasi"}
+              aria-label="Toggle suara"
               className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600"
             >
-              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-700" />}
+              {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-600" />}
             </button>
 
             <button
@@ -204,10 +201,9 @@ export default function MitraDashboardPage() {
               onClick={async () => {
                 await logout();
                 navigate('/mitra/login', { replace: true });
-        return;
               }}
               aria-label="Keluar dari portal mitra"
-              className="p-2 rounded-xl text-stone-600 hover:text-red-600 hover:bg-red-50"
+              className="p-2 rounded-xl text-stone-500 hover:text-red-600 hover:bg-red-50"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -221,42 +217,33 @@ export default function MitraDashboardPage() {
             <TabsTrigger value="active">Tugas Aktif</TabsTrigger>
             <TabsTrigger value="history">Riwayat Selesai</TabsTrigger>
           </TabsList>
-          <TabsContent value={scope} className="mt-4 space-y-4">
-            {state === 'error' && (
-              <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                <p>Daftar tugas belum bisa diperbarui.</p>
-                <button type="button" onClick={fetchOrders} className="min-h-11 rounded-lg bg-white px-3 font-bold">Coba lagi</button>
-              </div>
-            )}
-            {state === 'loading' && <p role="status" className="text-sm text-stone-700">Memuat tugas…</p>}
-            {state === 'ready' && orders.length === 0 && (
-              <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center space-y-1">
-                <p className="text-sm font-bold text-charcoal-900">
-                  {scope === 'active' ? 'Belum ada tugas aktif saat ini' : 'Belum ada riwayat pesanan'}
-                </p>
-                <p className="text-xs text-stone-600">
-                  {isAvailable
-                    ? 'Halaman ini otomatis diperbarui setiap beberapa detik saat Admin menugaskan pesanan baru.'
-                    : 'Aktifkan status Siap Kerja di kanan atas agar Admin dapat menugaskan pesanan ke Anda.'}
-                </p>
-              </div>
-            )}
-            {orders.length > 0 && (
-              <div className="space-y-4">
-                {orders.map((order) => (
-                  <MitraOrderCard
-                    key={order.id}
-                    order={order}
-                    onStart={handleStart}
-                    onCompleteMatch={handleCompleteMatch}
-                    onOpenAdjustment={setAdjustOrder}
-                    onConfirmCod={handleConfirmCod}
-                  />
-                ))}
-              </div>
-            )}
-          </TabsContent>
         </Tabs>
+
+        {orders.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center space-y-1">
+            <p className="text-sm font-bold text-charcoal-900">
+              {scope === 'active' ? 'Belum ada tugas aktif saat ini' : 'Belum ada riwayat pesanan'}
+            </p>
+            <p className="text-xs text-stone-500">
+              {isAvailable
+                ? 'Halaman ini otomatis diperbarui setiap beberapa detik saat Admin menugaskan pesanan baru.'
+                : 'Aktifkan status Siap Kerja di kanan atas agar Admin dapat menugaskan pesanan ke Anda.'}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {orders.map((order) => (
+              <MitraOrderCard
+                key={order.id}
+                order={order}
+                onStart={handleStart}
+                onCompleteMatch={handleCompleteMatch}
+                onOpenAdjustment={setAdjustOrder}
+                onConfirmCod={handleConfirmCod}
+              />
+            ))}
+          </div>
+        )}
       </main>
 
       <MitraAdjustmentDialog

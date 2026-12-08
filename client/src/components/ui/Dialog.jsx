@@ -28,7 +28,7 @@ export const DialogContent = React.forwardRef(
         className={cn(
           'fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2',
           'rounded-2xl border border-stone-200 bg-white p-5 sm:p-6 shadow-2xl',
-          'focus:outline-none max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain',
+          'focus:outline-none max-h-[90vh] overflow-y-auto',
           className
         )}
         {...props}
@@ -37,7 +37,7 @@ export const DialogContent = React.forwardRef(
         {!hideClose && (
           <DialogPrimitive.Close
             aria-label="Tutup dialog"
-            className="absolute right-2 top-2 grid size-11 place-items-center rounded-lg text-stone-600 hover:bg-stone-100 hover:text-charcoal-900 transition"
+            className="absolute right-4 top-4 rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-charcoal-900 transition"
           >
             <X className="w-4 h-4" />
           </DialogPrimitive.Close>
@@ -64,7 +64,7 @@ DialogTitle.displayName = 'DialogTitle';
 export const DialogDescription = React.forwardRef(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn('text-xs text-stone-600 leading-relaxed', className)}
+    className={cn('text-xs text-stone-500 leading-relaxed', className)}
     {...props}
   />
 ));

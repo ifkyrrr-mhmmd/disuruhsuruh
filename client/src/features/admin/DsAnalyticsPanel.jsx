@@ -5,7 +5,7 @@ import { formatRupiah } from '../../lib/utils';
 
 function HorizontalBarList({ items, labelKey, emptyText }) {
   if (!items || items.length === 0) {
-    return <p className="text-xs text-stone-600 py-4 text-center">{emptyText}</p>;
+    return <p className="text-xs text-stone-400 py-4 text-center">{emptyText}</p>;
   }
   const maxCount = Math.max(1, ...items.map((i) => Number(i.count) || 0));
 
@@ -23,7 +23,7 @@ function HorizontalBarList({ items, labelKey, emptyText }) {
             </div>
             <div className="h-2 rounded-full bg-stone-100 overflow-hidden">
               <div
-                className="h-full rounded-full bg-brand-700 transition-all duration-300"
+                className="h-full rounded-full bg-brand-600 transition-all duration-300"
                 style={{ width: `${pct}%` }}
               />
             </div>
@@ -58,8 +58,8 @@ export default function DsAnalyticsPanel() {
 
   if (loading && !data) {
     return (
-      <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-600">
-        Memuat analitik pesanan…
+      <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
+        Memuat wawasan analitik DS Samarinda...
       </div>
     );
   }
@@ -84,15 +84,15 @@ export default function DsAnalyticsPanel() {
     <div className="space-y-5">
       <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
             <BarChart3 className="w-4 h-4" />
           </div>
           <div>
             <h2 className="text-sm font-extrabold text-charcoal-900">
-              Analitik pesanan
+              Wawasan Operasional & DS Analytics
             </h2>
-            <p className="text-[11px] text-stone-600">
-              Ringkasan pola permintaan Samarinda dan perubahan perkiraan tarif dari {data?.total_orders || 0} pesanan.
+            <p className="text-[11px] text-stone-500">
+              Ringkasan pola permintaan Samarinda dan akurasi estimasi tarif AI/SOP dari {data?.total_orders || 0} pesanan.
             </p>
           </div>
         </div>
@@ -108,36 +108,36 @@ export default function DsAnalyticsPanel() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-          <div className="flex items-center gap-2 text-stone-600 text-[11px] font-bold uppercase">
+          <div className="flex items-center gap-2 text-stone-500 text-[11px] font-bold uppercase">
             <Target className="w-4 h-4 text-emerald-600" />
             <span>Tingkat Penyesuaian Lapangan</span>
           </div>
           <p className="text-2xl font-black text-charcoal-900 mt-1">{accuracy.adjustment_rate_pct}%</p>
-          <span className="text-[11px] text-stone-600">
+          <span className="text-[11px] text-stone-500">
             {accuracy.adjusted_orders} dari {data?.total_orders || 0} pesanan mengalami penyesuaian harga
           </span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-          <div className="flex items-center gap-2 text-stone-600 text-[11px] font-bold uppercase">
-            <BarChart3 className="w-4 h-4 text-brand-700" />
+          <div className="flex items-center gap-2 text-stone-500 text-[11px] font-bold uppercase">
+            <BarChart3 className="w-4 h-4 text-brand-600" />
             <span>Rata-Rata Selisih Harga</span>
           </div>
-          <p className="text-2xl font-black text-brand-700 mt-1">{formatRupiah(accuracy.avg_abs_diff_idr)}</p>
-          <span className="text-[11px] text-stone-600">
+          <p className="text-2xl font-black text-brand-600 mt-1">{formatRupiah(accuracy.avg_abs_diff_idr)}</p>
+          <span className="text-[11px] text-stone-500">
             Selisih absolut rata-rata estimasi awal vs final
           </span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-          <div className="flex items-center gap-2 text-stone-600 text-[11px] font-bold uppercase">
+          <div className="flex items-center gap-2 text-stone-500 text-[11px] font-bold uppercase">
             <MapPin className="w-4 h-4 text-blue-600" />
             <span>Kecamatan Teraktif</span>
           </div>
           <p className="text-xl font-black text-charcoal-900 mt-1 truncate">
             {data?.by_district?.[0]?.district || '-'}
           </p>
-          <span className="text-[11px] text-stone-600">
+          <span className="text-[11px] text-stone-500">
             {data?.by_district?.[0]?.count || 0} pesanan tercatat di wilayah ini
           </span>
         </div>
@@ -145,8 +145,8 @@ export default function DsAnalyticsPanel() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-600 flex items-center gap-1.5">
-            <MapPin className="w-4 h-4 text-brand-700" />
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+            <MapPin className="w-4 h-4 text-brand-600" />
             <span>Sebaran Order per Kecamatan Samarinda</span>
           </h3>
           <HorizontalBarList
@@ -157,8 +157,8 @@ export default function DsAnalyticsPanel() {
         </div>
 
         <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-600 flex items-center gap-1.5">
-            <BarChart3 className="w-4 h-4 text-brand-700" />
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+            <BarChart3 className="w-4 h-4 text-brand-600" />
             <span>Proporsi Layanan Terpopuler</span>
           </h3>
           <HorizontalBarList
@@ -170,12 +170,12 @@ export default function DsAnalyticsPanel() {
       </div>
 
       <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-3">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-600 flex items-center gap-1.5">
-          <Clock className="w-4 h-4 text-brand-700" />
-          <span>Jam ramai pesanan (WITA)</span>
+        <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
+          <Clock className="w-4 h-4 text-brand-600" />
+          <span>Jam Ramai Pesanan (WITA / Asia-Makassar)</span>
         </h3>
         {hourly.length === 0 ? (
-          <p className="text-xs text-stone-600 py-4 text-center">Belum ada distribusi jam pesanan.</p>
+          <p className="text-xs text-stone-400 py-4 text-center">Belum ada distribusi jam pesanan.</p>
         ) : (
           <div className="flex items-end gap-2 overflow-x-auto pt-4 pb-1 min-h-[120px]">
             {hourly.map((slot) => {
@@ -185,11 +185,11 @@ export default function DsAnalyticsPanel() {
                 <div key={slot.hour} className="flex flex-col items-center gap-1 min-w-[44px]">
                   <span className="text-[10px] font-bold text-charcoal-900">{count}</span>
                   <div
-                    className="w-6 rounded-t-md bg-brand-700/90 transition-all"
+                    className="w-6 rounded-t-md bg-brand-600/90 transition-all"
                     style={{ height: `${heightPx}px` }}
                     title={`${slot.hour} WITA: ${count} pesanan`}
                   />
-                  <span className="text-[10px] font-mono text-stone-600">{slot.hour}</span>
+                  <span className="text-[10px] font-mono text-stone-500">{slot.hour}</span>
                 </div>
               );
             })}

@@ -36,7 +36,7 @@ export default function AdminLoginPage() {
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-charcoal-900 mb-6"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-charcoal-900 mb-6"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Kembali ke Beranda disuruhsuruh</span>
@@ -48,7 +48,7 @@ export default function AdminLoginPage() {
         <h1 className="mt-4 text-center text-2xl font-extrabold text-charcoal-900 tracking-tight">
           Portal Operasional Admin
         </h1>
-        <p className="mt-1 text-center text-xs text-stone-600">
+        <p className="mt-1 text-center text-xs text-stone-500">
           Masuk menggunakan akun Admin disuruhsuruh Samarinda
         </p>
       </div>
@@ -112,7 +112,7 @@ export default function AdminLoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-stone-100 flex items-center justify-center gap-2 text-xs text-stone-600">
+          <div className="mt-6 pt-5 border-t border-stone-100 flex items-center justify-center gap-2 text-xs text-stone-400">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>Sesi terlindungi JWT Refresh Rotation</span>
           </div>

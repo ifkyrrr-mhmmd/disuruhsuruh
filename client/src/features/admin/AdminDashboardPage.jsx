@@ -32,7 +32,6 @@ const INITIAL_STATS = {
 export default function AdminDashboardPage() {
   const [mainSection, setMainSection] = useState('ORDERS');
   const [orders, setOrders] = useState([]);
-  const [dataState, setDataState] = useState("loading");
   const [stats, setStats] = useState(INITIAL_STATS);
   const [activeTab, setActiveTab] = useState('ALL');
   const [selectedDetailOrder, setSelectedDetailOrder] = useState(null);
@@ -68,14 +67,11 @@ export default function AdminDashboardPage() {
 
       setOrders(fetchedOrders);
       setStats(fetchedStats);
-      setDataState("ready");
     } catch (err) {
       if (err.status === 401 || err.status === 403) {
         await logout();
         navigate('/admin/login', { replace: true });
-        return;
       }
-      setDataState("error");
     }
   }, [logout, navigate, play]);
 
@@ -147,44 +143,41 @@ export default function AdminDashboardPage() {
 
       <main className="max-w-7xl mx-auto px-4 pt-6 space-y-6">
         <Tabs value={mainSection} onValueChange={setMainSection} className="space-y-5">
-          <TabsList className="grid max-w-full grid-cols-3 gap-1 rounded-xl border border-stone-200 bg-white p-1.5 sm:flex sm:w-fit">
-            <TabsTrigger value="ORDERS" className="inline-flex min-w-0 justify-center whitespace-normal px-1.5 text-center sm:gap-1.5 sm:px-3">
-              <ClipboardList className="hidden size-4 shrink-0 sm:block" />
-              <span>Pesanan</span>
+          <TabsList className="bg-white p-1.5 rounded-2xl border border-stone-200 shadow-sm w-fit">
+            <TabsTrigger value="ORDERS" className="inline-flex items-center gap-1.5 border-transparent">
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>Operasional Pesanan</span>
             </TabsTrigger>
-            <TabsTrigger value="ACCOUNTS" className="inline-flex min-w-0 justify-center whitespace-normal px-1.5 text-center sm:gap-1.5 sm:px-3">
-              <Users className="hidden size-4 shrink-0 sm:block" />
-              <span>Akun</span>
+            <TabsTrigger value="ACCOUNTS" className="inline-flex items-center gap-1.5 border-transparent">
+              <Users className="w-3.5 h-3.5" />
+              <span>Kelola Akun</span>
             </TabsTrigger>
-            <TabsTrigger value="ANALYTICS" className="inline-flex min-w-0 justify-center whitespace-normal px-1.5 text-center sm:gap-1.5 sm:px-3">
-              <BarChart3 className="hidden size-4 shrink-0 sm:block" />
-              <span>Analitik</span>
+            <TabsTrigger value="ANALYTICS" className="inline-flex items-center gap-1.5 border-transparent">
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>DS Analytics</span>
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="ORDERS" className="space-y-5">
-            {(dataState === 'ready' || orders.length > 0) && <AdminStatsGrid stats={stats} />}
+            <AdminStatsGrid stats={stats} />
 
-            {dataState === 'error' && (
-              <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                <p>Data pesanan tidak bisa diperbarui. Pesanan yang tampil mungkin belum terbaru.</p>
-                <button type="button" onClick={fetchData} className="min-h-11 rounded-lg bg-white px-3 font-bold">Coba lagi</button>
-              </div>
-            )}
-            <label className="flex max-w-full flex-wrap items-center gap-2 text-sm font-bold text-stone-800">
-              Status pesanan
-              <select value={activeTab} onChange={(event) => setActiveTab(event.target.value)} className="max-w-full rounded-lg border border-stone-300 bg-white p-2 text-base">
-                {orderFilterTabs.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-              </select>
-            </label>
-            {dataState === 'loading' && <p role="status" className="text-sm text-stone-700">Memuat pesanan…</p>}
-            {(dataState === 'ready' || orders.length > 0) && <OrderTableV2
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList>
+                {orderFilterTabs.map((tab) => (
+                  <TabsTrigger key={tab.id} value={tab.id}>
+                    {tab.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+
+            <OrderTableV2
               orders={filteredOrders}
               onViewDetail={setSelectedDetailOrder}
               onAssignMitra={setSelectedAssignOrder}
               onFinalizePrice={setSelectedFinalizeOrder}
               onCancelOrder={setSelectedCancelOrder}
-            />}
+            />
           </TabsContent>
 
           <TabsContent value="ACCOUNTS">

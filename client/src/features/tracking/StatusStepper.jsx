@@ -72,28 +72,24 @@ export default function StatusStepper({ status, hasPriceAdjustment = false }) {
   }
 
   const activeIndex = getActiveIndex();
-  const active = steps[activeIndex];
 
   return (
-    <section className="space-y-3 rounded-xl border border-stone-200 bg-white p-4">
-      <div role="status">
-        <h2 className="text-sm font-bold text-stone-600">Status pesanan</h2>
-        <p className="mt-1 text-lg font-extrabold text-stone-900">{status === 'CONFIRMED' ? 'Pesanan dikonfirmasi' : active?.label || 'Status sedang diperbarui'}</p>
-        {STATUS_DESCRIPTIONS[status] && <p className="mt-1 text-sm text-stone-700">{STATUS_DESCRIPTIONS[status]}</p>}
-      </div>
-      <details className="border-t border-stone-200">
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-brand-800">Lihat tahapan pesanan</summary>
-        <ol className="relative mt-2 space-y-5 pl-6">
+    <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-4">
+      <h3 className="text-xs font-bold text-stone-400 uppercase tracking-wider">
+        Progres Status Pesanan
+      </h3>
+
+      <div className="relative pl-6 space-y-6">
         {steps.map((st, idx) => {
           const isDone = activeIndex > idx;
           const isCurrent = activeIndex === idx;
 
           return (
-            <li key={st.key} aria-current={isCurrent ? "step" : undefined} className="relative flex items-start gap-3.5">
+            <div key={st.key} className="relative flex items-start gap-3.5">
               {idx < steps.length - 1 && (
                 <div
                   className={`absolute -left-[15px] top-5 -bottom-6 w-0.5 ${
-                    isDone ? 'bg-brand-700' : 'bg-stone-200'
+                    isDone ? 'bg-brand-600' : 'bg-stone-200'
                   }`}
                 />
               )}
@@ -101,9 +97,9 @@ export default function StatusStepper({ status, hasPriceAdjustment = false }) {
               <div
                 className={`absolute z-10 -left-6 top-0.5 w-5 h-5 rounded-full flex items-center justify-center transition-all ${
                   isDone
-                    ? 'bg-brand-700 text-white'
+                    ? 'bg-brand-600 text-white'
                     : isCurrent
-                    ? 'bg-brand-700 text-white ring-4 ring-brand-100 shadow'
+                    ? 'bg-brand-600 text-white ring-4 ring-brand-100 shadow'
                     : 'bg-white border-2 border-stone-300'
                 }`}
               >
@@ -118,20 +114,24 @@ export default function StatusStepper({ status, hasPriceAdjustment = false }) {
                 <p
                   className={`text-xs sm:text-sm font-bold transition ${
                     isCurrent
-                      ? 'text-brand-700'
+                      ? 'text-brand-600'
                       : isDone
                       ? 'text-charcoal-900'
-                      : 'text-stone-600 font-normal'
+                      : 'text-stone-400 font-normal'
                   }`}
                 >
                   {st.label}
                 </p>
+                {isCurrent && (
+                  <p className="text-[11px] text-stone-500 mt-0.5">
+                    {STATUS_DESCRIPTIONS[status] || 'Status pesanan sedang diperbarui.'}
+                  </p>
+                )}
               </div>
-            </li>
+            </div>
           );
         })}
-        </ol>
-      </details>
-    </section>
+      </div>
+    </div>
   );
 }

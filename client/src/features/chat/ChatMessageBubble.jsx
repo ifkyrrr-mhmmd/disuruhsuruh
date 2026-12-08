@@ -16,7 +16,7 @@ export default function ChatMessageBubble({ message }) {
       <div
         className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${
           isUser
-            ? 'bg-brand-700 text-white rounded-br-sm'
+            ? 'bg-brand-600 text-white rounded-br-sm'
             : 'bg-stone-100 text-charcoal-900 border border-stone-200 rounded-bl-sm'
         }`}
       >
