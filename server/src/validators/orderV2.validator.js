@@ -19,7 +19,7 @@ const deliveryDetailsSchema = Joi.object({
 export const shoppingDetailsSchema = Joi.object({
   shopping_location: Joi.string().trim().valid(...SAMARINDA_SHOPPING_LOCATIONS).empty('').allow(null).default(null),
   item_count: Joi.number().integer().min(1).max(100).default(1),
-  store_count: Joi.number().integer().min(1).max(20).default(1),
+  store_count: Joi.number().integer().min(1).max(5).default(1),
   difficulty_item: Joi.string().valid('sederhana', 'sedang/banyak', 'sulit/khusus').default('sederhana'),
   difficulty_level: Joi.string().valid('sederhana', 'kompleks'),
   shopping_list: Joi.string().trim().max(2000).allow('', null).default(''),
@@ -90,6 +90,11 @@ export const createCustomerOrderSchema = Joi.object({
   dropoff_lng: Joi.number().min(-180).max(180).required(),
   preferred_payment_method: Joi.string().valid('COD', 'QRIS_DIGITAL').default('COD'),
   service_details: serviceDetailsByType('service_type'),
+  shopping_items: Joi.when('service_type', {
+    is: 'titip_beli',
+    then: Joi.array().items(Joi.string().trim().min(1).max(160).pattern(/^[^\r\n]+$/)).min(1).max(100),
+    otherwise: Joi.forbidden(),
+  }),
 });
 
 export const customerCancelSchema = Joi.object({

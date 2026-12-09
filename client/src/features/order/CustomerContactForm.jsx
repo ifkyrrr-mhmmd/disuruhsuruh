@@ -11,6 +11,7 @@ export default function CustomerContactForm() {
   const {
     serviceType,
     locations,
+    serviceDetails,
     sanitizedDetails,
     customerInfo,
     setCustomerInfo,
@@ -36,8 +37,18 @@ export default function CustomerContactForm() {
       setErrorMessage('Nomor WhatsApp tidak valid (gunakan awalan 08 atau +628).');
       return;
     }
-    if (serviceType === 'titip_beli' && (!sanitizedDetails.shopping_list || sanitizedDetails.shopping_list === '-')) {
-      setErrorMessage('Daftar barang belanjaan wajib diisi.');
+    const isTitipBeli = serviceType === 'titip_beli';
+    const shoppingItems = isTitipBeli
+      ? Array.from({ length: sanitizedDetails.item_count }, (_, index) => (serviceDetails.shopping_items[index] ?? '').trim())
+      : [];
+    const emptyItem = shoppingItems.findIndex((item) => !item || item === '-');
+    if (emptyItem !== -1) {
+      setErrorMessage(`Isi Barang ${emptyItem + 1} sebelum mengajukan pesanan.`);
+      document.getElementById(`shopping-item-${emptyItem}`)?.focus();
+      return;
+    }
+    if (isTitipBeli && shoppingItems.join('\n').length > 2000) {
+      setErrorMessage('Daftar belanja maksimal 2.000 karakter. Ringkas nama atau keterangan barang.');
       return;
     }
     if (!locations.dropoffCoords || locations.dropoffAddress.trim().length < 3) {
@@ -59,7 +70,10 @@ export default function CustomerContactForm() {
         dropoff_lat: locations.dropoffCoords.lat,
         dropoff_lng: locations.dropoffCoords.lng,
         preferred_payment_method: customerInfo.preferred_payment_method || 'COD',
-        service_details: sanitizedDetails,
+        service_details: isTitipBeli
+          ? { ...sanitizedDetails, shopping_location: sanitizedDetails.shopping_location ?? undefined }
+          : sanitizedDetails,
+        ...(isTitipBeli && { shopping_items: shoppingItems }),
       };
 
       const res = await api.post('/orders', payload);
@@ -68,7 +82,12 @@ export default function CustomerContactForm() {
         navigate(`/track/${nanoId}`);
       }
     } catch (err) {
-      setErrorMessage(err.message || 'Gagal mengirim pesanan. Silakan coba lagi.');
+      const invalidField = err.errors?.[0]?.field;
+      const shoppingError = {
+        'service_details.shopping_location': 'Pilih lokasi dari daftar atau pilih Belum ditentukan.',
+        'service_details.store_count': 'Jumlah toko harus antara 1 dan 5.',
+      }[invalidField];
+      setErrorMessage((isTitipBeli && shoppingError) || err.message || 'Gagal mengirim pesanan. Silakan coba lagi.');
     } finally {
       setIsSubmitting(false);
     }

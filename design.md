@@ -68,6 +68,8 @@
 
 ## 3. UI/UX Wireframe & Screen Mockups
 
+**Bahasa portal Mitra.** Gunakan **Hitung Prediksi** untuk tombol perhitungan ulang tarif. Hilangkan penomoran seperti `#2` dari judul dan label agar bahasanya terasa wajar bagi mitra.
+
 ### 3.1 Layar 1: Landing Page (`/`)
 
 #### Tampilan Desktop (Wide Canvas, Spacious & Dynamic):

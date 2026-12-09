@@ -121,8 +121,21 @@ export const createCustomerOrder = async (payload) => {
     dropoff_lat,
     dropoff_lng,
     preferred_payment_method = 'COD',
-    service_details = {},
+    service_details: submittedDetails = {},
+    shopping_items,
   } = payload;
+
+  let service_details = submittedDetails;
+  if (service_type === 'titip_beli' && shopping_items) {
+    const shoppingList = shopping_items.join('\n');
+    if (shopping_items.length !== submittedDetails.item_count) {
+      throw new InvariantError('Jumlah barang harus sama dengan jumlah kolom barang yang diisi.');
+    }
+    if (shoppingList.length > 2000) {
+      throw new InvariantError('Daftar belanja maksimal 2.000 karakter.');
+    }
+    service_details = { ...submittedDetails, shopping_list: shoppingList };
+  }
 
   const routeInfo = await calculateValidatedRoute({
     pickup_lat,

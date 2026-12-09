@@ -23,24 +23,23 @@ export const predictMitraConditions = async (order, actualDetails, shoppingPoint
       throw new InvariantError('Pilih titik toko aktual sebelum menghitung ulang tarif.');
     }
 
-    if (shoppingPoint) {
-      route = await calculateValidatedRoute({
-        service_type: 'titip_beli',
-        pickup_lat: shoppingPoint.lat,
-        pickup_lng: shoppingPoint.lng,
-        dropoff_lat: Number(order.dropoff_lat),
-        dropoff_lng: Number(order.dropoff_lng),
-      });
-      distance = route.distance_km;
-      details = {
-        ...details,
-        shopping_lat: shoppingPoint.lat,
-        shopping_lng: shoppingPoint.lng,
-        shopping_address: shoppingPoint.address ?? null,
-        route_distance_km: distance,
-        route_is_estimate: route.is_fallback,
-      };
-    }
+    const store = shoppingPoint || { lat: Number(order.pickup_lat), lng: Number(order.pickup_lng), address: order.pickup_address };
+    route = await calculateValidatedRoute({
+      service_type: 'titip_beli',
+      pickup_lat: store.lat,
+      pickup_lng: store.lng,
+      dropoff_lat: Number(order.dropoff_lat),
+      dropoff_lng: Number(order.dropoff_lng),
+    });
+    distance = route.distance_km;
+    details = {
+      ...details,
+      shopping_lat: store.lat,
+      shopping_lng: store.lng,
+      shopping_address: store.address ?? null,
+      route_distance_km: distance,
+      route_is_estimate: route.is_fallback,
+    };
   }
 
   const prediction = await predictServicePrice({
@@ -53,5 +52,5 @@ export const predictMitraConditions = async (order, actualDetails, shoppingPoint
     stage: 'reprediction',
   });
 
-  return { prediction, details, distance_km: distance, route_is_estimate: route?.is_fallback ?? false };
+  return { prediction, details, distance_km: distance, route_is_estimate: route?.is_fallback ?? false, geometry: route?.geometry ?? null };
 };

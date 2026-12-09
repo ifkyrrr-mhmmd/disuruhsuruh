@@ -93,6 +93,7 @@ export const normalizeServiceType = (rawType) => {
 };
 
 export const TITIP_BELI_INITIAL_DISTANCE_KM = 3;
+export const TITIP_BELI_MAX_STORES = 5;
 
 export const DEFAULT_SERVICE_DETAILS = {
   // Antar Barang
@@ -104,10 +105,11 @@ export const DEFAULT_SERVICE_DETAILS = {
   item_notes: '',
   // Titip Beli
   shopping_location: null,
-  item_count: 3,
+  item_count: 1,
   store_count: 1,
   difficulty_item: 'sederhana',
   shopping_list: '',
+  shopping_items: [],
   estimated_items_cost: 0,
   // Cleaning Rumah
   dirt_level: 'general cleaning',
@@ -136,13 +138,13 @@ export const sanitizeServiceDetails = (serviceType, raw) => {
   }
 
   if (serviceType === 'titip_beli') {
-    const storeCount = Math.min(20, Math.max(1, Number(raw.store_count) || 1));
+    const storeCount = Math.min(TITIP_BELI_MAX_STORES, Math.max(1, Math.trunc(Number(raw.store_count) || 1)));
     const difficultyItem = raw.difficulty_item || 'sederhana';
     return {
       shopping_location: SHOPPING_LOCATIONS.includes(raw.shopping_location)
         ? raw.shopping_location
         : null,
-      item_count: Math.min(100, Math.max(1, Number(raw.item_count) || 1)),
+      item_count: Math.min(100, Math.max(1, Math.trunc(Number(raw.item_count) || 1))),
       store_count: storeCount,
       difficulty_item: difficultyItem,
       difficulty_level: storeCount > 1 || difficultyItem === 'sulit/khusus' ? 'kompleks' : 'sederhana',

@@ -92,7 +92,9 @@ export function OrderProvider({ children }) {
         : Number(locations.distanceKm) || 0,
       pickup_district: locations.pickupDistrict || 'Samarinda Kota',
       dropoff_district: locations.dropoffDistrict || 'Samarinda Kota',
-      service_details: sanitizedDetails,
+      service_details: serviceType === 'titip_beli'
+        ? { ...sanitizedDetails, shopping_location: sanitizedDetails.shopping_location ?? undefined }
+        : sanitizedDetails,
     }),
     250
   );

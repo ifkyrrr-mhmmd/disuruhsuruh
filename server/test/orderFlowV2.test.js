@@ -528,17 +528,31 @@ test('Flow C: Pembatalan Customer, Manual Order layanan_lainnya, Analytics DS, d
 });
 
 test('Titip Beli tanpa toko memakai estimasi awal lalu menghitung titik aktual mitra', async () => {
+  const draft = {
+    service_type: 'titip_beli',
+    customer_name: 'Pelanggan Uji',
+    customer_phone: '081200000031',
+    dropoff_address: 'Titik tujuan uji',
+    dropoff_lat: -0.513781,
+    dropoff_lng: 117.1095202,
+    service_details: { item_count: 2, store_count: 5 },
+    shopping_items: ['Beras 5 kg', 'Minyak 2 L'],
+  };
+  for (const shopping_location of [null, '', undefined]) {
+    const preview = await api('/pricing/estimate', {
+      method: 'POST', body: { service_type: 'titip_beli', distance_km: 3, service_details: { shopping_location } },
+    });
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.data.recommended_price, 20000);
+  }
+  const tooManyStores = await api('/orders', {
+    method: 'POST', body: { ...draft, service_details: { ...draft.service_details, store_count: 6 } },
+  });
+  assert.equal(tooManyStores.status, 400);
+  const mismatchedItems = await api('/orders', { method: 'POST', body: { ...draft, shopping_items: ['Beras'] } });
+  assert.equal(mismatchedItems.status, 400);
   const orderIdResponse = await api('/orders', {
-    method: 'POST',
-    body: {
-      service_type: 'titip_beli',
-      customer_name: 'Pelanggan Uji',
-      customer_phone: '081200000031',
-      dropoff_address: 'Titik tujuan uji',
-      dropoff_lat: -0.513781,
-      dropoff_lng: 117.1095202,
-      service_details: { shopping_location: '', item_count: 5, shopping_list: 'Beras' },
-    },
+    method: 'POST', body: { ...draft, service_details: { ...draft.service_details, store_count: 1 } },
   });
   assert.equal(orderIdResponse.status, 201);
   const { id, nano_id, distance_km, initial_estimated_price } = orderIdResponse.body.data;
@@ -570,6 +584,13 @@ test('Titip Beli tanpa toko memakai estimasi awal lalu menghitung titik aktual m
   assert.ok(repredicted.body.data.distance_km > 3);
   assert.ok(repredicted.body.data.prediction.recommended_price > initial_estimated_price);
   assert.equal(repredicted.body.data.route_is_estimate, true);
+  assert.deepEqual(repredicted.body.data.geometry[0], [payload.shopping_point.lat, payload.shopping_point.lng]);
+
+  const secondPoint = { lat: -0.5139, lng: 117.111 };
+  const recalculated = await postMitra('repredict', { ...payload, shopping_point: secondPoint });
+  assert.equal(recalculated.status, 200);
+  assert.notEqual(recalculated.body.data.distance_km, repredicted.body.data.distance_km);
+  assert.deepEqual(recalculated.body.data.geometry[0], [secondPoint.lat, secondPoint.lng]);
 
   const adjustment = await postMitra('submit-adjustment', {
     ...payload, items_reimbursement_amount: 85000, mitra_adjustment_notes: 'Toko ditentukan saat belanja.',
@@ -578,6 +599,7 @@ test('Titip Beli tanpa toko memakai estimasi awal lalu menghitung titik aktual m
   assert.equal(adjustment.body.data.order.items_reimbursement_amount, 85000);
   const tracking = await api(`/orders/${nano_id}`);
   assert.equal(tracking.body.data.details.initial.shopping_location, null);
+  assert.equal(tracking.body.data.details.initial.shopping_list, 'Beras 5 kg\nMinyak 2 L');
   assert.equal(tracking.body.data.details.actual.shopping_location, actual.shopping_location);
   assert.equal(tracking.body.data.details.actual.route_distance_km, repredicted.body.data.distance_km);
   assert.equal(tracking.body.data.details.actual.shopping_address, payload.shopping_point.address);

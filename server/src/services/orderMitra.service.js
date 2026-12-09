@@ -63,7 +63,7 @@ export const repredictForMitra = async ({ orderId, mitraId, actualDetails = {}, 
     throw new ConflictError('Prediksi ulang hanya dapat dilakukan saat pesanan berstatus IN_PROGRESS.');
   }
 
-  const { prediction, distance_km, route_is_estimate } = await predictMitraConditions(order, actualDetails, shoppingPoint);
+  const { prediction, distance_km, route_is_estimate, geometry } = await predictMitraConditions(order, actualDetails, shoppingPoint);
 
   return {
     order_id: order.id,
@@ -71,6 +71,7 @@ export const repredictForMitra = async ({ orderId, mitraId, actualDetails = {}, 
     prediction,
     distance_km,
     route_is_estimate,
+    geometry,
   };
 };
 

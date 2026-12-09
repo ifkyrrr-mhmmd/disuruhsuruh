@@ -5,7 +5,7 @@ import { formatRupiah } from '../../lib/utils';
 import { DEFAULT_SERVICE_DETAILS, sanitizeServiceDetails } from '../order/constants';
 import ManualOrderFields from '../admin/ManualOrderFields';
 import TitipBeliFields from '../order/fields/TitipBeliFields';
-import MapSearchBox from '../map/MapSearchBox';
+import MitraShoppingMap from './MitraShoppingMap';
 import { isInsideSamarindaGeofence } from '../../utils/geo';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
@@ -42,6 +42,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
 
   const normalizedActual = sanitizeServiceDetails(order.service_type, actualDetails);
   const isTitipBeli = order.service_type === 'titip_beli';
+  const requestOptions = { portal: 'mitra', ...(isTitipBeli && { timeout: 25000 }) };
   const pointRequired = isTitipBeli && (order.pickup_lat == null || order.pickup_lng == null
     || normalizedActual.shopping_location !== (order.dynamic_payload?.shopping_location || null));
   const requestDetails = {
@@ -56,6 +57,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
   };
 
   const chooseShoppingPoint = (lat, lng, name) => {
+    if (predicting || submitting) return;
     if (!isInsideSamarindaGeofence(lat, lng).isInside) {
       setError('Pilih toko di wilayah Kota Samarinda.');
       return;
@@ -75,12 +77,14 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
   const handleRepredict = async () => {
     setError(null);
     if (!checkShoppingPoint()) return;
+    setPrediction(null);
+    setRoute(null);
     setPredicting(true);
     try {
       const res = await api.post(
         `/mitra/orders/${order.id}/repredict`,
         requestDetails,
-        { portal: 'mitra' }
+        requestOptions
       );
       setPrediction(res.data?.data?.prediction || null);
       setRoute(res.data?.data || null);
@@ -103,7 +107,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
           items_reimbursement_amount: order.service_type === 'titip_beli' ? Math.max(0, Number(reimbursement) || 0) : 0,
           mitra_adjustment_notes: notes.trim(),
         },
-        { portal: 'mitra' }
+        requestOptions
       );
       setConfirmOpen(false);
       onSuccess();
@@ -131,58 +135,44 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
       <Dialog open={Boolean(isOpen)} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="max-w-xl space-y-4">
           <DialogHeader>
-            <DialogTitle>Ajukan Penyesuaian Lapangan (Prediksi #2)</DialogTitle>
+            <DialogTitle>Penyesuaian pesanan</DialogTitle>
             <DialogDescription>
-              Resi {order.nano_id}: ubah parameter sesuai kondisi aktual agar sistem menghitung ulang tarif untuk persetujuan Admin.
+              Resi {order.nano_id}: Perbarui kondisi aktual untuk menghitung tarif sebelum dikirim ke admin.
             </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleTriggerSubmit} className="space-y-4">
             <fieldset disabled={predicting || submitting} className="min-w-0 space-y-4">
-            <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
-                Parameter Kondisi Aktual
-              </span>
+              {isTitipBeli && (
+                <MitraShoppingMap order={order} point={shoppingPoint} route={route} required={pointRequired} onSelectPoint={chooseShoppingPoint} />
+              )}
               {isTitipBeli ? (
                 <TitipBeliFields details={actualDetails} onChange={updateActualDetail} isMitra />
-              ) : <ManualOrderFields
-                serviceType={order.service_type}
-                details={actualDetails}
-                customNotes=""
-                onChangeDetail={updateActualDetail}
-                onChangeCustomNotes={() => {}}
-              />}
-            </div>
-
-            {isTitipBeli && (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-stone-700">
-                  {pointRequired ? 'Titik toko aktual wajib dipilih' : 'Ubah titik toko jika berbeda dari titik awal'}
-                </p>
-                <MapSearchBox searchPlaceholder="Cari titik toko aktual" onSelectLocation={chooseShoppingPoint} />
-                {shoppingPoint && (
-                  <p className="text-xs text-stone-700" role="status">
-                    Titik dipilih: {shoppingPoint.address || 'Toko di Samarinda'}
-                  </p>
-                )}
-              </div>
-            )}
+              ) : (
+                <ManualOrderFields
+                  serviceType={order.service_type}
+                  details={actualDetails}
+                  customNotes=""
+                  onChangeDetail={updateActualDetail}
+                  onChangeCustomNotes={() => {}}
+                />
+              )}
             </fieldset>
 
             <button
               type="button"
               onClick={handleRepredict}
-              disabled={predicting}
+              disabled={predicting || submitting}
               className="w-full py-2.5 px-4 rounded-xl border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
             >
               {predicting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
-              <span>{predicting ? 'Menghitung Prediksi #2...' : 'Hitung Prediksi Tarif Baru (#2)'}</span>
+              <span>{predicting ? 'Menghitung…' : 'Hitung Prediksi'}</span>
             </button>
 
             {prediction && (
               <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1">
                 <div className="flex justify-between text-stone-600">
-                  <span>Estimasi Awal:</span>
+                  <span>Estimasi awal</span>
                   <span className="font-semibold">{formatRupiah(order.initial_estimated_price)}</span>
                 </div>
                 {isTitipBeli && route && (
@@ -191,26 +181,22 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
                   </p>
                 )}
                 <div className="flex justify-between text-emerald-900 font-extrabold text-sm">
-                  <span>Rekomendasi Prediksi #2:</span>
+                  <span>Estimasi baru</span>
                   <span>{formatRupiah(prediction.recommended_price)}</span>
                 </div>
-                {Number(prediction.layer2_delta_rp) > 0 && (
-                  <p className="text-[11px] text-emerald-800">
-                    Termasuk penyesuaian dinamis AI +{formatRupiah(prediction.layer2_delta_rp)}.
-                  </p>
-                )}
               </div>
             )}
 
             {order.service_type === 'titip_beli' && (
               <div>
-                <label className="block text-xs font-bold text-stone-700 mb-1">
-                  Total Struk Talangan Belanja (Rp):
+                <label htmlFor="mitra-reimbursement" className="block text-xs font-bold text-stone-700 mb-1">
+                  Total struk belanja (Rp)
                 </label>
                 <input
+                  id="mitra-reimbursement"
                   type="number"
                   min="0"
-                  step="500"
+                  step="1"
                   value={reimbursement}
                   onChange={(e) => setReimbursement(Math.max(0, Number(e.target.value) || 0))}
                   className="w-full text-sm font-bold bg-white border border-stone-300 rounded-xl p-2.5"
@@ -220,13 +206,13 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
 
             <div>
               <label htmlFor="mitra-adj-notes" className="block text-xs font-bold text-stone-700 mb-1">
-                Catatan Kondisi Aktual Lapangan (Wajib):
+                Catatan penyesuaian (wajib)
               </label>
               <textarea
                 id="mitra-adj-notes"
                 rows={3}
                 required
-                placeholder="Contoh: Kerak dapur dan kamar mandi tebal, pengerjaan butuh 2 petugas selama 3 jam."
+                placeholder={isTitipBeli ? "Contoh: Barang tersedia di toko lain." : "Jelaskan perubahan di lapangan."}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500"

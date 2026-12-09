@@ -173,7 +173,7 @@ export default function MitraOrderCard({
               className="py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>{needsShoppingPoint ? 'Tentukan Titik Toko Aktual' : 'Ada Perubahan (Prediksi #2)'}</span>
+              <span>{needsShoppingPoint ? 'Tentukan Titik Toko Aktual' : 'Ajukan Penyesuaian'}</span>
             </button>
           </div>
         </div>
