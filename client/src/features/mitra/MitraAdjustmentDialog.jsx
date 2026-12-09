@@ -7,6 +7,7 @@ import { DEFAULT_SERVICE_DETAILS, sanitizeServiceDetails } from '../order/consta
 import ManualOrderFields from '../admin/ManualOrderFields';
 import TitipBeliFields from '../order/fields/TitipBeliFields';
 import MitraShoppingMap from './MitraShoppingMap';
+import { reverseGeocode } from '../../services/geocoding.service';
 import { isInsideSamarindaGeofence } from '../../utils/geo';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
@@ -40,6 +41,19 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
     setError(null);
   }, [order, isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || !shoppingPoint || shoppingPoint.address) return;
+    let cancelled = false;
+    const { lat, lng } = shoppingPoint;
+    reverseGeocode(lat, lng).then((address) => {
+      if (cancelled) return;
+      setShoppingPoint((current) => current === shoppingPoint
+        ? { ...current, address: (address || `${lat.toFixed(5)}, ${lng.toFixed(5)}`).slice(0, 300) }
+        : current);
+    });
+    return () => { cancelled = true; };
+  }, [isOpen, shoppingPoint]);
+
   if (!order) return null;
 
   const normalizedActual = sanitizeServiceDetails(order.service_type, actualDetails);
@@ -59,15 +73,16 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
   };
 
   const chooseShoppingPoint = (lat, lng, name) => {
-    if (predicting || submitting) return;
+    if (predicting || submitting) return false;
     if (!isInsideSamarindaGeofence(lat, lng).isInside) {
       setError('Pilih toko di wilayah Kota Samarinda.');
-      return;
+      return false;
     }
     setShoppingPoint({ lat, lng, ...(name?.trim().length >= 3 && { address: name.trim().slice(0, 300) }) });
     setError(null);
     setPrediction(null);
     setRoute(null);
+    return true;
   };
 
   const checkShoppingPoint = () => {
