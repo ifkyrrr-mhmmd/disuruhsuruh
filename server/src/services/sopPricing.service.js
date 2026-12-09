@@ -169,7 +169,7 @@ export const calculateMotorFallbackSop = ({ distance_km = 0, additional_stops = 
     layer2_share_pct: 0,
     recommended_price: total,
     requires_survey: false,
-    warnings: ['Estimasi menggunakan tarif dasar SOP karena layanan prediksi AI sedang sibuk.'],
+    warnings: ['Estimasi dihitung dengan tarif standar.'],
     is_fallback: true,
   };
 };
@@ -197,7 +197,7 @@ export const calculateMobilFallbackSop = ({ distance_km = 0, additional_stops = 
     layer2_share_pct: 0,
     recommended_price: total,
     requires_survey: false,
-    warnings: ['Estimasi menggunakan tarif dasar Pickup SOP karena layanan prediksi AI sedang sibuk.'],
+    warnings: ['Estimasi dihitung dengan tarif standar pickup.'],
     is_fallback: true,
   };
 };
@@ -232,7 +232,7 @@ export const calculateTitipBeliFallbackSop = ({
     layer2_share_pct: Math.round((serviceFee / total) * 10000) / 100,
     recommended_price: total,
     requires_survey: false,
-    warnings: ['Estimasi menggunakan tarif dasar SOP karena layanan prediksi AI sedang sibuk.'],
+    warnings: ['Estimasi dihitung dengan tarif standar.'],
     is_fallback: true,
   };
 };

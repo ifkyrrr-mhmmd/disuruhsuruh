@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import NumericInput from '../../components/ui/NumericInput';
+import React, { useId, useState } from 'react';
 import {
   Banknote,
   CheckCircle2,
@@ -26,8 +27,9 @@ export default function MitraOrderCard({
   onConfirmCod,
 }) {
   const [reimbursementInput, setReimbursementInput] = useState(
-    String(order.items_reimbursement_amount || '')
+    String(Number(order.items_reimbursement_amount) || '')
   );
+  const reimbursementFormId = useId();
 
   const badge = STATUS_BADGE_STYLES[order.status] || {
     label: order.status,
@@ -139,28 +141,30 @@ export default function MitraOrderCard({
       {order.status === 'IN_PROGRESS' && (
         <div className="space-y-3 pt-1">
           {isTitipBeli && !needsShoppingPoint && (
-            <div>
-              <label className="block text-[11px] font-bold text-stone-700 mb-1">
+            <form id={reimbursementFormId} onSubmit={(event) => {
+              event.preventDefault();
+              onCompleteMatch(order, Number(reimbursementInput) || 0);
+            }}>
+              <label htmlFor={`${reimbursementFormId}-amount`} className="block text-[11px] font-bold text-stone-700 mb-1">
                 Total Struk Talangan Belanja Asli (Rp, opsional jika 0):
               </label>
-              <input
-                type="number"
+              <NumericInput
+                id={`${reimbursementFormId}-amount`}
                 min="0"
-                step="500"
+                max="20000000"
                 placeholder="Contoh: 85000"
                 value={reimbursementInput}
-                onChange={(e) => setReimbursementInput(e.target.value)}
+                onValueChange={setReimbursementInput}
                 className="w-full text-sm font-bold bg-stone-50 border border-stone-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
-            </div>
+            </form>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {!needsShoppingPoint && <button
-              type="button"
-              onClick={() =>
-                onCompleteMatch(order, isTitipBeli ? Math.max(0, Number(reimbursementInput) || 0) : 0)
-              }
+              type={isTitipBeli ? 'submit' : 'button'}
+              form={isTitipBeli ? reimbursementFormId : undefined}
+              onClick={isTitipBeli ? undefined : () => onCompleteMatch(order, 0)}
               className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-[0.98]"
             >
               <CheckCircle2 className="w-4 h-4" />

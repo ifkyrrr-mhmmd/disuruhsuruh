@@ -1,3 +1,4 @@
+import NumericInput from '../../../components/ui/NumericInput';
 import React from 'react';
 import { Droplets } from 'lucide-react';
 import { TANK_CAPACITIES, TANK_DIRT_LEVELS } from '../constants';
@@ -51,13 +52,14 @@ export default function CleaningTandonFields({ details, onChange }) {
           <label htmlFor="tank-count" className="block text-xs font-bold text-stone-700 mb-1">
             Jumlah Unit Tandon:
           </label>
-          <input
+          <NumericInput
             id="tank-count"
-            type="number"
+            form="customer-order-form"
+            required
             min="1"
             max="10"
-            value={details.tank_count || 1}
-            onChange={(e) => onChange('tank_count', Math.min(10, Math.max(1, Number(e.target.value) || 1)))}
+            value={details.tank_count ?? 1}
+            onValueChange={(value) => onChange('tank_count', value)}
             className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 font-semibold"
           />
         </div>

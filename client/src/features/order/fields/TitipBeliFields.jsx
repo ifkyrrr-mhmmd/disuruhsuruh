@@ -1,3 +1,4 @@
+import NumericInput from '../../../components/ui/NumericInput';
 import React from 'react';
 import { ShoppingBag } from 'lucide-react';
 import { SHOPPING_LOCATIONS, TITIP_BELI_MAX_STORES } from '../constants';
@@ -16,14 +17,8 @@ const DIFFICULTY_OPTIONS = [
 ];
 
 export default function TitipBeliFields({ details, onChange, isMitra = false }) {
-  const itemCount = details.item_count || 1;
+  const itemCount = Math.min(100, Math.max(1, Number(details.item_count) || 1));
   const storeCount = Math.min(TITIP_BELI_MAX_STORES, details.store_count || 1);
-
-  const updateItemCount = (value) => {
-    const count = Math.min(100, Math.max(1, Math.trunc(Number(value) || 1)));
-    onChange('item_count', count);
-    if (!isMitra) onChange('shopping_items', (details.shopping_items || []).slice(0, count));
-  };
 
   const updateItem = (index, value) => {
     const items = Array.from({ length: itemCount }, (_, slot) => details.shopping_items?.[slot] || '');
@@ -65,13 +60,14 @@ export default function TitipBeliFields({ details, onChange, isMitra = false }) 
           <label htmlFor="item-count" className="block text-xs font-bold text-stone-700 mb-1">
             Jumlah barang
           </label>
-          <input
+          <NumericInput
             id="item-count"
-            type="number"
+            form={isMitra ? undefined : 'customer-order-form'}
+            required
             min="1"
             max="100"
-            value={itemCount}
-            onChange={(e) => updateItemCount(e.target.value)}
+            value={details.item_count ?? 1}
+            onValueChange={(value) => onChange('item_count', value)}
             className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500 font-semibold"
           />
         </div>
@@ -150,14 +146,14 @@ export default function TitipBeliFields({ details, onChange, isMitra = false }) 
         <label htmlFor="estimated-items-cost" className="block text-xs font-bold text-stone-700 mb-1">
           Perkiraan Harga Barang Belanjaan (Rp, Terpisah dari Ongkir):
         </label>
-        <input
+        <NumericInput
           id="estimated-items-cost"
-          type="number"
+          form="customer-order-form"
+          max="20000000"
           min="0"
-          step="1"
           placeholder="50000"
           value={details.estimated_items_cost || ''}
-          onChange={(e) => onChange('estimated_items_cost', Math.max(0, Number(e.target.value) || 0))}
+          onValueChange={(value) => onChange('estimated_items_cost', value)}
           className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-brand-500 font-semibold"
         />
         <span className="text-[10px] text-stone-500 mt-1 block">

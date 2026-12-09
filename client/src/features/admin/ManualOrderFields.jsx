@@ -1,3 +1,4 @@
+import NumericInput from '../../components/ui/NumericInput';
 import React from 'react';
 import {
   HOUSE_CLEANING_LEVELS,
@@ -47,13 +48,13 @@ export default function ManualOrderFields({
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Stop Tambahan:</label>
-          <input
-            type="number"
+          <label htmlFor="manual-stops" className="block text-[11px] font-bold text-stone-600 mb-1">Stop Tambahan:</label>
+          <NumericInput
+            id="manual-stops"
             min="0"
             max="3"
             value={details.additional_stops ?? 0}
-            onChange={(e) => onChangeDetail('additional_stops', Number(e.target.value) || 0)}
+            onValueChange={(value) => onChangeDetail('additional_stops', value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
           />
         </div>
@@ -101,24 +102,25 @@ export default function ManualOrderFields({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah Item:</label>
-            <input
-              type="number"
+            <label htmlFor="manual-item-count" className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah Item:</label>
+            <NumericInput
+              id="manual-item-count"
+              required
               min="1"
               max="100"
-              value={details.item_count || 1}
-              onChange={(e) => onChangeDetail('item_count', Number(e.target.value) || 1)}
+              value={details.item_count ?? 1}
+              onValueChange={(value) => onChangeDetail('item_count', value)}
               className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-stone-600 mb-1">Estimasi Belanja (Rp):</label>
-            <input
-              type="number"
+            <label htmlFor="manual-shopping-cost" className="block text-[11px] font-bold text-stone-600 mb-1">Estimasi Belanja (Rp):</label>
+            <NumericInput
+              id="manual-shopping-cost"
               min="0"
-              step="5000"
-              value={details.estimated_items_cost || 0}
-              onChange={(e) => onChangeDetail('estimated_items_cost', Number(e.target.value) || 0)}
+              max="20000000"
+              value={details.estimated_items_cost ?? 0}
+              onValueChange={(value) => onChangeDetail('estimated_items_cost', value)}
               className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
             />
           </div>
@@ -150,24 +152,27 @@ export default function ManualOrderFields({
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Petugas (1-3):</label>
-          <input
-            type="number"
+          <label htmlFor="manual-worker-count" className="block text-[11px] font-bold text-stone-600 mb-1">Petugas (1-3):</label>
+          <NumericInput
+            id="manual-worker-count"
+            required
             min="1"
             max="3"
-            value={details.worker_count || 1}
-            onChange={(e) => onChangeDetail('worker_count', Number(e.target.value) || 1)}
+            value={details.worker_count ?? 1}
+            onValueChange={(value) => onChangeDetail('worker_count', value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Durasi (Min. 2 Jam):</label>
-          <input
-            type="number"
+          <label htmlFor="manual-duration" className="block text-[11px] font-bold text-stone-600 mb-1">Durasi (Min. 2 Jam):</label>
+          <NumericInput
+            id="manual-duration"
+            required
+            decimal
             min="2"
             max="12"
-            value={details.duration_hours || 2}
-            onChange={(e) => onChangeDetail('duration_hours', Number(e.target.value) || 2)}
+            value={details.duration_hours ?? 2}
+            onValueChange={(value) => onChangeDetail('duration_hours', value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
           />
         </div>
@@ -190,13 +195,14 @@ export default function ManualOrderFields({
         </select>
       </div>
       <div>
-        <label className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah Unit:</label>
-        <input
-          type="number"
+        <label htmlFor="manual-tank-count" className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah Unit:</label>
+        <NumericInput
+          id="manual-tank-count"
+          required
           min="1"
           max="10"
-          value={details.tank_count || 1}
-          onChange={(e) => onChangeDetail('tank_count', Number(e.target.value) || 1)}
+          value={details.tank_count ?? 1}
+          onValueChange={(value) => onChangeDetail('tank_count', value)}
           className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
         />
       </div>

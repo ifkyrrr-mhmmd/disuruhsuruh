@@ -1,3 +1,4 @@
+import NumericInput from '../../components/ui/NumericInput';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, SlidersHorizontal } from 'lucide-react';
 import api from '../../lib/api';
@@ -35,7 +36,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
     if (!order) return;
     let cancelled = false;
     setDecision('approve_mitra');
-    setOverridePrice(String(order.mitra_predicted_price || order.initial_estimated_price || 0));
+    setOverridePrice(String(Math.round(Number(order.mitra_predicted_price || order.initial_estimated_price) || 0)));
     setOverrideReason('');
     setError(null);
 
@@ -46,7 +47,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
         if (!cancelled) {
           const data = res.data?.data || order;
           setDetail(data);
-          setOverridePrice(String(data.mitra_predicted_price || data.initial_estimated_price || 0));
+          setOverridePrice(String(Math.round(Number(data.mitra_predicted_price || data.initial_estimated_price) || 0)));
         }
       } catch {
         if (!cancelled) setDetail(order);
@@ -190,16 +191,16 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
               {decision === 'override' && (
                 <div className="space-y-3 p-3.5 bg-stone-50 border border-stone-200 rounded-xl">
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
+                    <label htmlFor="final-service-price" className="block text-xs font-bold text-stone-700 mb-1">
                       Harga Jasa Final Manual (Rp):
                     </label>
-                    <input
-                      type="number"
+                    <NumericInput
+                      id="final-service-price"
                       min="1000"
-                      step="1000"
+                      max="100000000"
                       required
                       value={overridePrice}
-                      onChange={(e) => setOverridePrice(e.target.value)}
+                      onValueChange={setOverridePrice}
                       className="w-full text-sm font-bold bg-white border border-stone-300 rounded-xl p-2.5"
                     />
                   </div>

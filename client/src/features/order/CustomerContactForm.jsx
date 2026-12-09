@@ -96,7 +96,7 @@ export default function CustomerContactForm() {
   const selectedMethod = customerInfo.preferred_payment_method || 'COD';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form id="customer-order-form" onSubmit={handleSubmit} className="space-y-5">
       <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 sm:p-5 space-y-3">
         <h3 className="text-sm font-bold text-charcoal-900 pb-2 border-b border-stone-200">
           Data Pemesan (Tanpa Perlu Buat Akun)

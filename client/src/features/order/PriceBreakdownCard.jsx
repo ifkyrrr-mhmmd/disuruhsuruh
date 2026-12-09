@@ -97,9 +97,6 @@ export default function PriceBreakdownCard() {
             Rincian Estimasi Biaya
           </span>
         </div>
-        <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">
-          {pricing.loading ? 'Menghitung...' : 'Estimasi Transparan'}
-        </span>
       </div>
 
       <div className="space-y-2.5 text-xs text-stone-600">

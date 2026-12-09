@@ -1,3 +1,4 @@
+import NumericInput from '../../components/ui/NumericInput';
 import React, { useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, Copy, Loader2, Send } from 'lucide-react';
 import api from '../../lib/api';
@@ -226,14 +227,14 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-stone-600 mb-1">Perkiraan Jarak (km):</label>
-                <input
-                  type="number"
+                <label htmlFor="manual-distance" className="block text-[11px] font-bold text-stone-600 mb-1">Perkiraan Jarak (km):</label>
+                <NumericInput
+                  decimal
+                  id="manual-distance"
                   min="0"
                   max="200"
-                  step="0.5"
                   value={distanceKm}
-                  onChange={(e) => setDistanceKm(e.target.value)}
+                  onValueChange={setDistanceKm}
                   className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
                 />
               </div>
@@ -261,17 +262,17 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-stone-600 mb-1">
+              <label htmlFor="manual-final-price" className="block text-[11px] font-bold text-stone-600 mb-1">
                 Tarif Kesepakatan Manual (Rp) {serviceType === 'layanan_lainnya' ? '(Wajib)' : '(Opsional, kosongkan untuk hitung otomatis)'}:
               </label>
-              <input
-                type="number"
+              <NumericInput
+                id="manual-final-price"
                 min="0"
-                step="1000"
+                max="100000000"
                 required={serviceType === 'layanan_lainnya'}
                 placeholder="Contoh: 50000"
                 value={customFinalPrice}
-                onChange={(e) => setCustomFinalPrice(e.target.value)}
+                onValueChange={setCustomFinalPrice}
                 className="w-full text-sm font-bold bg-white border border-stone-300 rounded-xl p-2.5"
               />
             </div>

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import NumericInput from '../../components/ui/NumericInput';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Calculator, Loader2, Send } from 'lucide-react';
 import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
@@ -21,6 +22,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
   const [error, setError] = useState(null);
   const [shoppingPoint, setShoppingPoint] = useState(null);
   const [route, setRoute] = useState(null);
+  const pricingFields = useRef(null);
 
   useEffect(() => {
     if (!order || !isOpen) return;
@@ -76,6 +78,11 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
 
   const handleRepredict = async () => {
     setError(null);
+    const invalidInput = pricingFields.current?.querySelector('input:invalid');
+    if (invalidInput) {
+      invalidInput.reportValidity();
+      return;
+    }
     if (!checkShoppingPoint()) return;
     setPrediction(null);
     setRoute(null);
@@ -142,7 +149,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
           </DialogHeader>
 
           <form onSubmit={handleTriggerSubmit} className="space-y-4">
-            <fieldset disabled={predicting || submitting} className="min-w-0 space-y-4">
+            <fieldset ref={pricingFields} disabled={predicting || submitting} className="min-w-0 space-y-4">
               {isTitipBeli && (
                 <MitraShoppingMap order={order} point={shoppingPoint} route={route} required={pointRequired} onSelectPoint={chooseShoppingPoint} />
               )}
@@ -192,13 +199,12 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
                 <label htmlFor="mitra-reimbursement" className="block text-xs font-bold text-stone-700 mb-1">
                   Total struk belanja (Rp)
                 </label>
-                <input
+                <NumericInput
                   id="mitra-reimbursement"
-                  type="number"
                   min="0"
-                  step="1"
+                  max="20000000"
                   value={reimbursement}
-                  onChange={(e) => setReimbursement(Math.max(0, Number(e.target.value) || 0))}
+                  onValueChange={setReimbursement}
                   className="w-full text-sm font-bold bg-white border border-stone-300 rounded-xl p-2.5"
                 />
               </div>
