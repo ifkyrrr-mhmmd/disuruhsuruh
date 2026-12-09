@@ -6,21 +6,7 @@ import { formatRupiah } from '../../lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
 
-const SKIP_FIELDS = new Set(['id', 'order_id', 'phase', 'service_type', 'created_at']);
-
-const renderDetailRows = (obj) => {
-  if (!obj) return <p className="text-stone-400 italic">Tidak ada data</p>;
-  const entries = Object.entries(obj).filter(
-    ([key, val]) => !SKIP_FIELDS.has(key) && val !== null && val !== undefined && val !== ''
-  );
-  if (entries.length === 0) return <p className="text-stone-400 italic">Tidak ada detail</p>;
-  return entries.map(([key, val]) => (
-    <p key={key} className="text-[11px] text-stone-700">
-      <span className="text-stone-400 capitalize">{key.replace(/_/g, ' ')}:</span>{' '}
-      <strong className="text-stone-800">{String(val)}</strong>
-    </p>
-  ));
-};
+import FinalizeOrderDetails from './FinalizeOrderDetails';
 
 export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
   const [detail, setDetail] = useState(null);
@@ -75,11 +61,11 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
     setError(null);
     if (decision === 'override') {
       if (resolvedServicePrice < 1000) {
-        setError('Nominal harga override minimal Rp1.000.');
+        setError('Harga jasa minimal Rp1.000.');
         return;
       }
       if (overrideReason.trim().length < 3) {
-        setError('Alasan override harga wajib diisi minimal 3 karakter.');
+        setError('Isi alasan perubahan harga, minimal 3 karakter.');
         return;
       }
     }
@@ -123,19 +109,13 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
           {loadingDetail ? (
             <div className="p-6 text-center text-xs text-stone-500 flex items-center justify-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Memuat perbandingan kondisi awal vs aktual...</span>
+              <span>Memuat rincian pesanan…</span>
             </div>
           ) : (
             <form onSubmit={handleTriggerConfirm} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="p-3 bg-stone-50 border border-stone-200 rounded-xl space-y-1">
-                  <span className="text-[10px] font-bold uppercase text-stone-500 block">Kondisi Awal Customer</span>
-                  {renderDetailRows(active.details?.initial)}
-                </div>
-                <div className="p-3 bg-amber-50/70 border border-amber-300 rounded-xl space-y-1">
-                  <span className="text-[10px] font-bold uppercase text-amber-800 block">Kondisi Aktual Mitra</span>
-                  {renderDetailRows(active.details?.actual)}
-                </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <FinalizeOrderDetails detail={active.details?.initial} />
+                <FinalizeOrderDetails detail={active.details?.actual} actual />
               </div>
 
               {active.mitra_adjustment_notes && (
@@ -151,12 +131,12 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   <span className="font-bold text-stone-700">{formatRupiah(active.initial_estimated_price)}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-brand-700 font-bold uppercase block">Prediksi #2 Mitra</span>
+                  <span className="text-[10px] text-brand-700 font-bold uppercase block">Prediksi</span>
                   <span className="font-black text-brand-700 text-sm">{formatRupiah(mitraPrice)}</span>
                 </div>
                 {reimbursement > 0 && (
                   <div className="col-span-2 pt-1 border-t border-brand-200/70 text-[11px] text-stone-700">
-                    Ditambah reimbursement struk belanja: <strong>{formatRupiah(reimbursement)}</strong>
+                    Ditambah biaya belanja sesuai struk: <strong>{formatRupiah(reimbursement)}</strong>
                   </div>
                 )}
               </div>
@@ -172,7 +152,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Setujui Prediksi #2</span>
+                  <span>Setujui Prediksi</span>
                 </button>
                 <button
                   type="button"
@@ -184,7 +164,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   }`}
                 >
                   <SlidersHorizontal className="w-4 h-4 text-brand-600 shrink-0" />
-                  <span>Override Manual</span>
+                  <span>Sesuaikan Harga Manual</span>
                 </button>
               </div>
 
@@ -192,7 +172,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                 <div className="space-y-3 p-3.5 bg-stone-50 border border-stone-200 rounded-xl">
                   <div>
                     <label htmlFor="final-service-price" className="block text-xs font-bold text-stone-700 mb-1">
-                      Harga Jasa Final Manual (Rp):
+                      Harga jasa (Rp)
                     </label>
                     <NumericInput
                       id="final-service-price"
@@ -205,10 +185,11 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1">
-                      Alasan Koreksi Harga (Tampil ke Pelanggan):
+                    <label htmlFor="final-price-reason" className="block text-xs font-bold text-stone-700 mb-1">
+                      Alasan perubahan harga
                     </label>
                     <input
+                      id="final-price-reason"
                       type="text"
                       required
                       minLength={3}
@@ -230,7 +211,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
 
               <div className="flex items-center justify-between pt-2 border-t border-stone-100">
                 <div className="text-xs">
-                  <span className="text-stone-500 block">Tagihan Final Terbit:</span>
+                  <span className="text-stone-500 block">Total tagihan</span>
                   <span className="text-base font-black text-brand-600">{formatRupiah(totalPayable)}</span>
                 </div>
                 <div className="flex gap-2">
