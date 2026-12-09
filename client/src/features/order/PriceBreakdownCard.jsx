@@ -50,7 +50,7 @@ const getBreakdownRows = ({ serviceType, locations, breakdown }) => {
   }
   if (Number(breakdown.transport_fee) > 0) {
     rows.push({
-      label: `Biaya Transport Petugas (${locations.distanceKm} km)`,
+      label: `Transport (${breakdown.transport_worker_count} petugas × ${formatRupiah(breakdown.transport_rate_per_worker)})`,
       amount: Number(breakdown.transport_fee),
     });
   }
@@ -107,7 +107,7 @@ export default function PriceBreakdownCard() {
               <span className="font-semibold text-stone-800 shrink-0">{formatRupiah(row.amount)}</span>
             </div>
           ))
-        ) : (
+        ) : !pricing.requires_survey && (
           <div className="flex justify-between items-center">
             <span>{isTitipBeli ? 'Ongkir awal' : 'Tarif Dasar'}</span>
             <span className="font-semibold text-stone-800">
@@ -143,7 +143,7 @@ export default function PriceBreakdownCard() {
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-900">
           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <span>
-            Kondisi atau jarak ini memerlukan konfirmasi survei dari Admin agar tarif final tetap adil.
+            Admin akan menentukan harga setelah konfirmasi atau survei. Tagihan belum diterbitkan.
           </span>
         </div>
       )}
@@ -173,11 +173,15 @@ export default function PriceBreakdownCard() {
             {isTitipBeli ? 'Harga barang dibayar sesuai struk' : 'Dibayar setelah layanan selesai dikerjakan'}
           </span>
         </div>
-        <span className="text-2xl font-black text-brand-600 shrink-0" aria-live="polite">
+        <span className="min-w-0 text-right text-lg font-black text-brand-600 sm:text-2xl" aria-live="polite">
           {pricing.loading
             ? 'Menghitung...'
-            : pricing.error
+            : pricing.requires_survey
+            ? 'Menunggu konfirmasi admin'
+            : pricing.error || pricing.recommended_price == null
             ? 'Belum tersedia'
+            : pricing.maximum_price
+            ? `${formatRupiah(pricing.recommended_price)}–${formatRupiah(pricing.maximum_price)}`
             : formatRupiah(pricing.recommended_price)}
         </span>
       </div>

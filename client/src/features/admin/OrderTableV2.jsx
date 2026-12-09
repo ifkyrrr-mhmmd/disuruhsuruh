@@ -1,6 +1,7 @@
 import React from 'react';
 import { Eye, Scale, UserCheck, XCircle } from 'lucide-react';
 import { formatRupiah } from '../../lib/utils';
+import { isCleaningServiceType } from '../order/constants';
 
 const BADGE_MAP = {
   PENDING_REVIEW: { label: 'Pending Review', cls: 'bg-amber-100 text-amber-800' },
@@ -60,6 +61,9 @@ export default function OrderTableV2({
               const needsFinalize = order.status === 'AWAITING_FINAL_PRICE';
               const canCancel = !TERMINAL_STATUSES.includes(order.status);
               const reimbursement = Number(order.items_reimbursement_amount) || 0;
+              const finalPrice = Number(order.final_price) || 0;
+              const waitingForCleaningPrice = isCleaningServiceType(order.service_type)
+                && (!finalPrice || (needsFinalize && order.mitra_predicted_price == null));
 
               return (
                 <tr key={order.id} className="hover:bg-stone-50/80 transition">
@@ -103,7 +107,7 @@ export default function OrderTableV2({
 
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     <span className="font-extrabold text-brand-600 block text-sm">
-                      {formatRupiah((Number(order.final_price) || 0) + reimbursement)}
+                      {waitingForCleaningPrice ? 'Harga belum ditentukan' : formatRupiah(finalPrice + reimbursement)}
                     </span>
                     {reimbursement > 0 && (
                       <span className="text-[10px] text-stone-500 block">

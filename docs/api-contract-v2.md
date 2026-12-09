@@ -425,11 +425,13 @@ API AE mengecualikan `cleaning` (`400 SERVICE_EXCLUDED_OR_INVALID`). Express men
   - `light cleaning`: `Rp60.000/orang/jam`
   - `general cleaning`: `Rp75.000/orang/jam`
   - `heavy cleaning`: mulai `Rp90.000/orang/jam`
-  - Transport dari Basecamp Citra Griya: `0-5 km` Rp20.000, `>5-10 km` Rp30.000, `>10-15 km` Rp40.000, `>15-20 km` Rp50.000, `>20 km` menyesuaikan (flag konfirmasi Admin/WA).
+  - Total jasa: tarif per orang per jam × petugas × durasi. Alat atau akses khusus dicatat tanpa biaya tambahan.
+  - Transport dari Basecamp Citra Griya: `0-5 km` Rp20.000, `>5-10 km` Rp30.000, `>10-15 km` Rp40.000, `>15-20 km` Rp50.000 **per petugas**. Di atas 20 km, admin menetapkan harga setelah konfirmasi.
 - **Cleaning Tandon / Toren (Bab 4, belum termasuk transport basecamp):**
   - Kapasitas: `250-500 L` Rp150.000, `600-1000 L` Rp200.000, `1100-1500 L` Rp250.000, `1600-2000 L` Rp300.000, `2100-3000 L` Rp400.000, `>3000 L` Survey/custom.
   - Kondisi: `normal` (+Rp0), `kotor_berat` (+Rp50.000 s/d Rp100.000/unit, estimasi awal +Rp50.000 + disclaimer), `ekstrem` (Survey/custom).
-  - Transport memakai tabel transport basecamp yang sama dengan Bab 3.
+  - Transport memakai tabel yang sama dengan Bab 3 dan dihitung untuk dua petugas per kunjungan, termasuk jika ada beberapa tandon.
+  - Untuk kondisi kotor berat, `recommended_price` adalah estimasi bawah dan `maximum_price` adalah estimasi atas. Kasus survei mengembalikan `requires_survey: true` dan `recommended_price: null`. Mitra mengajukan hasil survei dan admin mengisi harga sebelum tagihan terbit.
 
 ### 7.3 DISURUHSURUH RAG Chatbot API
 - **Base URL:** `https://disuruhsuruh-rag-api.onrender.com` (env: `RAG_API_URL`)

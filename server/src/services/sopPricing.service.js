@@ -24,8 +24,18 @@ export const TANK_CAPACITY_RATES = {
   '1100-1500 L': 250000,
   '1600-2000 L': 300000,
   '2100-3000 L': 400000,
-  '>3000 L': 400000,
 };
+
+const TANK_CREW_SIZE = 2;
+export const isCleaningService = (serviceType) => ['cleaning_rumah', 'bersih_rumah', 'cleaning_tandon'].includes(serviceType);
+
+export const cleaningRequiresSurvey = ({ service_type, distance_km, service_details = {} }) => (
+  isCleaningService(service_type) && (Number(distance_km) > 20 || (
+    service_type === 'cleaning_tandon' && (
+      service_details?.tank_capacity_label === '>3000 L' || service_details?.dirt_level === 'ekstrem'
+    )
+  ))
+);
 
 const roundToUnit = (amount, unit) => Math.round(amount / unit) * unit;
 
@@ -45,8 +55,7 @@ export const calculateCleaningTransport = (distanceKm) => {
   if (dist <= 10) return { fee: 30000, requiresSurvey: false };
   if (dist <= 15) return { fee: 40000, requiresSurvey: false };
   if (dist <= 20) return { fee: 50000, requiresSurvey: false };
-  const extraKm = Math.ceil(dist - 20);
-  return { fee: 50000 + extraKm * 3000, requiresSurvey: true };
+  return { fee: null, requiresSurvey: true };
 };
 
 export const calculateHouseCleaningSop = ({
@@ -61,15 +70,15 @@ export const calculateHouseCleaningSop = ({
   const hours = Math.max(2.0, Number(duration_hours) || 2.0);
   const cleaningFee = Math.round(rate * workers * hours);
   const transport = calculateCleaningTransport(distance_km);
-  const total = cleaningFee + transport.fee;
+  const transportFee = transport.requiresSurvey ? null : transport.fee * workers;
+  const total = transportFee === null ? null : cleaningFee + transportFee;
 
   const warnings = [];
-  let requiresSurvey = transport.requiresSurvey;
   if (normalizedDirt === 'heavy cleaning') {
     warnings.push('Heavy cleaning mulai Rp90.000/orang/jam; kondisi ekstrem atau kerak berat dapat disesuaikan di lapangan atas persetujuan admin.');
   }
   if (transport.requiresSurvey) {
-    warnings.push('Jarak > 20 km dari basecamp; biaya transport dapat disesuaikan admin sesuai lokasi.');
+    warnings.push('Untuk jarak di atas 20 km, admin akan menentukan biaya transport.');
   }
 
   return {
@@ -79,7 +88,9 @@ export const calculateHouseCleaningSop = ({
     layer1_base_price: total,
     layer1_breakdown: {
       cleaning_fee: cleaningFee,
-      transport_fee: transport.fee,
+      transport_fee: transportFee,
+      transport_rate_per_worker: transport.fee,
+      transport_worker_count: workers,
       rate_per_worker_hour: rate,
       worker_count: workers,
       duration_hours: hours,
@@ -87,7 +98,7 @@ export const calculateHouseCleaningSop = ({
     layer2_delta_rp: 0,
     layer2_share_pct: 0,
     recommended_price: total,
-    requires_survey: requiresSurvey,
+    requires_survey: transport.requiresSurvey,
     warnings,
     is_fallback: false,
   };
@@ -100,30 +111,36 @@ export const calculateTankCleaningSop = ({
   dirt_level = 'normal',
 }) => {
   const units = Math.max(1, Number(tank_count) || 1);
-  const baseUnitPrice = TANK_CAPACITY_RATES[tank_capacity_label] || TANK_CAPACITY_RATES['600-1000 L'];
-  const tankFee = baseUnitPrice * units;
+  const customCapacity = tank_capacity_label === '>3000 L';
+  const baseUnitPrice = TANK_CAPACITY_RATES[tank_capacity_label] ?? TANK_CAPACITY_RATES['600-1000 L'];
+  const tankFee = customCapacity || dirt_level === 'ekstrem' ? null : baseUnitPrice * units;
   const transport = calculateCleaningTransport(distance_km);
+  const transportFee = transport.requiresSurvey ? null : transport.fee * TANK_CREW_SIZE;
 
   let conditionFee = 0;
-  let requiresSurvey = transport.requiresSurvey || tank_capacity_label === '>3000 L';
+  const requiresSurvey = cleaningRequiresSurvey({
+    service_type: 'cleaning_tandon', distance_km, service_details: { tank_capacity_label, dirt_level },
+  });
   const warnings = [];
 
-  if (tank_capacity_label === '>3000 L') {
+  if (customCapacity) {
     warnings.push('Kapasitas tandon > 3.000 L memerlukan survei / penyesuaian tarif oleh admin.');
   }
   if (dirt_level === 'kotor_berat') {
     conditionFee = 50000 * units;
     warnings.push('Kondisi kotor berat dikenakan tambahan Rp50.000 s/d Rp100.000 per unit sesuai kondisi aktual lapangan.');
   } else if (dirt_level === 'ekstrem') {
-    conditionFee = 100000 * units;
-    requiresSurvey = true;
+    conditionFee = null;
     warnings.push('Kondisi ekstrem memerlukan survei / penyesuaian tarif oleh admin.');
   }
   if (transport.requiresSurvey) {
     warnings.push('Jarak > 20 km dari basecamp; biaya transport dapat disesuaikan admin.');
   }
 
-  const total = tankFee + conditionFee + transport.fee;
+  const total = requiresSurvey ? null : tankFee + conditionFee + transportFee;
+  const maximumPrice = !requiresSurvey && dirt_level === 'kotor_berat'
+    ? tankFee + 100000 * units + transportFee
+    : null;
 
   return {
     service: 'cleaning_tandon',
@@ -133,13 +150,16 @@ export const calculateTankCleaningSop = ({
     layer1_breakdown: {
       tank_base_fee: tankFee,
       condition_fee: conditionFee,
-      transport_fee: transport.fee,
+      transport_fee: transportFee,
+      transport_rate_per_worker: transport.fee,
+      transport_worker_count: TANK_CREW_SIZE,
       tank_count: units,
       tank_capacity_label,
     },
     layer2_delta_rp: 0,
     layer2_share_pct: 0,
     recommended_price: total,
+    maximum_price: maximumPrice,
     requires_survey: requiresSurvey,
     warnings,
     is_fallback: false,

@@ -2,6 +2,7 @@ import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 import { predictMitraConditions } from './mitraPricing.service.js';
+import { cleaningRequiresSurvey, isCleaningService } from './sopPricing.service.js';
 import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
 import { AuthorizationError, ConflictError, InvariantError, NotFoundError } from '../exceptions/index.js';
 
@@ -16,9 +17,11 @@ const requireOwnedOrder = async (orderId, mitraId) => {
   return order;
 };
 
+const requiresCleaningReview = (order) => cleaningRequiresSurvey({ ...order, service_details: order.dynamic_payload });
+
 export const listMitraOrders = async ({ mitraId, scope = 'active' }) => {
   const orders = await orderV2Repo.listOrdersV2({ mitraId, scope, limit: 100 });
-  return orders;
+  return orders.map((order) => ({ ...order, requires_survey: requiresCleaningReview(order) }));
 };
 
 export const getMitraOrderDetail = async ({ orderId, mitraId }) => {
@@ -33,6 +36,7 @@ export const getMitraOrderDetail = async ({ orderId, mitraId }) => {
 
   return {
     ...order,
+    requires_survey: requiresCleaningReview(order),
     total_payable: finalPrice + reimbursement,
     details,
     payment,
@@ -60,7 +64,7 @@ export const startMitraOrder = async ({ orderId, mitraId, expectedStatus = 'MITR
 export const repredictForMitra = async ({ orderId, mitraId, actualDetails = {}, shoppingPoint }) => {
   const order = await requireOwnedOrder(orderId, mitraId);
   if (order.status !== 'IN_PROGRESS') {
-    throw new ConflictError('Prediksi ulang hanya dapat dilakukan saat pesanan berstatus IN_PROGRESS.');
+    throw new ConflictError('Harga hanya bisa dihitung ulang saat pesanan sedang dikerjakan.');
   }
 
   const { prediction, distance_km, route_is_estimate, geometry } = await predictMitraConditions(order, actualDetails, shoppingPoint);
@@ -88,6 +92,12 @@ export const completeMatchByMitra = async ({
   }
   if (order.service_type === 'titip_beli' && (order.pickup_lat == null || order.pickup_lng == null)) {
     throw new InvariantError('Titik belanja aktual harus diajukan terlebih dahulu.');
+  }
+  if (isCleaningService(order.service_type)) {
+    const details = await orderDetailRepo.findDetailsByOrderId({ orderId: order.id, serviceType: order.service_type });
+    if (!Number(order.initial_estimated_price) || cleaningRequiresSurvey({ ...order, service_details: details?.initial ?? order.dynamic_payload })) {
+      throw new InvariantError('Ajukan hasil survei ke admin sebelum menerbitkan tagihan cleaning.');
+    }
   }
 
   const initialPrice = Number(order.initial_estimated_price) || 0;

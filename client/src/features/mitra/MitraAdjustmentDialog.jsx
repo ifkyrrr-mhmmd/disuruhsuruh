@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Calculator, Loader2, Send } from 'lucide-react';
 import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
-import { DEFAULT_SERVICE_DETAILS, sanitizeServiceDetails } from '../order/constants';
+import { DEFAULT_SERVICE_DETAILS, isCleaningServiceType, sanitizeServiceDetails } from '../order/constants';
 import ManualOrderFields from '../admin/ManualOrderFields';
 import TitipBeliFields from '../order/fields/TitipBeliFields';
 import MitraShoppingMap from './MitraShoppingMap';
@@ -58,6 +58,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
 
   const normalizedActual = sanitizeServiceDetails(order.service_type, actualDetails);
   const isTitipBeli = order.service_type === 'titip_beli';
+  const isCleaning = isCleaningServiceType(order.service_type);
   const requestOptions = { portal: 'mitra', ...(isTitipBeli && { timeout: 25000 }) };
   const pointRequired = isTitipBeli && (order.pickup_lat == null || order.pickup_lng == null
     || normalizedActual.shopping_location !== (order.dynamic_payload?.shopping_location || null));
@@ -188,14 +189,16 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
               className="w-full py-2.5 px-4 rounded-xl border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
             >
               {predicting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
-              <span>{predicting ? 'Menghitung…' : 'Hitung Prediksi'}</span>
+              <span>{predicting ? 'Menghitung…' : isCleaning ? 'Hitung Harga' : 'Hitung Prediksi'}</span>
             </button>
 
             {prediction && (
               <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1">
                 <div className="flex justify-between text-stone-600">
                   <span>Estimasi awal</span>
-                  <span className="font-semibold">{formatRupiah(order.initial_estimated_price)}</span>
+                  <span className="font-semibold">
+                    {isCleaning && !Number(order.initial_estimated_price) ? 'Menunggu survei' : formatRupiah(order.initial_estimated_price)}
+                  </span>
                 </div>
                 {isTitipBeli && route && (
                   <p className="text-stone-700">
@@ -204,8 +207,16 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
                 )}
                 <div className="flex justify-between text-emerald-900 font-extrabold text-sm">
                   <span>Estimasi baru</span>
-                  <span>{formatRupiah(prediction.recommended_price)}</span>
+                  <span className="text-right">
+                    {prediction.requires_survey ? 'Menunggu harga dari admin' : formatRupiah(prediction.recommended_price)}
+                  </span>
                 </div>
+                {isCleaning && prediction.layer1_breakdown?.transport_fee != null && (
+                  <p>Transport {prediction.layer1_breakdown.transport_worker_count} petugas: {formatRupiah(prediction.layer1_breakdown.transport_fee)}</p>
+                )}
+                {isCleaning && prediction.maximum_price != null && (
+                  <p>Hasil hitung awal memakai tambahan minimum. Sesuai kondisi, total bisa sampai {formatRupiah(prediction.maximum_price)}.</p>
+                )}
               </div>
             )}
 

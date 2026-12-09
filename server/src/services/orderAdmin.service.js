@@ -5,11 +5,16 @@ import paymentRepo from '../repositories/payment.repository.js';
 import aiLogRepo from '../repositories/aiLog.repository.js';
 import userRepo from '../repositories/user.repository.js';
 import { predictServicePrice } from './aePricing.service.js';
+import { cleaningRequiresSurvey, isCleaningService } from './sopPricing.service.js';
 import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
 import { BASECAMP_SAMARINDA, SAMARINDA_CENTER } from '../utils/geo.js';
 import { ConflictError, InvariantError, NotFoundError } from '../exceptions/index.js';
 
 const generateNanoId = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz', 12);
+
+const needsCleaningQuote = (order, details) => cleaningRequiresSurvey({
+  ...order, service_details: details?.actual || details?.initial || order.dynamic_payload,
+}) || (isCleaningService(order.service_type) && order.status === 'AWAITING_FINAL_PRICE' && !order.mitra_predicted_price);
 
 export const listAdminOrders = async (filters) => {
   return orderV2Repo.listOrdersV2(filters);
@@ -29,6 +34,7 @@ export const getAdminOrderDetail = async (orderId) => {
 
   return {
     ...order,
+    requires_survey: needsCleaningQuote(order, details),
     total_payable: (Number(order.final_price) || 0) + (Number(order.items_reimbursement_amount) || 0),
     details,
     payment,
@@ -93,12 +99,19 @@ export const finalizePriceByAdmin = async ({
   }
 
   const mitraPrice = Number(order.mitra_predicted_price);
+  const isCleaning = isCleaningService(order.service_type);
+  if (isCleaning && decision !== 'override') {
+    const details = await orderDetailRepo.findDetailsByOrderId({ orderId: order.id, serviceType: order.service_type });
+    if (needsCleaningQuote(order, details) || mitraPrice <= 0) {
+      throw new InvariantError('Isi harga manual sesuai hasil survei sebelum menerbitkan tagihan.');
+    }
+  }
   if (expectedMitraPrice !== undefined && Number(expectedMitraPrice) !== mitraPrice) {
-    throw new ConflictError('Nominal prediksi mitra telah berubah. Muat ulang halaman sebelum menyetujui.');
+    throw new ConflictError('Nominal dari mitra telah berubah. Muat ulang halaman sebelum menyetujui.');
   }
 
   let resolvedFinalPrice = mitraPrice;
-  let resolvedReason = 'Disetujui admin sesuai prediksi ulang mitra';
+  let resolvedReason = isCleaning ? 'Admin menyetujui hasil hitung mitra' : 'Disetujui admin sesuai prediksi ulang mitra';
 
   if (decision === 'override') {
     const manualNum = Math.round(Number(finalPrice));
@@ -228,7 +241,7 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
 
   const finalPrice = custom_final_price !== undefined && custom_final_price !== null
     ? Math.max(0, Math.round(Number(custom_final_price)))
-    : prediction.recommended_price;
+    : prediction.recommended_price ?? 0;
 
   const nanoId = `ds_${generateNanoId()}`;
   const method = payment_method === 'QRIS_DIGITAL' ? 'QRIS_DIGITAL' : 'COD';
@@ -271,7 +284,7 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
       client
     );
 
-    const payment = await paymentRepo.createPayment(
+    const payment = prediction.requires_survey ? null : await paymentRepo.createPayment(
       { orderId: order.id, method, status: 'UNPAID', amount: finalPrice },
       client
     );

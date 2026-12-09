@@ -26,7 +26,7 @@ export const shoppingDetailsSchema = Joi.object({
   estimated_items_cost: Joi.number().min(0).max(20000000).default(0),
 });
 
-const houseCleaningDetailsSchema = Joi.object({
+export const houseCleaningDetailsSchema = Joi.object({
   dirt_level: Joi.string().valid('light cleaning', 'general cleaning', 'heavy cleaning').default('general cleaning'),
   worker_count: Joi.number().integer().min(1).max(3).default(1),
   duration_hours: Joi.number().min(2.0).max(12.0).default(2.0),
@@ -35,7 +35,7 @@ const houseCleaningDetailsSchema = Joi.object({
   cleaning_notes: Joi.string().trim().max(500).allow('', null),
 });
 
-const tankCleaningDetailsSchema = Joi.object({
+export const tankCleaningDetailsSchema = Joi.object({
   tank_count: Joi.number().integer().min(1).max(10).default(1),
   tank_capacity_label: Joi.string().valid('250-500 L', '600-1000 L', '1100-1500 L', '1600-2000 L', '2100-3000 L', '>3000 L').default('600-1000 L'),
   tank_position: Joi.string().valid('bawah', 'atap', 'menara').default('bawah'),

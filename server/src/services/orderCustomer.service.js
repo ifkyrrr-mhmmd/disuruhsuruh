@@ -3,7 +3,7 @@ import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 import { predictServicePrice } from './aePricing.service.js';
-import { SAMARINDA_SHOPPING_LOCATIONS, TITIP_BELI_INITIAL_DISTANCE_KM } from './sopPricing.service.js';
+import { cleaningRequiresSurvey, isCleaningService, SAMARINDA_SHOPPING_LOCATIONS, TITIP_BELI_INITIAL_DISTANCE_KM } from './sopPricing.service.js';
 import { fetchRouteGeometry } from './route.service.js';
 import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
 import {
@@ -18,9 +18,6 @@ const generateNanoId = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz', 12
 
 const PRICE_DISCLAIMER =
   'Tarif ini adalah estimasi awal dan dapat berubah sewaktu-waktu menyesuaikan kondisi aktual di lapangan atas persetujuan Admin.';
-
-const isCleaningService = (serviceType) =>
-  serviceType === 'cleaning_rumah' || serviceType === 'cleaning_tandon' || serviceType === 'bersih_rumah';
 
 export const getCatalogMetadata = async () => {
   const services = await orderV2Repo.listActiveServices();
@@ -181,8 +178,8 @@ export const createCustomerOrder = async (payload) => {
         dropoff_lng,
         distance_km: routeInfo.distance_km,
         dynamic_payload: service_details,
-        initial_estimated_price: prediction.recommended_price,
-        final_price: prediction.recommended_price,
+        initial_estimated_price: prediction.recommended_price ?? 0,
+        final_price: prediction.recommended_price ?? 0,
         items_reimbursement_amount: 0,
         predicted_duration_minutes: routeInfo.duration_minutes,
         payment_method: method,
@@ -197,7 +194,7 @@ export const createCustomerOrder = async (payload) => {
       client
     );
 
-    const payment = await paymentRepo.createPayment(
+    const payment = prediction.requires_survey ? null : await paymentRepo.createPayment(
       {
         orderId: order.id,
         method,
@@ -218,7 +215,7 @@ export const createCustomerOrder = async (payload) => {
     pickup_district: created.order.pickup_district,
     dropoff_district: created.order.dropoff_district,
     distance_km: Number(created.order.distance_km),
-    initial_estimated_price: Number(created.order.initial_estimated_price),
+    initial_estimated_price: prediction.requires_survey ? null : Number(created.order.initial_estimated_price),
     prediction,
     payment: created.payment,
     tracking_url: `/track/${created.order.nano_id}`,
@@ -241,6 +238,9 @@ export const getPublicTracking = async (nanoId) => {
   const finalPrice = Number(order.final_price) || initialPrice;
   const reimbursement = Number(order.items_reimbursement_amount) || 0;
   const totalPayable = finalPrice + reimbursement;
+  const surveyPending = isCleaningService(order.service_type)
+    && ['PENDING_REVIEW', 'CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS', 'AWAITING_FINAL_PRICE'].includes(order.status)
+    && (initialPrice === 0 || cleaningRequiresSurvey({ ...order, service_details: details?.actual || details?.initial || order.dynamic_payload }));
 
   return {
     nano_id: order.nano_id,
@@ -256,19 +256,20 @@ export const getPublicTracking = async (nanoId) => {
     predicted_duration_minutes: order.predicted_duration_minutes,
     mitra_name: order.mitra_user_name || order.assigned_mitra_name || null,
     pricing: {
-      initial_estimated_price: initialPrice,
+      initial_estimated_price: isCleaningService(order.service_type) && initialPrice === 0 ? null : initialPrice,
       mitra_predicted_price: order.mitra_predicted_price !== null && order.mitra_predicted_price !== undefined
         ? Number(order.mitra_predicted_price)
         : null,
-      final_price: finalPrice,
+      final_price: surveyPending ? null : finalPrice,
       items_reimbursement_amount: reimbursement,
-      total_payable: totalPayable,
-      has_price_change: finalPrice !== initialPrice || reimbursement > 0,
+      total_payable: surveyPending ? null : totalPayable,
+      has_price_change: !surveyPending && (finalPrice !== initialPrice || reimbursement > 0),
+      survey_pending: surveyPending,
       mitra_adjustment_notes: order.mitra_adjustment_notes || null,
       price_override_reason: order.price_override_reason || null,
     },
     details,
-    payment: payment
+    payment: surveyPending ? null : payment
       ? {
           id: payment.id,
           method: payment.method,

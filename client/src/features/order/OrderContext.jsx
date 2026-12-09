@@ -67,11 +67,15 @@ export function OrderProvider({ children }) {
   useEffect(() => {
     const cleaning = isCleaningServiceType(serviceType);
     if (cleaning) {
-      setLocations((prev) => ({
+      setLocations((prev) => prev.pickupCoords?.lat === BASECAMP_SAMARINDA.lat
+        && prev.pickupCoords?.lng === BASECAMP_SAMARINDA.lng && prev.pickupAddress === BASECAMP_SAMARINDA.address ? prev : ({
         ...prev,
         pickupAddress: BASECAMP_SAMARINDA.address,
         pickupCoords: { lat: BASECAMP_SAMARINDA.lat, lng: BASECAMP_SAMARINDA.lng },
         pickupDistrict: BASECAMP_SAMARINDA.district,
+        distanceKm: 0,
+        routeCoords: [],
+        routeIsFallback: false,
       }));
     } else if (wasCleaning.current) {
       setLocations((prev) => ({ ...prev, pickupAddress: '', pickupCoords: null, pickupDistrict: null, distanceKm: 0, routeCoords: [] }));
@@ -102,8 +106,9 @@ export function OrderProvider({ children }) {
   const refreshPricing = useCallback(async (serializedInput = debouncedEstimateInput) => {
     const request = ++estimateRequest.current;
     try {
-      setPricing((prev) => ({ ...prev, loading: true, error: null }));
       const payload = JSON.parse(serializedInput);
+      if (isCleaningServiceType(payload.service_type) && !payload.distance_km) return;
+      setPricing((prev) => ({ ...prev, loading: true, error: null }));
       const res = await api.post('/pricing/estimate', payload);
       if (request !== estimateRequest.current) return;
       const data = res.data?.data;

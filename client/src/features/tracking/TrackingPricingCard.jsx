@@ -124,11 +124,11 @@ export default function TrackingPricingCard({ order }) {
         <div className="flex justify-between">
           <span>Estimasi Awal Jasa:</span>
           <span className="font-semibold text-stone-800">
-            {formatRupiah(pricing.initial_estimated_price)}
+            {pricing.initial_estimated_price == null ? 'Ditentukan setelah survei' : formatRupiah(pricing.initial_estimated_price)}
           </span>
         </div>
 
-        {pricing.final_price !== pricing.initial_estimated_price && (
+        {!pricing.survey_pending && pricing.final_price !== pricing.initial_estimated_price && (
           <div className="flex justify-between text-brand-700">
             <span>Tarif Jasa Final (Disetujui Admin):</span>
             <span className="font-bold">{formatRupiah(pricing.final_price)}</span>
@@ -160,7 +160,7 @@ export default function TrackingPricingCard({ order }) {
                 : 'bg-amber-100 text-amber-800'
             }`}
           >
-            {payment.status}
+            {pricing.survey_pending ? 'Menunggu konfirmasi admin' : payment.status}
           </span>
         </div>
       </div>
@@ -168,7 +168,7 @@ export default function TrackingPricingCard({ order }) {
       <div className="flex justify-between items-baseline pt-3 border-t border-stone-200">
         <span className="font-bold text-stone-800">Total Tagihan Dibayar:</span>
         <span className="text-lg font-black text-brand-600">
-          {formatRupiah(pricing.total_payable)}
+          {pricing.survey_pending ? 'Tagihan belum diterbitkan' : formatRupiah(pricing.total_payable)}
         </span>
       </div>
     </div>

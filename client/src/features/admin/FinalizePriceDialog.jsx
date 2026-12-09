@@ -5,6 +5,7 @@ import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
+import { isCleaningServiceType } from '../order/constants';
 
 import FinalizeOrderDetails from './FinalizeOrderDetails';
 
@@ -33,7 +34,12 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
         if (!cancelled) {
           const data = res.data?.data || order;
           setDetail(data);
-          setOverridePrice(String(Math.round(Number(data.mitra_predicted_price || data.initial_estimated_price) || 0)));
+          if (data.requires_survey) {
+            setDecision('override');
+            setOverridePrice('');
+          } else {
+            setOverridePrice(String(Math.round(Number(data.mitra_predicted_price || data.initial_estimated_price) || 0)));
+          }
         }
       } catch {
         if (!cancelled) setDetail(order);
@@ -51,7 +57,9 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
   if (!order) return null;
 
   const active = detail || order;
-  const mitraPrice = Number(active.mitra_predicted_price) || Number(active.initial_estimated_price) || 0;
+  const isCleaning = isCleaningServiceType(active.service_type);
+  const needsSurvey = isCleaning && active.requires_survey;
+  const mitraPrice = needsSurvey ? Number(active.mitra_predicted_price) : (Number(active.mitra_predicted_price) || Number(active.initial_estimated_price) || 0);
   const reimbursement = Number(active.items_reimbursement_amount) || 0;
   const resolvedServicePrice = decision === 'override' ? Math.round(Number(overridePrice) || 0) : mitraPrice;
   const totalPayable = resolvedServicePrice + reimbursement;
@@ -128,11 +136,13 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
               <div className="p-3.5 bg-brand-50/60 border border-brand-200 rounded-xl grid grid-cols-2 gap-2 text-xs">
                 <div>
                   <span className="text-[10px] text-stone-500 font-bold uppercase block">Estimasi Awal</span>
-                  <span className="font-bold text-stone-700">{formatRupiah(active.initial_estimated_price)}</span>
+                  <span className="font-bold text-stone-700">
+                    {isCleaning && !Number(active.initial_estimated_price) ? 'Menunggu survei' : formatRupiah(active.initial_estimated_price)}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-brand-700 font-bold uppercase block">Prediksi</span>
-                  <span className="font-black text-brand-700 text-sm">{formatRupiah(mitraPrice)}</span>
+                  <span className="text-[10px] text-brand-700 font-bold uppercase block">{isCleaning ? 'Hasil Perhitungan' : 'Prediksi'}</span>
+                  <span className="font-black text-brand-700 text-sm">{needsSurvey ? 'Harga ditentukan admin' : formatRupiah(mitraPrice)}</span>
                 </div>
                 {reimbursement > 0 && (
                   <div className="col-span-2 pt-1 border-t border-brand-200/70 text-[11px] text-stone-700">
@@ -141,7 +151,9 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              {needsSurvey ? (
+                <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Masukkan harga yang sudah dikonfirmasi berdasarkan hasil survei.</p>
+              ) : <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setDecision('approve_mitra')}
@@ -152,7 +164,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Setujui Prediksi</span>
+                  <span>{isCleaning ? 'Setujui Harga' : 'Setujui Prediksi'}</span>
                 </button>
                 <button
                   type="button"
@@ -166,7 +178,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   <SlidersHorizontal className="w-4 h-4 text-brand-600 shrink-0" />
                   <span>Sesuaikan Harga Manual</span>
                 </button>
-              </div>
+              </div>}
 
               {decision === 'override' && (
                 <div className="space-y-3 p-3.5 bg-stone-50 border border-stone-200 rounded-xl">
@@ -212,7 +224,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
               <div className="flex items-center justify-between pt-2 border-t border-stone-100">
                 <div className="text-xs">
                   <span className="text-stone-500 block">Total tagihan</span>
-                  <span className="text-base font-black text-brand-600">{formatRupiah(totalPayable)}</span>
+                  <span className="text-base font-black text-brand-600">{needsSurvey && !resolvedServicePrice ? 'Belum ditentukan' : formatRupiah(totalPayable)}</span>
                 </div>
                 <div className="flex gap-2">
                   <button

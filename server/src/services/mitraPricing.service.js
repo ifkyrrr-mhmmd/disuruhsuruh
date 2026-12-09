@@ -1,7 +1,8 @@
 import { InvariantError } from '../exceptions/index.js';
-import { shoppingDetailsSchema } from '../validators/orderV2.validator.js';
+import { houseCleaningDetailsSchema, shoppingDetailsSchema, tankCleaningDetailsSchema } from '../validators/orderV2.validator.js';
 import { predictServicePrice } from './aePricing.service.js';
 import { calculateValidatedRoute } from './orderCustomer.service.js';
+import { isCleaningService } from './sopPricing.service.js';
 
 export const predictMitraConditions = async (order, actualDetails, shoppingPoint) => {
   let details = actualDetails;
@@ -40,6 +41,11 @@ export const predictMitraConditions = async (order, actualDetails, shoppingPoint
       route_distance_km: distance,
       route_is_estimate: route.is_fallback,
     };
+  } else if (isCleaningService(order.service_type)) {
+    const schema = order.service_type === 'cleaning_tandon' ? tankCleaningDetailsSchema : houseCleaningDetailsSchema;
+    const { error, value } = schema.validate({ ...order.dynamic_payload, ...actualDetails }, { stripUnknown: true });
+    if (error) throw new InvariantError(error.details[0].message);
+    details = value;
   }
 
   const prediction = await predictServicePrice({

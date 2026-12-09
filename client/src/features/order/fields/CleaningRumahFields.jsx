@@ -147,16 +147,17 @@ export default function CleaningRumahFields({ details, onChange }) {
 
       <div>
         <label htmlFor="cleaning-notes" className="block text-xs font-bold text-stone-700 mb-1">
-          Catatan Khusus Area (Opsional):
+          Catatan alat atau area (opsional)
         </label>
         <input
           id="cleaning-notes"
           type="text"
-          placeholder="Contoh: Fokus sikat kerak kamar mandi dan lap dapur"
+          placeholder="Contoh: Mohon bawa tangga untuk membersihkan loteng"
           value={details.cleaning_notes || ''}
           onChange={(e) => onChange('cleaning_notes', e.target.value)}
           className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
+        <p className="mt-1 text-xs text-stone-600">Alat dan bahan pembersih standar sudah termasuk.</p>
       </div>
     </div>
   );

@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { createWaLink, formatRupiah } from '../../lib/utils';
+import { isCleaningServiceType } from '../order/constants';
 
 const STATUS_BADGE_STYLES = {
   MITRA_ASSIGNED: { label: 'Tugas Baru', cls: 'bg-blue-100 text-blue-800' },
@@ -41,6 +42,9 @@ export default function MitraOrderCard({
   const totalPayable = servicePrice + reimbursement;
   const isTitipBeli = order.service_type === 'titip_beli';
   const needsShoppingPoint = isTitipBeli && (order.pickup_lat == null || order.pickup_lng == null);
+  const isCleaning = isCleaningServiceType(order.service_type);
+  const needsCleaningReview = isCleaning && (order.requires_survey
+    || (order.status === 'AWAITING_FINAL_PRICE' && order.mitra_predicted_price == null));
 
   const waLink = createWaLink(
     order.customer_phone,
@@ -106,6 +110,12 @@ export default function MitraOrderCard({
             <p className="text-stone-800">{order.custom_service_notes}</p>
           </div>
         )}
+        {isCleaning && order.dynamic_payload?.cleaning_notes && (
+          <div className="border-t border-stone-200 pt-2">
+            <span className="block font-bold text-stone-700">Catatan alat atau akses</span>
+            <p className="whitespace-pre-line text-stone-800">{order.dynamic_payload.cleaning_notes}</p>
+          </div>
+        )}
       </div>
 
       <div className="flex items-center justify-between text-xs bg-brand-50/50 border border-brand-200/70 rounded-xl px-3.5 py-2.5">
@@ -115,7 +125,10 @@ export default function MitraOrderCard({
               ? 'Total Tagihan Final'
               : 'Estimasi Tarif Jasa'}
           </span>
-          <span className="text-base font-black text-brand-600">{formatRupiah(totalPayable)}</span>
+          <span className="text-base font-black text-brand-600">
+            {needsCleaningReview && !['AWAITING_PAYMENT', 'COMPLETED'].includes(order.status)
+              ? 'Menunggu harga dari admin' : formatRupiah(totalPayable)}
+          </span>
           {reimbursement > 0 && (
             <span className="block text-[10px] text-stone-600">
               Jasa {formatRupiah(servicePrice)} + Talangan {formatRupiah(reimbursement)}
@@ -161,7 +174,7 @@ export default function MitraOrderCard({
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {!needsShoppingPoint && <button
+            {!needsShoppingPoint && !needsCleaningReview && <button
               type={isTitipBeli ? 'submit' : 'button'}
               form={isTitipBeli ? reimbursementFormId : undefined}
               onClick={isTitipBeli ? undefined : () => onCompleteMatch(order, 0)}
@@ -177,7 +190,7 @@ export default function MitraOrderCard({
               className="py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>{needsShoppingPoint ? 'Tentukan Titik Toko Aktual' : 'Ajukan Penyesuaian'}</span>
+              <span>{needsCleaningReview ? 'Ajukan Hasil Survei' : needsShoppingPoint ? 'Tentukan Titik Toko Aktual' : 'Ajukan Penyesuaian'}</span>
             </button>
           </div>
         </div>

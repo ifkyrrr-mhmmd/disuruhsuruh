@@ -295,7 +295,7 @@ test('Flow A (Jalur Cepat): Titip Beli + Talangan + Anti-IDOR + Switch COD/QRIS 
   assert.equal(okCod.body.data.payment.status, 'PAID');
 });
 
-test('Flow B (Jalur Penyesuaian): Cleaning Rumah + Prediksi #2 + Override Admin + Midtrans QRIS Postpaid', async () => {
+test('Flow B: Cleaning Rumah dihitung ulang dengan SOP dan tagihan QRIS disetujui admin', async () => {
   // 1. Customer buat order Cleaning Rumah (QRIS_DIGITAL)
   const createRes = await api('/orders', {
     method: 'POST',
@@ -348,6 +348,8 @@ test('Flow B (Jalur Penyesuaian): Cleaning Rumah + Prediksi #2 + Override Admin 
   assert.equal(repredictRes.status, 200);
   const mitraPredicted = repredictRes.body.data.prediction.recommended_price;
   assert.ok(mitraPredicted > createRes.body.data.initial_estimated_price);
+  assert.equal(repredictRes.body.data.prediction.layer2_delta_rp, 0);
+  assert.equal(mitraPredicted, 90000 * 2 * 3 + repredictRes.body.data.prediction.layer1_breakdown.transport_fee);
 
   // 5. Mitra A ajukan penyesuaian ke Admin -> AWAITING_FINAL_PRICE
   const adjustRes = await api(`/mitra/orders/${orderId}/submit-adjustment`, {
@@ -604,4 +606,56 @@ test('Titip Beli tanpa toko memakai estimasi awal lalu menghitung titik aktual m
   assert.equal(tracking.body.data.details.actual.route_distance_km, repredicted.body.data.distance_km);
   assert.equal(tracking.body.data.details.actual.shopping_address, payload.shopping_point.address);
   assert.equal(tracking.body.data.distance_km, 3);
+});
+
+test('Tandon yang wajib survei menunggu harga manual sebelum tagihan diterbitkan', async () => {
+  const serviceDetails = { tank_capacity_label: '>3000 L', tank_count: 1, dirt_level: 'normal' };
+  const created = await api('/orders', {
+    method: 'POST',
+    body: {
+      service_type: 'cleaning_tandon', customer_name: 'Pelanggan Survei Uji', customer_phone: '081200000035',
+      dropoff_address: 'Lokasi survei uji', dropoff_lat: -0.513781, dropoff_lng: 117.1095202,
+      service_details: serviceDetails,
+    },
+  });
+  assert.equal(created.status, 201);
+  const { id, nano_id, prediction, payment } = created.body.data;
+  assert.equal(prediction.recommended_price, null);
+  assert.equal(payment, null);
+  const pending = await api(`/orders/${nano_id}`);
+  assert.equal(pending.body.data.pricing.survey_pending, true);
+  assert.equal(pending.body.data.pricing.total_payable, null);
+  assert.equal(pending.body.data.payment, null);
+
+  const assign = await api(`/admin/orders/${id}/assign`, {
+    method: 'PATCH', token: adminToken, body: { mitra_id: mitraAId },
+  });
+  assert.equal(assign.status, 200);
+  const started = await api(`/mitra/orders/${id}/start`, { method: 'PATCH', token: mitraAToken, body: {} });
+  assert.equal(started.status, 200);
+  const fast = await api(`/mitra/orders/${id}/complete-match`, { method: 'POST', token: mitraAToken, body: {} });
+  assert.equal(fast.status, 400);
+
+  const adjusted = await api(`/mitra/orders/${id}/submit-adjustment`, {
+    method: 'POST', token: mitraAToken,
+    body: { actual_details: serviceDetails, mitra_adjustment_notes: 'Survei tandon 4.000 liter sudah selesai.' },
+  });
+  assert.equal(adjusted.status, 200);
+  assert.equal(adjusted.body.data.order.mitra_predicted_price, null);
+  const detail = await api(`/admin/orders/${id}`, { token: adminToken });
+  assert.equal(detail.body.data.requires_survey, true);
+
+  const approve = await api(`/admin/orders/${id}/finalize-price`, {
+    method: 'PATCH', token: adminToken, body: { decision: 'approve_mitra' },
+  });
+  assert.equal(approve.status, 400);
+  const finalized = await api(`/admin/orders/${id}/finalize-price`, {
+    method: 'PATCH', token: adminToken,
+    body: { decision: 'override', final_price: 390000, price_override_reason: 'Tarif ditetapkan setelah survei.' },
+  });
+  assert.equal(finalized.status, 200);
+  assert.equal(finalized.body.data.payment.amount, 390000);
+  const tracking = await api(`/orders/${nano_id}`);
+  assert.equal(tracking.body.data.pricing.survey_pending, false);
+  assert.equal(tracking.body.data.pricing.total_payable, 390000);
 });

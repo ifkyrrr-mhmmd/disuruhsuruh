@@ -141,6 +141,7 @@ export default function SamarindaMapPicker() {
     locations.dropoffCoords &&
       locations.dropoffAddress.trim().length >= 3 &&
       (isCleaning || isTitipBeli || locations.pickupCoords) &&
+      (!isCleaning || locations.distanceKm > 0) &&
       (!isTitipBeli || !locations.pickupCoords || locations.distanceKm > 0)
   );
 
