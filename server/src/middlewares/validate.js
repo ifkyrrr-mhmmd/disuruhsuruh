@@ -13,13 +13,14 @@ export const validate = (schema, property = 'body') => {
 
       return res.status(400).json({
         status: 'fail',
+        error_code: 'INVARIANT_ERROR',
         message: 'Validasi input gagal',
         errors: details,
       });
     }
 
     req[property] = value;
-    next();
+    return next();
   };
 };
 

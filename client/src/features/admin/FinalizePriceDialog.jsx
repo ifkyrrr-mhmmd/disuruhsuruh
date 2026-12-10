@@ -1,0 +1,263 @@
+import NumericInput from '../../components/ui/NumericInput';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, CheckCircle2, Loader2, SlidersHorizontal } from 'lucide-react';
+import api from '../../lib/api';
+import { formatRupiah } from '../../lib/utils';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
+import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
+import { isCleaningServiceType } from '../order/constants';
+
+import FinalizeOrderDetails from './FinalizeOrderDetails';
+
+export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
+  const [detail, setDetail] = useState(null);
+  const [loadingDetail, setLoadingDetail] = useState(true);
+  const [decision, setDecision] = useState('approve_mitra');
+  const [overridePrice, setOverridePrice] = useState('');
+  const [overrideReason, setOverrideReason] = useState('');
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!order) return;
+    let cancelled = false;
+    setDecision('approve_mitra');
+    setOverridePrice(String(Math.round(Number(order.mitra_predicted_price || order.initial_estimated_price) || 0)));
+    setOverrideReason('');
+    setError(null);
+
+    const load = async () => {
+      try {
+        setLoadingDetail(true);
+        const res = await api.get(`/admin/orders/${order.id}`, { portal: 'admin' });
+        if (!cancelled) {
+          const data = res.data?.data || order;
+          setDetail(data);
+          if (data.requires_survey) {
+            setDecision('override');
+            setOverridePrice('');
+          } else {
+            setOverridePrice(String(Math.round(Number(data.mitra_predicted_price || data.initial_estimated_price) || 0)));
+          }
+        }
+      } catch {
+        if (!cancelled) setDetail(order);
+      } finally {
+        if (!cancelled) setLoadingDetail(false);
+      }
+    };
+
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, [order]);
+
+  if (!order) return null;
+
+  const active = detail || order;
+  const isCleaning = isCleaningServiceType(active.service_type);
+  const needsSurvey = isCleaning && active.requires_survey;
+  const mitraPrice = needsSurvey ? Number(active.mitra_predicted_price) : (Number(active.mitra_predicted_price) || Number(active.initial_estimated_price) || 0);
+  const reimbursement = Number(active.items_reimbursement_amount) || 0;
+  const resolvedServicePrice = decision === 'override' ? Math.round(Number(overridePrice) || 0) : mitraPrice;
+  const totalPayable = resolvedServicePrice + reimbursement;
+
+  const handleTriggerConfirm = (event) => {
+    event.preventDefault();
+    setError(null);
+    if (decision === 'override') {
+      if (resolvedServicePrice < 1000) {
+        setError('Harga jasa minimal Rp1.000.');
+        return;
+      }
+      if (overrideReason.trim().length < 3) {
+        setError('Isi alasan perubahan harga, minimal 3 karakter.');
+        return;
+      }
+    }
+    setConfirmOpen(true);
+  };
+
+  const executeFinalize = async () => {
+    setError(null);
+    setSubmitting(true);
+    try {
+      const payload = {
+        expected_status: 'AWAITING_FINAL_PRICE',
+        expected_mitra_price: mitraPrice,
+        decision,
+        ...(decision === 'override'
+          ? { final_price: resolvedServicePrice, price_override_reason: overrideReason.trim() }
+          : {}),
+      };
+      await api.patch(`/admin/orders/${order.id}/finalize-price`, payload, { portal: 'admin' });
+      setConfirmOpen(false);
+      onSuccess();
+    } catch (err) {
+      setConfirmOpen(false);
+      setError(err.message || 'Gagal memfinalisasi harga.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <Dialog open={Boolean(order)} onOpenChange={(open) => !open && onClose()}>
+        <DialogContent className="max-w-xl space-y-4">
+          <DialogHeader>
+            <DialogTitle>Finalisasi Harga Penyesuaian Lapangan</DialogTitle>
+            <DialogDescription>
+              Resi {active.nano_id} · Mitra: {active.assigned_mitra_name || active.mitra_user_name || '-'}
+            </DialogDescription>
+          </DialogHeader>
+
+          {loadingDetail ? (
+            <div className="p-6 text-center text-xs text-stone-500 flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Memuat rincian pesanan…</span>
+            </div>
+          ) : (
+            <form onSubmit={handleTriggerConfirm} className="space-y-4">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <FinalizeOrderDetails detail={active.details?.initial} />
+                <FinalizeOrderDetails detail={active.details?.actual} actual />
+              </div>
+
+              {active.mitra_adjustment_notes && (
+                <div className="p-3 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-700">
+                  <span className="text-[10px] font-bold uppercase text-stone-500 block mb-0.5">Catatan Mitra:</span>
+                  <p>{active.mitra_adjustment_notes}</p>
+                </div>
+              )}
+
+              <div className="p-3.5 bg-brand-50/60 border border-brand-200 rounded-xl grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <span className="text-[10px] text-stone-500 font-bold uppercase block">Estimasi Awal</span>
+                  <span className="font-bold text-stone-700">
+                    {isCleaning && !Number(active.initial_estimated_price) ? 'Menunggu survei' : formatRupiah(active.initial_estimated_price)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] text-brand-700 font-bold uppercase block">{isCleaning ? 'Hasil Perhitungan' : 'Prediksi'}</span>
+                  <span className="font-black text-brand-700 text-sm">{needsSurvey ? 'Harga ditentukan admin' : formatRupiah(mitraPrice)}</span>
+                </div>
+                {reimbursement > 0 && (
+                  <div className="col-span-2 pt-1 border-t border-brand-200/70 text-[11px] text-stone-700">
+                    Ditambah biaya belanja sesuai struk: <strong>{formatRupiah(reimbursement)}</strong>
+                  </div>
+                )}
+              </div>
+
+              {needsSurvey ? (
+                <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Masukkan harga yang sudah dikonfirmasi berdasarkan hasil survei.</p>
+              ) : <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDecision('approve_mitra')}
+                  className={`p-3 rounded-xl border-2 text-left text-xs font-bold transition flex items-center gap-2 ${
+                    decision === 'approve_mitra'
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950'
+                      : 'border-stone-200 bg-white text-stone-600'
+                  }`}
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{isCleaning ? 'Setujui Harga' : 'Setujui Prediksi'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDecision('override')}
+                  className={`p-3 rounded-xl border-2 text-left text-xs font-bold transition flex items-center gap-2 ${
+                    decision === 'override'
+                      ? 'border-brand-600 bg-brand-50 text-brand-950'
+                      : 'border-stone-200 bg-white text-stone-600'
+                  }`}
+                >
+                  <SlidersHorizontal className="w-4 h-4 text-brand-600 shrink-0" />
+                  <span>Sesuaikan Harga Manual</span>
+                </button>
+              </div>}
+
+              {decision === 'override' && (
+                <div className="space-y-3 p-3.5 bg-stone-50 border border-stone-200 rounded-xl">
+                  <div>
+                    <label htmlFor="final-service-price" className="block text-xs font-bold text-stone-700 mb-1">
+                      Harga jasa (Rp)
+                    </label>
+                    <NumericInput
+                      id="final-service-price"
+                      min="1000"
+                      max="100000000"
+                      required
+                      value={overridePrice}
+                      onValueChange={setOverridePrice}
+                      className="w-full text-sm font-bold bg-white border border-stone-300 rounded-xl p-2.5"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="final-price-reason" className="block text-xs font-bold text-stone-700 mb-1">
+                      Alasan perubahan harga
+                    </label>
+                    <input
+                      id="final-price-reason"
+                      type="text"
+                      required
+                      minLength={3}
+                      placeholder="Contoh: Pembulatan diskon pelanggan setia sesuai kesepakatan WA"
+                      value={overrideReason}
+                      onChange={(e) => setOverrideReason(e.target.value)}
+                      className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-2.5"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {error && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between pt-2 border-t border-stone-100">
+                <div className="text-xs">
+                  <span className="text-stone-500 block">Total tagihan</span>
+                  <span className="text-base font-black text-brand-600">{needsSurvey && !resolvedServicePrice ? 'Belum ditentukan' : formatRupiah(totalPayable)}</span>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-4 py-2.5 rounded-xl bg-stone-100 text-xs font-bold text-stone-700"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow disabled:opacity-50"
+                  >
+                    Terbitkan Tagihan Final
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <ModernConfirmDialog
+        isOpen={confirmOpen}
+        title="Terbitkan Tagihan Final?"
+        message={`Tagihan total sebesar ${formatRupiah(totalPayable)} akan langsung dikirim ke halaman pelacakan pelanggan (${active.nano_id}).`}
+        confirmLabel="Ya, Terbitkan Tagihan"
+        cancelLabel="Batal"
+        isLoading={submitting}
+        onConfirm={executeFinalize}
+        onCancel={() => setConfirmOpen(false)}
+      />
+    </>
+  );
+}

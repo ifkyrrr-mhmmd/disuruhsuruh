@@ -11,7 +11,7 @@ export default function StickyBottomBar() {
             Tarif Resmi Samarinda
           </span>
           <span className="text-base font-black text-stone-900 leading-none font-sans">
-            Mulai Rp8.000
+            Mulai Rp15.000
           </span>
         </div>
 
