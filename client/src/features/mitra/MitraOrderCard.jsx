@@ -17,6 +17,9 @@ const STATUS_BADGE_STYLES = {
   IN_PROGRESS: { label: 'Sedang Dikerjakan', cls: 'bg-purple-100 text-purple-800' },
   AWAITING_FINAL_PRICE: { label: 'Menunggu Admin', cls: 'bg-amber-100 text-amber-900' },
   AWAITING_PAYMENT: { label: 'Menunggu Pembayaran', cls: 'bg-orange-100 text-orange-800' },
+  CANCELLED_BY_ADMIN: { label: 'Dibatalkan Admin', cls: 'bg-stone-100 text-stone-700' },
+  REFUND_REQUESTED: { label: 'Pengembalian Dana Diajukan', cls: 'bg-amber-100 text-amber-900' },
+  REFUNDED: { label: 'Dana Dikembalikan', cls: 'bg-stone-100 text-stone-700' },
   COMPLETED: { label: 'Selesai & Lunas', cls: 'bg-emerald-100 text-emerald-800' },
 };
 
@@ -37,14 +40,28 @@ export default function MitraOrderCard({
     cls: 'bg-stone-100 text-stone-700',
   };
 
-  const servicePrice = Number(order.final_price || order.initial_estimated_price) || 0;
+  const isFinalPrice = ['AWAITING_PAYMENT', 'COMPLETED'].includes(order.status);
+
+  const isAwaitingApproval = order.status === 'AWAITING_FINAL_PRICE';
+  const currentServicePrice = Number(order.final_price ?? order.initial_estimated_price);
+  const servicePrice = isAwaitingApproval
+    ? (order.mitra_predicted_price == null ? null : Number(order.mitra_predicted_price))
+    : currentServicePrice;
+  const servicePriceLabel = isFinalPrice
+    ? 'Biaya Jasa Final'
+    : isAwaitingApproval ? 'Pengajuan Biaya Jasa'
+    : currentServicePrice !== Number(order.initial_estimated_price) ? 'Biaya Jasa dari Admin' : 'Estimasi Biaya Jasa';
   const reimbursement = Number(order.items_reimbursement_amount) || 0;
-  const totalPayable = servicePrice + reimbursement;
+  const totalPayable = currentServicePrice + reimbursement;
   const isTitipBeli = order.service_type === 'titip_beli';
   const needsShoppingPoint = isTitipBeli && (order.pickup_lat == null || order.pickup_lng == null);
+  const receiptAmount = order.status === 'IN_PROGRESS' && !needsShoppingPoint
+    ? reimbursementInput
+    : (isFinalPrice || reimbursement > 0 ? reimbursement : '');
+  const details = order.dynamic_payload || {};
   const isCleaning = isCleaningServiceType(order.service_type);
   const needsCleaningReview = isCleaning && (order.requires_survey
-    || (order.status === 'AWAITING_FINAL_PRICE' && order.mitra_predicted_price == null));
+    || (isAwaitingApproval && order.mitra_predicted_price == null));
 
   const waLink = createWaLink(
     order.customer_phone,
@@ -57,7 +74,7 @@ export default function MitraOrderCard({
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-mono font-black text-sm text-brand-600">{order.nano_id}</span>
-            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badge.cls}`}>
+            <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${badge.cls}`}>
               {badge.label}
             </span>
           </div>
@@ -70,38 +87,44 @@ export default function MitraOrderCard({
           href={waLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl shrink-0 transition"
+          className="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2.5 rounded-xl shrink-0 transition"
         >
           <MessageCircle className="w-3.5 h-3.5" />
           <span>Chat WA</span>
         </a>
       </div>
 
-      <div className="bg-stone-50 rounded-xl p-3 border border-stone-200/80 space-y-2 text-xs">
-        <div className="flex justify-between">
+      <div className="bg-stone-50 rounded-xl p-3 border border-stone-200/80 space-y-2 text-xs [overflow-wrap:anywhere]">
+        <div className="flex flex-wrap justify-between gap-1">
           <span className="text-stone-500">Pelanggan:</span>
-          <span className="font-bold text-charcoal-900">
+          <span className="min-w-0 font-bold text-charcoal-900">
             {order.customer_name} ({order.customer_phone})
           </span>
         </div>
-        {order.pickup_address && (
+        {!isCleaning && order.pickup_address && (
           <div>
             <span className="text-[10px] font-bold uppercase text-emerald-700 block">
-              Titik A {order.pickup_district ? `(${order.pickup_district})` : ''}
+              {isTitipBeli ? 'Lokasi Toko' : 'Lokasi Pengambilan'} {order.pickup_district ? `(${order.pickup_district})` : ''}
             </span>
             <p className="text-stone-700 font-medium">{order.pickup_address}</p>
           </div>
         )}
-        <div>
-          <span className="text-[10px] font-bold uppercase text-brand-700 block">
-            Titik B {order.dropoff_district ? `(${order.dropoff_district})` : ''}
+        <div className="border-l-2 border-brand-500 pl-2">
+          <span className="text-[11px] font-bold uppercase text-brand-700 block">
+            {isCleaning ? 'Lokasi Pengerjaan' : 'Alamat Tujuan'} {order.dropoff_district ? `(${order.dropoff_district})` : ''}
           </span>
-          <p className="text-stone-700 font-medium">{order.dropoff_address}</p>
+          <p className="text-sm text-charcoal-900 font-bold">{order.dropoff_address}</p>
         </div>
-        {order.dynamic_payload?.shopping_list && (
+        {isCleaning && details.duration_hours > 0 && (
+          <p>{details.worker_count} petugas · {details.duration_hours} jam · {details.dirt_level}</p>
+        )}
+        {isCleaning && details.tank_capacity_label && (
+          <p>{details.tank_count} tandon · {details.tank_capacity_label} · {details.dirt_level?.replace(/_/g, ' ')}</p>
+        )}
+        {details.shopping_list && (
           <div className="pt-1.5 border-t border-stone-200">
             <span className="text-[10px] font-bold uppercase text-stone-500 block">Daftar Belanja:</span>
-            <p className="text-stone-800 whitespace-pre-line">{order.dynamic_payload.shopping_list}</p>
+            <p className="text-stone-800 whitespace-pre-line max-h-32 overflow-y-auto">{details.shopping_list}</p>
           </div>
         )}
         {order.custom_service_notes && (
@@ -110,32 +133,39 @@ export default function MitraOrderCard({
             <p className="text-stone-800">{order.custom_service_notes}</p>
           </div>
         )}
-        {isCleaning && order.dynamic_payload?.cleaning_notes && (
+        {isCleaning && details.cleaning_notes && (
           <div className="border-t border-stone-200 pt-2">
             <span className="block font-bold text-stone-700">Catatan alat atau akses</span>
-            <p className="whitespace-pre-line text-stone-800">{order.dynamic_payload.cleaning_notes}</p>
+            <p className="whitespace-pre-line text-stone-800">{details.cleaning_notes}</p>
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-between text-xs bg-brand-50/50 border border-brand-200/70 rounded-xl px-3.5 py-2.5">
-        <div>
-          <span className="text-[10px] text-stone-500 font-bold uppercase block">
-            {order.status === 'AWAITING_PAYMENT' || order.status === 'COMPLETED'
-              ? 'Total Tagihan Final'
-              : 'Estimasi Tarif Jasa'}
-          </span>
-          <span className="text-base font-black text-brand-600">
-            {needsCleaningReview && !['AWAITING_PAYMENT', 'COMPLETED'].includes(order.status)
-              ? 'Menunggu harga dari admin' : formatRupiah(totalPayable)}
-          </span>
-          {reimbursement > 0 && (
-            <span className="block text-[10px] text-stone-600">
-              Jasa {formatRupiah(servicePrice)} + Talangan {formatRupiah(reimbursement)}
-            </span>
+      <div className="flex flex-col gap-3 text-xs bg-brand-50/50 border border-brand-200/70 rounded-xl px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-4">
+        <dl className="min-w-0 flex-1 space-y-2 text-stone-700 tabular-nums">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <dt>{servicePriceLabel}</dt>
+            <dd className="font-semibold">
+              {(needsCleaningReview && !isFinalPrice) || servicePrice == null
+                ? 'Menunggu Admin' : formatRupiah(servicePrice)}
+            </dd>
+          </div>
+          {isTitipBeli && (
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <dt>Biaya Belanja</dt>
+              <dd className="font-semibold">
+                {receiptAmount === '' ? 'Belum diinput' : formatRupiah(receiptAmount)}
+              </dd>
+            </div>
           )}
-        </div>
-        <span className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 font-bold text-stone-700">
+          {isFinalPrice && (
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-brand-200 pt-2 font-bold">
+              <dt>Total Tagihan</dt>
+              <dd className="text-base font-black text-brand-700">{formatRupiah(totalPayable)}</dd>
+            </div>
+          )}
+        </dl>
+        <span className="self-start shrink-0 px-2.5 py-1 rounded-lg bg-white border border-stone-200 font-bold text-stone-700 sm:self-center">
           {order.payment_method === 'QRIS_DIGITAL' ? 'QRIS' : 'Tunai (COD)'}
         </span>
       </div>
@@ -159,7 +189,7 @@ export default function MitraOrderCard({
               onCompleteMatch(order, Number(reimbursementInput) || 0);
             }}>
               <label htmlFor={`${reimbursementFormId}-amount`} className="block text-[11px] font-bold text-stone-700 mb-1">
-                Total Struk Talangan Belanja Asli (Rp, opsional jika 0):
+                Biaya belanja sesuai struk (Rp). Kosongkan jika tidak ada.
               </label>
               <NumericInput
                 id={`${reimbursementFormId}-amount`}
@@ -181,12 +211,14 @@ export default function MitraOrderCard({
               className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-[0.98]"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>Kondisi Sesuai · Tagih</span>
+              <span>Kondisi Sesuai, Terbitkan Tagihan</span>
             </button>}
 
             <button
               type="button"
-              onClick={() => onOpenAdjustment(order)}
+              onClick={() => onOpenAdjustment(isTitipBeli
+                ? { ...order, items_reimbursement_amount: Number(reimbursementInput) || 0 }
+                : order)}
               className="py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs flex items-center justify-center gap-1.5 transition"
             >
               <SlidersHorizontal className="w-4 h-4" />

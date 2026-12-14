@@ -100,15 +100,15 @@ export const completeMatchByMitra = async ({
     }
   }
 
-  const initialPrice = Number(order.initial_estimated_price) || 0;
-  if (expectedPrice !== undefined && Number(expectedPrice) !== initialPrice) {
-    throw new ConflictError('Nominal harga awal tidak sesuai dengan data terbaru. Muat ulang halaman.');
+  const servicePrice = Number(order.final_price ?? order.initial_estimated_price);
+  if (expectedPrice !== undefined && Number(expectedPrice) !== servicePrice) {
+    throw new ConflictError('Biaya jasa sudah berubah. Muat ulang halaman.');
   }
 
   const reimbursement = order.service_type === 'titip_beli'
     ? Math.max(0, Math.round(Number(itemsReimbursementAmount) || 0))
     : 0;
-  const totalPayable = initialPrice + reimbursement;
+  const totalPayable = servicePrice + reimbursement;
 
   const latestPayment = await paymentRepo.findLatestByOrderId(order.id);
   const activeMethod = latestPayment?.method || order.payment_method || 'COD';
@@ -125,7 +125,7 @@ export const completeMatchByMitra = async ({
         expectedStatus: 'IN_PROGRESS',
         mitraId,
         updateFields: {
-          final_price: initialPrice,
+          final_price: servicePrice,
           items_reimbursement_amount: reimbursement,
           status: 'AWAITING_PAYMENT',
           qris_qr_url: qrisData?.qris_qr_url || null,
