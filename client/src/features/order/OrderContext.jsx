@@ -84,7 +84,14 @@ export function OrderProvider({ children }) {
   }, [serviceType]);
 
   const sanitizedDetails = useMemo(
-    () => sanitizeServiceDetails(serviceType, serviceDetails),
+    () => {
+      const details = sanitizeServiceDetails(serviceType, serviceDetails);
+      if (serviceType === 'cleaning_rumah') {
+        delete details.worker_count;
+        delete details.duration_hours;
+      }
+      return details;
+    },
     [serviceType, serviceDetails]
   );
 

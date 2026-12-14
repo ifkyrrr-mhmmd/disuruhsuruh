@@ -47,7 +47,15 @@ export default function AssignMitraDialogV2({
     };
   }, [order]);
 
+  const initial = order?.dynamic_payload || {};
+  const [workers, setWorkers] = useState(initial.worker_count ?? 2);
+  const [hours, setHours] = useState(initial.duration_hours ?? 2);
   if (!order) return null;
+  const house = ['cleaning_rumah', 'bersih_rumah'].includes(order.service_type);
+  const changed = house && (workers !== Number(initial.worker_count ?? 2) || hours !== Number(initial.duration_hours ?? 2));
+  const rate = { 'light cleaning': 60000, 'heavy cleaning': 90000 }[initial.dirt_level] || 75000;
+  const transport = 15000 + Math.ceil(Math.max(0, Number(order.distance_km) - 3)) * 2000;
+  const amount = changed ? workers * (hours * rate + transport) : Number(order.final_price);
 
   const selectedMitra = mitras.find((m) => m.id === selectedMitraId);
   const readyCount = mitras.filter((m) => m.is_available).length;
@@ -65,6 +73,7 @@ export default function AssignMitraDialogV2({
         `/admin/orders/${order.id}/assign`,
         {
           mitra_id: selectedMitraId,
+          ...(changed && { cleaning_plan: { worker_count: workers, duration_hours: hours } }),
           expected_status: order.status,
         },
         { portal: 'admin' }
@@ -89,6 +98,22 @@ export default function AssignMitraDialogV2({
               Resi {order.nano_id} · {order.service_type.replace(/_/g, ' ')} · Estimasi {formatRupiah(order.initial_estimated_price)}
             </DialogDescription>
           </DialogHeader>
+          {house && (
+            <fieldset className="grid grid-cols-2 gap-3 text-xs font-semibold">
+              <legend className="mb-2 capitalize">{initial.dirt_level || 'General cleaning'}</legend>
+              <label>Jumlah petugas
+                <select className="mt-1 w-full rounded-xl border bg-white p-3" value={workers} onChange={e => setWorkers(Number(e.target.value))}>
+                  {[1, 2, 3].map(n => <option key={n} value={n}>{n} orang</option>)}
+                </select>
+              </label>
+              <label>Durasi per petugas
+                <select className="mt-1 w-full rounded-xl border bg-white p-3" value={hours} onChange={e => setHours(Number(e.target.value))}>
+                  {Array.from({ length: 21 }, (_, i) => 2 + i / 2).map(n => <option key={n} value={n}>{n.toLocaleString('id-ID')} jam</option>)}
+                </select>
+              </label>
+              <p className="col-span-2">Jasa dan transport · {formatRupiah(amount)}</p>
+            </fieldset>
+          )}
 
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 text-xs">
             <div className="text-emerald-950">
@@ -208,7 +233,7 @@ export default function AssignMitraDialogV2({
       <ModernConfirmDialog
         isOpen={confirmOpen}
         title="Konfirmasi Penugasan Mitra"
-        message={`Tugaskan ${selectedMitra?.name || 'Mitra'} untuk menangani pesanan ${order.nano_id}?`}
+        message={`Tugaskan ${selectedMitra?.name || 'Mitra'} untuk menangani pesanan ${order.nano_id}${house ? " · " + workers + " petugas × " + hours + " jam · " + formatRupiah(amount) : ""}?`}
         confirmLabel="Ya, Tugaskan"
         cancelLabel="Batal"
         isLoading={submitting}

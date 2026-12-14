@@ -40,15 +40,10 @@ test('Master SOP Bab 1.3: Tarif Titip Beli ongkir motor + fee jasa', () => {
   assert.equal(complex.recommended_price, 30000);
 });
 
-test('Master SOP Bab 3: Tarif Cleaning Rumah + transport bertingkat dari basecamp', () => {
-  assert.deepEqual(calculateCleaningTransport(4), { fee: 20000, requiresSurvey: false });
-  assert.deepEqual(calculateCleaningTransport(8), { fee: 30000, requiresSurvey: false });
-  assert.deepEqual(calculateCleaningTransport(13), { fee: 40000, requiresSurvey: false });
-  assert.deepEqual(calculateCleaningTransport(18), { fee: 50000, requiresSurvey: false });
-  assert.deepEqual(calculateCleaningTransport(5), { fee: 20000, requiresSurvey: false });
-  assert.deepEqual(calculateCleaningTransport(5.1), { fee: 30000, requiresSurvey: false });
-  assert.deepEqual(calculateCleaningTransport(20), { fee: 50000, requiresSurvey: false });
-  assert.deepEqual(calculateCleaningTransport(20.1), { fee: null, requiresSurvey: true });
+test('Master SOP Bab 3: Tarif Cleaning Rumah + transport motor dari basecamp', () => {
+  for (const [km, fee] of [[0,15000],[3,15000],[3.1,17000],[5,19000],[7.2,25000],[20,49000],[20.1,51000]]) {
+    assert.deepEqual(calculateCleaningTransport(km), { fee, requiresSurvey: false });
+  }
 
   const light = calculateHouseCleaningSop({
     distance_km: 3,
@@ -58,8 +53,8 @@ test('Master SOP Bab 3: Tarif Cleaning Rumah + transport bertingkat dari basecam
   });
   assert.equal(light.layer1_breakdown.duration_hours, 2);
   assert.equal(light.layer1_breakdown.cleaning_fee, 120000);
-  assert.equal(light.layer1_breakdown.transport_fee, 20000);
-  assert.equal(light.recommended_price, 140000);
+  assert.equal(light.layer1_breakdown.transport_fee, 15000);
+  assert.equal(light.recommended_price, 135000);
   assert.equal(light.requires_survey, false);
 
   const general = calculateHouseCleaningSop({
@@ -68,18 +63,18 @@ test('Master SOP Bab 3: Tarif Cleaning Rumah + transport bertingkat dari basecam
     worker_count: 2,
     duration_hours: 3,
   });
-  assert.equal(general.recommended_price, 510000);
-  assert.equal(general.layer1_breakdown.transport_fee, 60000);
+  assert.equal(general.recommended_price, 500000);
+  assert.equal(general.layer1_breakdown.transport_fee, 50000);
 
   const lightTwoWorkers = calculateHouseCleaningSop({
     distance_km: 4, dirt_level: 'light cleaning', worker_count: 2, duration_hours: 2,
   });
-  assert.equal(lightTwoWorkers.recommended_price, 280000);
+  assert.equal(lightTwoWorkers.recommended_price, 274000);
 
   const heavyThreeWorkers = calculateHouseCleaningSop({
     distance_km: 16, dirt_level: 'heavy cleaning', worker_count: 3, duration_hours: 2,
   });
-  assert.equal(heavyThreeWorkers.recommended_price, 690000);
+  assert.equal(heavyThreeWorkers.recommended_price, 663000);
 
   const heavyFar = calculateHouseCleaningSop({
     distance_km: 22,
@@ -87,9 +82,9 @@ test('Master SOP Bab 3: Tarif Cleaning Rumah + transport bertingkat dari basecam
     worker_count: 1,
     duration_hours: 2,
   });
-  assert.equal(heavyFar.requires_survey, true);
-  assert.equal(heavyFar.recommended_price, null);
-  assert.ok(heavyFar.warnings.length >= 2);
+  assert.equal(heavyFar.requires_survey, false);
+  assert.equal(heavyFar.recommended_price, 233000);
+
 });
 
 test('Master SOP Bab 4: Tarif Cleaning Tandon berdasarkan kapasitas, kondisi, dan survei', () => {
@@ -99,7 +94,7 @@ test('Master SOP Bab 4: Tarif Cleaning Tandon berdasarkan kapasitas, kondisi, da
     tank_capacity_label: '250-500 L',
     dirt_level: 'normal',
   });
-  assert.equal(normal.recommended_price, 190000);
+  assert.equal(normal.recommended_price, 184000);
   assert.equal(normal.layer1_breakdown.transport_worker_count, 2);
   assert.equal(normal.requires_survey, false);
 
@@ -111,9 +106,9 @@ test('Master SOP Bab 4: Tarif Cleaning Tandon berdasarkan kapasitas, kondisi, da
   });
   assert.equal(heavyTwoTanks.layer1_breakdown.tank_base_fee, 500000);
   assert.equal(heavyTwoTanks.layer1_breakdown.condition_fee, 100000);
-  assert.equal(heavyTwoTanks.layer1_breakdown.transport_fee, 60000);
-  assert.equal(heavyTwoTanks.recommended_price, 660000);
-  assert.equal(heavyTwoTanks.maximum_price, 760000);
+  assert.equal(heavyTwoTanks.layer1_breakdown.transport_fee, 54000);
+  assert.equal(heavyTwoTanks.recommended_price, 654000);
+  assert.equal(heavyTwoTanks.maximum_price, 754000);
 
   const extreme = calculateTankCleaningSop({
     distance_km: 4,

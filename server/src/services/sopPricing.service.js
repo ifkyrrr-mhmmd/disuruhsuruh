@@ -29,13 +29,15 @@ export const TANK_CAPACITY_RATES = {
 const TANK_CREW_SIZE = 2;
 export const isCleaningService = (serviceType) => ['cleaning_rumah', 'bersih_rumah', 'cleaning_tandon'].includes(serviceType);
 
-export const cleaningRequiresSurvey = ({ service_type, distance_km, service_details = {} }) => (
-  isCleaningService(service_type) && (Number(distance_km) > 20 || (
-    service_type === 'cleaning_tandon' && (
-      service_details?.tank_capacity_label === '>3000 L' || service_details?.dirt_level === 'ekstrem'
-    )
-  ))
-);
+export const cleaningRequiresSurvey = ({ service_type, service_details = {} }) =>
+  service_type === 'cleaning_tandon' && (
+    service_details?.tank_capacity_label === '>3000 L' || service_details?.dirt_level === 'ekstrem'
+  );
+
+export function customerCleaningPlan(details) {
+  const workers = { 'light cleaning': 1, 'general cleaning': 2, 'heavy cleaning': 3 };
+  return { ...details, worker_count: workers[details.dirt_level] ?? 2, duration_hours: 2 };
+}
 
 const roundToUnit = (amount, unit) => Math.round(amount / unit) * unit;
 
@@ -51,11 +53,7 @@ export const isNightInSamarinda = (date = new Date()) => {
 
 export const calculateCleaningTransport = (distanceKm) => {
   const dist = Math.max(0, Number(distanceKm) || 0);
-  if (dist <= 5) return { fee: 20000, requiresSurvey: false };
-  if (dist <= 10) return { fee: 30000, requiresSurvey: false };
-  if (dist <= 15) return { fee: 40000, requiresSurvey: false };
-  if (dist <= 20) return { fee: 50000, requiresSurvey: false };
-  return { fee: null, requiresSurvey: true };
+  return { fee: 15000 + Math.ceil(Math.max(0, dist - 3)) * 2000, requiresSurvey: false };
 };
 
 export const calculateHouseCleaningSop = ({
@@ -70,15 +68,12 @@ export const calculateHouseCleaningSop = ({
   const hours = Math.max(2.0, Number(duration_hours) || 2.0);
   const cleaningFee = Math.round(rate * workers * hours);
   const transport = calculateCleaningTransport(distance_km);
-  const transportFee = transport.requiresSurvey ? null : transport.fee * workers;
-  const total = transportFee === null ? null : cleaningFee + transportFee;
+  const transportFee = transport.fee * workers;
+  const total = cleaningFee + transportFee;
 
   const warnings = [];
   if (normalizedDirt === 'heavy cleaning') {
     warnings.push('Heavy cleaning mulai Rp90.000/orang/jam; kondisi ekstrem atau kerak berat dapat disesuaikan di lapangan atas persetujuan admin.');
-  }
-  if (transport.requiresSurvey) {
-    warnings.push('Untuk jarak di atas 20 km, admin akan menentukan biaya transport.');
   }
 
   return {
@@ -98,7 +93,7 @@ export const calculateHouseCleaningSop = ({
     layer2_delta_rp: 0,
     layer2_share_pct: 0,
     recommended_price: total,
-    requires_survey: transport.requiresSurvey,
+    requires_survey: false,
     warnings,
     is_fallback: false,
   };
@@ -115,7 +110,7 @@ export const calculateTankCleaningSop = ({
   const baseUnitPrice = TANK_CAPACITY_RATES[tank_capacity_label] ?? TANK_CAPACITY_RATES['600-1000 L'];
   const tankFee = customCapacity || dirt_level === 'ekstrem' ? null : baseUnitPrice * units;
   const transport = calculateCleaningTransport(distance_km);
-  const transportFee = transport.requiresSurvey ? null : transport.fee * TANK_CREW_SIZE;
+  const transportFee = transport.fee * TANK_CREW_SIZE;
 
   let conditionFee = 0;
   const requiresSurvey = cleaningRequiresSurvey({
@@ -132,9 +127,6 @@ export const calculateTankCleaningSop = ({
   } else if (dirt_level === 'ekstrem') {
     conditionFee = null;
     warnings.push('Kondisi ekstrem memerlukan survei / penyesuaian tarif oleh admin.');
-  }
-  if (transport.requiresSurvey) {
-    warnings.push('Jarak > 20 km dari basecamp; biaya transport dapat disesuaikan admin.');
   }
 
   const total = requiresSurvey ? null : tankFee + conditionFee + transportFee;

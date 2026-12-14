@@ -28,7 +28,7 @@ export default function CleaningRumahFields({ details, onChange }) {
       </div>
 
       <p className="text-xs leading-relaxed text-stone-600">
-        Tarif dihitung per petugas per jam. Biaya transport dihitung per petugas sesuai jarak dari basecamp ke lokasi Anda.
+        Pilih paket sesuai kondisi ruangan. Admin akan mengonfirmasi jumlah petugas dan lama pengerjaan.
       </p>
 
       <div>
@@ -61,49 +61,6 @@ export default function CleaningRumahFields({ details, onChange }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <span className="block text-xs font-bold text-stone-700 mb-1.5">Jumlah Petugas:</span>
-          <div className="grid grid-cols-3 gap-2">
-            {[1, 2, 3].map((count) => (
-              <button
-                key={count}
-                type="button"
-                aria-pressed={(Number(details.worker_count) || 1) === count}
-                onClick={() => onChange('worker_count', count)}
-                className={`py-2.5 rounded-xl border text-xs font-bold transition ${
-                  (Number(details.worker_count) || 1) === count
-                    ? 'border-brand-600 bg-brand-600 text-white'
-                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
-                }`}
-              >
-                {count} Orang
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <span className="block text-xs font-bold text-stone-700 mb-1.5">Durasi per petugas</span>
-          <div className="grid grid-cols-4 gap-1.5">
-            {[2, 3, 4, 5].map((hours) => (
-              <button
-                key={hours}
-                type="button"
-                aria-pressed={(Number(details.duration_hours) || 2) === hours}
-                onClick={() => onChange('duration_hours', hours)}
-                className={`py-2.5 rounded-xl border text-xs font-bold transition ${
-                  (Number(details.duration_hours) || 2) === hours
-                    ? 'border-brand-600 bg-brand-600 text-white'
-                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
-                }`}
-              >
-                {hours} Jam
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>

@@ -77,6 +77,7 @@ export const assignMitra = async (req, res, next) => {
     const data = await orderAdminService.assignMitraByAdmin({
       orderId: req.params.id,
       mitraId: req.body.mitra_id,
+      cleaningPlan: req.body.cleaning_plan,
       expectedStatus: req.body.expected_status,
     });
     return res.status(200).json({

@@ -146,6 +146,10 @@ export const mitraConfirmCodSchema = Joi.object({
 });
 
 export const adminAssignMitraSchema = Joi.object({
+  cleaning_plan: Joi.object({
+    worker_count: Joi.number().integer().min(1).max(3).required(),
+    duration_hours: Joi.number().min(2).max(12).multiple(0.5).required(),
+  }),
   mitra_id: Joi.string().uuid({ version: 'uuidv4' }).required(),
   expected_status: Joi.string().valid('PENDING_REVIEW', 'CONFIRMED', 'MITRA_ASSIGNED'),
 });

@@ -438,7 +438,8 @@ API AE mengecualikan `cleaning` (`400 SERVICE_EXCLUDED_OR_INVALID`). Express men
   - `general cleaning`: `Rp75.000/orang/jam`
   - `heavy cleaning`: mulai `Rp90.000/orang/jam`
   - Total jasa: tarif per orang per jam × petugas × durasi. Alat atau akses khusus dicatat tanpa biaya tambahan.
-  - Transport dari Basecamp Citra Griya: `0-5 km` Rp20.000, `>5-10 km` Rp30.000, `>10-15 km` Rp40.000, `>15-20 km` Rp50.000 **per petugas**. Di atas 20 km, admin menetapkan harga setelah konfirmasi.
+  - Transport rumah dan tandon dari basecamp per petugas Rp15.000 untuk 0–3 km, lalu Rp2.000 per km tambahan dibulatkan ke atas, termasuk di atas 20 km. Tandon memakai 2 petugas.
+  - Estimasi rumah selama 2 jam dengan 1/2/3 petugas untuk Light/General/Heavy. Admin dapat mengirim cleaning_plan berisi worker_count dan duration_hours saat menugaskan mitra.
 - **Cleaning Tandon / Toren (Bab 4, belum termasuk transport basecamp):**
   - Kapasitas: `250-500 L` Rp150.000, `600-1000 L` Rp200.000, `1100-1500 L` Rp250.000, `1600-2000 L` Rp300.000, `2100-3000 L` Rp400.000, `>3000 L` Survey/custom.
   - Kondisi: `normal` (+Rp0), `kotor_berat` (+Rp50.000 s/d Rp100.000/unit, estimasi awal +Rp50.000 + disclaimer), `ekstrem` (Survey/custom).

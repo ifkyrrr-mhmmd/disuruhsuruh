@@ -84,6 +84,8 @@ export const calculateValidatedRoute = async ({ pickup_lat, pickup_lng, dropoff_
   };
 };
 
+import { customerCleaningPlan } from './sopPricing.service.js';
+
 export const estimateServicePrice = async ({
   service_type,
   distance_km,
@@ -96,7 +98,7 @@ export const estimateServicePrice = async ({
     distance_km,
     pickup_district,
     dropoff_district,
-    service_details,
+    service_details: service_type === 'cleaning_rumah' ? customerCleaningPlan(service_details) : service_details,
     stage: 'estimate_preview',
   });
 
@@ -123,7 +125,7 @@ export const createCustomerOrder = async (payload) => {
     shopping_items,
   } = payload;
 
-  let service_details = submittedDetails;
+  let service_details = service_type === 'cleaning_rumah' ? customerCleaningPlan(submittedDetails) : submittedDetails;
   if (service_type === 'titip_beli' && shopping_items) {
     const shoppingList = shopping_items.join('\n');
     if (shopping_items.length !== submittedDetails.item_count) {

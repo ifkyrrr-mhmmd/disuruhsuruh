@@ -6,7 +6,7 @@ import paymentRepo from '../repositories/payment.repository.js';
 import aiLogRepo from '../repositories/aiLog.repository.js';
 import userRepo from '../repositories/user.repository.js';
 import { predictServicePrice } from './aePricing.service.js';
-import { cleaningRequiresSurvey, isCleaningService } from './sopPricing.service.js';
+import { calculateHouseCleaningSop, cleaningRequiresSurvey, isCleaningService } from './sopPricing.service.js';
 import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
 import { BASECAMP_SAMARINDA, SAMARINDA_CENTER } from '../utils/geo.js';
 import { ConflictError, InvariantError, NotFoundError } from '../exceptions/index.js';
@@ -53,7 +53,7 @@ export const getAdminOrderDetail = async (orderId) => {
   };
 };
 
-export const assignMitraByAdmin = async ({ orderId, mitraId, expectedStatus }) => {
+export const assignMitraByAdmin = async ({ orderId, mitraId, expectedStatus, cleaningPlan }) => {
   const order = await orderV2Repo.findOrderById(orderId);
   if (!order) {
     throw new NotFoundError('Pesanan tidak ditemukan.');
@@ -75,21 +75,34 @@ export const assignMitraByAdmin = async ({ orderId, mitraId, expectedStatus }) =
     throw new ConflictError(`Mitra ${mitra.name} sedang berstatus Libur (tidak siap kerja).`);
   }
 
-  const updated = await orderV2Repo.atomicUpdateOrder({
-    id: order.id,
-    expectedStatus: order.status,
-    updateFields: {
-      mitra_id: mitra.id,
-      assigned_mitra_name: mitra.name,
-      assigned_mitra_phone: mitra.phone,
-      status: 'MITRA_ASSIGNED',
-    },
-  });
-
-  if (!updated) {
-    throw new ConflictError('Gagal menugaskan mitra karena status pesanan berubah.');
+  const fields = {
+    mitra_id: mitra.id, assigned_mitra_name: mitra.name, assigned_mitra_phone: mitra.phone,
+    status: 'MITRA_ASSIGNED',
+  };
+  if (cleaningPlan) {
+    if (!['cleaning_rumah', 'bersih_rumah'].includes(order.service_type) || order.payment_status !== 'UNPAID') {
+      throw new InvariantError('Penjadwalan hanya tersedia untuk bersih rumah yang belum dibayar.');
+    }
+    fields.dynamic_payload = { ...order.dynamic_payload, ...cleaningPlan };
+    fields.final_price = calculateHouseCleaningSop({
+      ...fields.dynamic_payload, distance_km: order.distance_km,
+    }).recommended_price;
+    fields.price_override_reason = 'Penyesuaian jumlah petugas dan durasi oleh admin.';
   }
-  return updated;
+  return orderV2Repo.withTransaction(async (client) => {
+    const updated = await orderV2Repo.atomicUpdateOrder({
+      id: order.id, expectedStatus: order.status, updateFields: fields,
+    }, client);
+    if (!updated) throw new ConflictError('Status pesanan berubah. Periksa kembali penugasan.');
+    if (cleaningPlan) {
+      await orderDetailRepo.upsertDetail({
+        orderId, serviceType: order.service_type, phase: 'actual', details: fields.dynamic_payload,
+      }, client);
+      await paymentRepo.expireUnpaidPayments(orderId, client);
+      await paymentRepo.createPayment({ orderId, method: order.payment_method, amount: fields.final_price }, client);
+    }
+    return updated;
+  });
 };
 
 export const finalizePriceByAdmin = async ({

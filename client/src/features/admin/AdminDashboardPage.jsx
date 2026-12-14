@@ -210,7 +210,7 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      <AssignMitraDialogV2
+      <AssignMitraDialogV2 key={selectedAssignOrder?.id}
         order={selectedAssignOrder}
         onClose={() => setSelectedAssignOrder(null)}
         onGoToAccounts={() => setMainSection('ACCOUNTS')}

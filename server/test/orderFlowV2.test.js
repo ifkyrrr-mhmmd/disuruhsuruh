@@ -144,7 +144,7 @@ test('Katalog layanan, geofence Samarinda, dan estimasi 2-Layer / SOP berjalan',
     },
   });
   assert.equal(estRes.status, 200);
-  assert.equal(estRes.body.data.recommended_price, 170000);
+  assert.equal(estRes.body.data.recommended_price, 338000);
   assert.ok(estRes.body.data.disclaimer);
 
   // Estimasi Titip Beli (Alfamidi) saat shopping_list masih kosong tidak boleh gagal validasi 400
@@ -323,9 +323,10 @@ test('Flow B: Cleaning Rumah dihitung ulang dengan SOP dan tagihan QRIS disetuju
   const assignRes = await api(`/admin/orders/${orderId}/assign`, {
     method: 'PATCH',
     token: adminToken,
-    body: { mitra_id: mitraAId },
+    body: { mitra_id: mitraAId, cleaning_plan: { worker_count: 2, duration_hours: 3 } },
   });
   assert.equal(assignRes.status, 200);
+  assert.equal(assignRes.body.data.dynamic_payload.worker_count, 2);
 
   // 3. Mitra A mulai kerja
   await api(`/mitra/orders/${orderId}/start`, {
@@ -673,7 +674,7 @@ test('Harga jasa manual Admin dipertahankan saat Mitra menerbitkan tagihan', asy
   });
   assert.equal(manual.status, 201);
   const { id, initial_estimated_price: initialPrice } = manual.body.data;
-  assert.equal(initialPrice, 140000);
+  assert.equal(initialPrice, 137000);
   const start = await api(`/mitra/orders/${id}/start`, { method: 'PATCH', token: mitraAToken, body: {} });
   assert.equal(start.status, 200);
   const complete = (price) => api(`/mitra/orders/${id}/complete-match`, {
