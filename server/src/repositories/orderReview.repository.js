@@ -4,6 +4,31 @@ import { findById } from './user.repository.js';
 
 const memoryReviews = new Map();
 
+export async function getReviewStats() {
+  if (pool) {
+    const { rows } = await query(`
+      SELECT COUNT(*)::int AS count, ROUND(AVG(rating), 1)::float AS average_rating,
+        (COUNT(*) FILTER (WHERE analysis->>'sentiment' = 'positive'))::int AS positive,
+        (COUNT(*) FILTER (WHERE analysis->>'sentiment' = 'negative'))::int AS negative,
+        (COUNT(*) FILTER (WHERE review_text IS NULL))::int AS stars_only,
+        (COUNT(*) FILTER (WHERE review_text IS NOT NULL AND analysis IS NULL))::int AS pending,
+        (COUNT(*) FILTER (WHERE analysis->>'needs_manual_review' = 'true'))::int AS needs_manual_review
+      FROM order_reviews`);
+    return rows[0];
+  }
+
+  const stats = { count: memoryReviews.size, positive: 0, negative: 0, pending: 0, stars_only: 0, needs_manual_review: 0 };
+  let sum = 0;
+  for (const { rating, review_text, analysis } of memoryReviews.values()) {
+    sum += rating;
+    if (!review_text) stats.stars_only++;
+    else if (!analysis) stats.pending++;
+    else stats[analysis.sentiment]++;
+    if (analysis?.needs_manual_review) stats.needs_manual_review++;
+  }
+  return { ...stats, average_rating: stats.count ? Math.round(sum * 10 / stats.count) / 10 : null };
+}
+
 export const createReview = async (order, rating, text) => {
   if (!pool) {
     if (memoryReviews.has(order.id)) return false;

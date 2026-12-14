@@ -1,7 +1,7 @@
 import { customAlphabet } from 'nanoid';
 import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
-import { findReview, getReviewSummaries } from '../repositories/orderReview.repository.js';
+import { findReview, getReviewSummaries, getReviewStats } from '../repositories/orderReview.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 import aiLogRepo from '../repositories/aiLog.repository.js';
 import userRepo from '../repositories/user.repository.js';
@@ -328,15 +328,13 @@ export const getAdminStatsV2 = async () => {
 };
 
 export const getAdminAnalytics = async () => {
-  const all = await listAdminOrders({ limit: 5000 });
+  const [all, reviews] = await Promise.all([orderV2Repo.listOrdersV2({ limit: 5000 }), getReviewStats()]);
 
   const byDistrict = {};
   const byService = {};
   const byHour = {};
   let adjustedCount = 0;
   let totalAbsDiff = 0;
-  let ratingSum = 0;
-  const reviews = { count: 0, positive: 0, negative: 0, pending: 0, stars_only: 0, needs_manual_review: 0 };
   const hourFormatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Makassar',
     hour: '2-digit',
@@ -344,17 +342,6 @@ export const getAdminAnalytics = async () => {
   });
 
   for (const order of all) {
-    const review = order.review;
-    if (review) {
-      reviews.count += 1;
-      ratingSum += review.rating;
-      if (!review.has_text) reviews.stars_only += 1;
-      else if (review.sentiment === 'positive') reviews.positive += 1;
-      else if (review.sentiment === 'negative') reviews.negative += 1;
-      else reviews.pending += 1;
-      if (review.needs_manual_review) reviews.needs_manual_review += 1;
-    }
-
     const dist = order.dropoff_district || 'Belum Terpetakan';
     byDistrict[dist] = (byDistrict[dist] || 0) + 1;
 
@@ -375,7 +362,7 @@ export const getAdminAnalytics = async () => {
 
   return {
     total_orders: all.length,
-    reviews: { ...reviews, average_rating: reviews.count ? Math.round(ratingSum * 10 / reviews.count) / 10 : null },
+    reviews,
     by_district: Object.entries(byDistrict)
       .map(([district, count]) => ({ district, count }))
       .sort((a, b) => b.count - a.count),

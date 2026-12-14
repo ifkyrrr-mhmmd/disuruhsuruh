@@ -98,9 +98,9 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
 
   return (
     <Dialog open={Boolean(isOpen)} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="max-w-2xl space-y-5">
-        <DialogHeader>
-          <DialogTitle>Input Pesanan Manual (WhatsApp / Khusus)</DialogTitle>
+      <DialogContent className="max-sm:p-4 max-sm:max-h-[92dvh] [overflow-wrap:anywhere] max-sm:[&_input]:text-base max-sm:[&_textarea]:text-base max-w-2xl space-y-5">
+        <DialogHeader className="pr-9">
+          <DialogTitle>Pesanan manual</DialogTitle>
           <DialogDescription>
             Catat pesanan masuk via WhatsApp atau layanan khusus agar langsung masuk antrean operasional.
           </DialogDescription>
@@ -284,7 +284,7 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2 [&>button]:min-h-11 max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center">
               <button
                 type="button"
                 onClick={handleClose}

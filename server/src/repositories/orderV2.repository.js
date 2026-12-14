@@ -256,6 +256,16 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
   return res.rows;
 };
 
+export async function countCompletedByMitra(mitraId) {
+  if (!pool) {
+    return [...memoryOrdersV2.values()].filter(o => o.mitra_id === mitraId && o.status === 'COMPLETED').length;
+  }
+  const { rows } = await query(
+    "SELECT COUNT(*)::int AS completed FROM orders WHERE mitra_id = $1 AND status = 'COMPLETED'", [mitraId]
+  );
+  return rows[0].completed;
+}
+
 export const clearMemoryOrdersV2 = () => memoryOrdersV2.clear();
 
 export default {

@@ -119,7 +119,7 @@ export default function OrderDetailModal({ order: summary, onClose }) {
         ) : (
           <>
             {order.status === 'COMPLETED' && (
-              <OrderReviewDetail review={order.review} />
+              <OrderReviewDetail key={order.id} orderId={order.id} review={order.review} onAnalyzed={retry} />
             )}
             <div className={order.details.actual ? 'grid gap-3 sm:grid-cols-2' : ''}>
               <FinalizeOrderDetails detail={order.details.initial || order.dynamic_payload} />

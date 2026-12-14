@@ -70,16 +70,17 @@ export default function MitraOrderCard({
 
   return (
     <article className="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-4">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start justify-between gap-2 [overflow-wrap:anywhere]">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-mono font-black text-sm text-brand-600">{order.nano_id}</span>
+            <span className="font-mono text-xs text-stone-600">{order.nano_id}</span>
             <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${badge.cls}`}>
               {badge.label}
             </span>
           </div>
-          <p className="text-xs font-bold text-charcoal-900 capitalize mt-1">
-            {order.service_type.replace(/_/g, ' ')} · {needsShoppingPoint ? 'Estimasi awal ' : ''}{order.distance_km} km
+          <p className="text-base font-extrabold text-charcoal-900 capitalize mt-1">
+            {order.service_type.replace(/_/g, ' ')}
+            <span className="block text-xs font-medium normal-case text-stone-600">{needsShoppingPoint ? 'Estimasi awal ' : ''}{Number(order.distance_km).toLocaleString('id-ID')} km</span>
           </p>
         </div>
 
@@ -87,7 +88,7 @@ export default function MitraOrderCard({
           href={waLink}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2.5 rounded-xl shrink-0 transition"
+          className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2.5 rounded-xl shrink-0 transition"
         >
           <MessageCircle className="w-3.5 h-3.5" />
           <span>Chat WA</span>

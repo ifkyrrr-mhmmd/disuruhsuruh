@@ -120,6 +120,10 @@ test('Satu rating tanpa nomor WA per resi, hanya Admin bisa membaca ulasan, rata
   assert.equal(requests.length, 1);
   const { users } = await api('/admin/users', admin);
   assert.equal(users.find((u) => u.id === mitraId).rating, 3.5);
+  assert.equal((await api('/mitra/profile-stats', admin)).status, 403);
+  const profile = await api('/mitra/profile-stats', mitra);
+  assert.equal(profile.rating, 3.5);
+  assert.ok(profile.completed >= 2);
   assert.equal(users.find((u) => u.id === adminId).rating, undefined);
   const { reviews } = await api('/admin/analytics', admin);
   assert.deepEqual(reviews, {

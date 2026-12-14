@@ -22,7 +22,18 @@ export default function MitraDashboardPage() {
   const [alertModal, setAlertModal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [stats, setStats] = useState(null);
   const [showProfile, setShowProfile] = useState(false);
+  React.useEffect(() => {
+    if (!showProfile) return;
+    const controller = new AbortController();
+    setStats(null);
+    api.get('/mitra/profile-stats', { portal: 'mitra', signal: controller.signal })
+      .then(({ data }) => { if (!controller.signal.aborted) setStats(data.data); })
+      .catch(() => { if (!controller.signal.aborted) setStats({ error: true }); });
+    return () => controller.abort();
+  }, [showProfile]);
+
   const requestId = useRef(0);
   const prevActiveCountRef = useRef(0);
 
@@ -239,6 +250,14 @@ export default function MitraDashboardPage() {
           <div className="mx-auto max-w-3xl px-4 pb-3 text-sm text-stone-700 break-words">
             <p className="font-bold">{user?.name} (@{user?.username})</p>
             <p>{user?.phone && `${user.phone} · `}{isAvailable ? 'Siap kerja' : 'Libur'}</p>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-semibold" role="status">
+              {!stats ? 'Memuat ringkasan…' : stats.error ? 'Ringkasan belum tersedia.' : (
+                <>
+                  <span>{stats.completed} pekerjaan selesai</span>
+                  <span>{stats.rating == null ? 'Belum dinilai' : 'Rating ' + stats.rating.toLocaleString('id-ID', { minimumFractionDigits: 1 }) + '/5'}</span>
+                </>
+              )}
+            </div>
           </div>
         )}
       </header>

@@ -15,6 +15,7 @@ const router = Router();
 
 const requireMitra = [authenticate, authorizeRole('MITRA')];
 
+router.get('/mitra/profile-stats', ...requireMitra, mitraController.profileStats);
 router.get('/mitra/orders', ...requireMitra, mitraController.listOrders);
 
 router.get(

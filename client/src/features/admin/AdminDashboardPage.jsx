@@ -139,6 +139,13 @@ export default function AdminDashboardPage() {
 
         <main className="max-w-7xl mx-auto px-4 pt-6 pb-20">
           <TabsContent value="ORDERS" className="space-y-4">
+            <div className="flex items-center justify-between gap-2 sm:hidden">
+              <h1 className="text-xl font-extrabold tracking-tight">Pesanan</h1>
+              <button type="button" onClick={() => setShowManualModal(true)}
+                className="min-h-11 rounded-xl bg-brand-700 px-3 text-xs font-bold text-white">
+                + Pesanan manual
+              </button>
+            </div>
             {loadError && (
               <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                 <p>{loadError}</p>

@@ -56,7 +56,8 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
 
   if (!order) return null;
 
-  const normalizedActual = sanitizeServiceDetails(order.service_type, actualDetails);
+  const serviceType = order.service_type === 'bersih_rumah' ? 'cleaning_rumah' : order.service_type;
+  const normalizedActual = sanitizeServiceDetails(serviceType, actualDetails);
   const isTitipBeli = order.service_type === 'titip_beli';
   const isCleaning = isCleaningServiceType(order.service_type);
   const requestOptions = { portal: 'mitra', ...(isTitipBeli && { timeout: 25000 }) };
@@ -112,7 +113,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
       setPrediction(res.data?.data?.prediction || null);
       setRoute(res.data?.data || null);
     } catch (err) {
-      setError(err.message || 'Gagal menghitung prediksi ulang.');
+      setError(err.message || 'Harga belum bisa dihitung. Coba lagi.');
     } finally {
       setPredicting(false);
     }
@@ -156,8 +157,8 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
   return (
     <>
       <Dialog open={Boolean(isOpen)} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-w-xl space-y-4">
-          <DialogHeader>
+        <DialogContent className="max-sm:p-4 max-sm:max-h-[92dvh] [overflow-wrap:anywhere] max-sm:[&_select]:min-h-11 max-sm:[&_input]:text-base max-sm:[&_textarea]:text-base max-w-xl space-y-4">
+          <DialogHeader className="pr-9">
             <DialogTitle>Penyesuaian pesanan</DialogTitle>
             <DialogDescription>
               Resi {order.nano_id}: Perbarui kondisi aktual untuk menghitung tarif sebelum dikirim ke admin.
@@ -173,7 +174,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
                 <TitipBeliFields details={actualDetails} onChange={updateActualDetail} isMitra />
               ) : (
                 <ManualOrderFields
-                  serviceType={order.service_type}
+                  serviceType={serviceType}
                   details={actualDetails}
                   customNotes=""
                   onChangeDetail={updateActualDetail}
@@ -258,7 +259,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
               </div>
             )}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-2 [&>button]:min-h-11 max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center">
               <button
                 type="button"
                 onClick={onClose}

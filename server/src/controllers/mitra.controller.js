@@ -2,6 +2,15 @@ import orderMitraService from '../services/orderMitra.service.js';
 
 const getMitraId = (req) => req.user.userId || req.user.sub;
 
+export async function profileStats(req, res, next) {
+  try {
+    const data = await orderMitraService.getProfileStats(getMitraId(req));
+    res.json({ status: 'success', data });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export const listOrders = async (req, res, next) => {
   try {
     const scope = req.query.scope === 'history' ? 'history' : 'active';
@@ -106,6 +115,7 @@ export const confirmCod = async (req, res, next) => {
 };
 
 export default {
+  profileStats,
   listOrders,
   getOrderDetail,
   startOrder,

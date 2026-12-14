@@ -82,9 +82,9 @@ export default function AssignMitraDialogV2({
   return (
     <>
       <Dialog open={Boolean(order)} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-w-lg space-y-4">
-          <DialogHeader>
-            <DialogTitle>Tugaskan Mitra Lapangan</DialogTitle>
+        <DialogContent className="max-sm:p-4 max-sm:max-h-[92dvh] [overflow-wrap:anywhere] max-sm:[&_input]:text-base max-sm:[&_textarea]:text-base max-w-lg space-y-4">
+          <DialogHeader className="pr-9">
+            <DialogTitle>Tugaskan mitra</DialogTitle>
             <DialogDescription>
               Resi {order.nano_id} · {order.service_type.replace(/_/g, ' ')} · Estimasi {formatRupiah(order.initial_estimated_price)}
             </DialogDescription>
@@ -184,7 +184,7 @@ export default function AssignMitraDialogV2({
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2 [&>button]:min-h-11 max-sm:[&>button]:flex-auto max-sm:[&>button]:justify-center">
             <button
               type="button"
               onClick={onClose}

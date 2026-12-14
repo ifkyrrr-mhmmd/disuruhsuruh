@@ -1,3 +1,5 @@
+import { countCompletedByMitra } from '../repositories/orderV2.repository.js';
+import { findById } from '../repositories/user.repository.js';
 import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
@@ -18,6 +20,11 @@ const requireOwnedOrder = async (orderId, mitraId) => {
 };
 
 const requiresCleaningReview = (order) => cleaningRequiresSurvey({ ...order, service_details: order.dynamic_payload });
+
+export async function getProfileStats(mitraId) {
+  const [user, completed] = await Promise.all([findById(mitraId), countCompletedByMitra(mitraId)]);
+  return { completed, rating: user?.rating == null ? null : Number(user.rating) };
+}
 
 export const listMitraOrders = async ({ mitraId, scope = 'active' }) => {
   const orders = await orderV2Repo.listOrdersV2({ mitraId, scope, limit: 100 });
@@ -259,6 +266,7 @@ export const confirmCodByMitra = async ({
 };
 
 export default {
+  getProfileStats,
   listMitraOrders,
   getMitraOrderDetail,
   startMitraOrder,

@@ -187,10 +187,10 @@ export default function AccountManagerPanel({ currentAdminId }) {
           Belum ada akun untuk kategori ini. Klik &quot;Tambah Akun&quot; untuk membuat akun Mitra pertama.
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-stone-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
+        <div className="lg:bg-white lg:rounded-2xl lg:border lg:border-stone-200 lg:shadow-sm lg:overflow-hidden">
+          <div className="lg:overflow-x-auto">
+            <table className="block lg:table w-full text-left border-collapse text-xs">
+              <thead className="hidden lg:table-header-group">
                 <tr className="bg-stone-50 border-b border-stone-200 text-stone-500 uppercase tracking-wider font-bold text-[10px]">
                   <th className="py-3 px-4">Nama & Username</th>
                   <th className="py-3 px-4">Peran</th>
@@ -200,11 +200,11 @@ export default function AccountManagerPanel({ currentAdminId }) {
                   <th className="py-3 px-4 text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="block lg:table-row-group max-lg:space-y-3 max-lg:divide-y-0 divide-y divide-stone-100">
                 {visibleUsers.map((u) => {
                   const isSelf = u.id === currentAdminId;
                   return (
-                    <tr key={u.id} className="hover:bg-stone-50/70">
+                    <tr key={u.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 bg-white rounded-2xl border p-4 shadow-sm [overflow-wrap:anywhere] max-lg:[&>td]:p-0 lg:table-row lg:border-0 lg:shadow-none lg:hover:bg-stone-50/70">
                       <td className="py-3 px-4">
                         <span className="font-bold text-charcoal-900 block">{u.name}</span>
                         <span className="text-[11px] font-mono text-stone-400">@{u.username}</span>
@@ -225,7 +225,7 @@ export default function AccountManagerPanel({ currentAdminId }) {
                           {u.role}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono text-stone-700">{u.phone}</td>
+                      <td className="col-span-2 py-3 px-4 font-mono text-stone-700">{u.phone}</td>
                       <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -247,11 +247,11 @@ export default function AccountManagerPanel({ currentAdminId }) {
                             {u.is_available ? 'Siap Kerja' : 'Libur'}
                           </span>
                         ) : (
-                          <span className="text-stone-400">-</span>
+                          <span className="hidden text-stone-400 lg:inline">-</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="col-span-2 py-3 px-4 text-right max-lg:mt-2 max-lg:border-t">
+                        <div className="inline-flex items-center gap-1.5 max-lg:mt-3 max-lg:w-full max-lg:flex-wrap max-lg:[&>button]:min-h-11 max-lg:[&>button]:flex-1 max-lg:[&>button]:justify-center">
                           <button
                             type="button"
                             onClick={() => {

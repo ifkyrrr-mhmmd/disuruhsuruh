@@ -80,6 +80,8 @@ export default function DsAnalyticsPanel() {
   };
   const hourly = data?.by_hour || [];
   const reviews = data?.reviews;
+  const classified = reviews ? reviews.positive + reviews.negative : 0;
+  const positivePct = classified ? Math.round(100 * reviews.positive / classified) : 0;
   const maxHour = Math.max(1, ...hourly.map((h) => Number(h.count) || 0));
 
   return (
@@ -160,6 +162,14 @@ export default function DsAnalyticsPanel() {
               </strong>
               dari {reviews.count} penilaian
             </div>
+            {classified > 0 && (
+              <div className="space-y-2 text-xs text-stone-700">
+                <p>{positivePct}% positif dari {classified} ulasan yang sudah dianalisis.</p>
+                <div aria-hidden="true" className="flex h-2 overflow-hidden rounded-full bg-rose-500">
+                  <div className="bg-emerald-600" style={{ width: (100 * reviews.positive / classified) + '%' }} />
+                </div>
+              </div>
+            )}
             <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
               {[
                 ['Sentimen positif', reviews.positive, 'bg-emerald-50 text-emerald-900'],
@@ -173,9 +183,13 @@ export default function DsAnalyticsPanel() {
                 </div>
               ))}
             </dl>
-            <p className="text-xs text-stone-600">
-              {reviews.needs_manual_review} ulasan perlu ditinjau manual. Buka Operasional Pesanan → Selesai → Rincian untuk membaca ulasan dan hasil analisis otomatis.
-            </p>
+            {(reviews.needs_manual_review > 0 || reviews.pending > 0) && (
+              <p className="text-xs leading-relaxed text-stone-600">
+                {reviews.needs_manual_review > 0 && <strong>{reviews.needs_manual_review} ulasan perlu diperiksa. </strong>}
+                Buka Pesanan → Selesai → Rincian untuk membaca ulasan
+                {reviews.pending > 0 && ' atau mencoba lagi analisis yang tertunda'}.
+              </p>
+            )}
           </>
         ) : <p className="text-xs text-stone-500">Belum ada penilaian pelanggan.</p>}
       </section>

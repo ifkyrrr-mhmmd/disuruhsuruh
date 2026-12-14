@@ -79,9 +79,9 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
   return (
     <>
       <Dialog open={Boolean(order)} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-w-xl max-h-[90dvh] space-y-4 break-words scroll-pb-28">
+        <DialogContent className="max-sm:p-4 max-sm:max-h-[92dvh] [overflow-wrap:anywhere] max-sm:[&_input]:text-base max-sm:[&_textarea]:text-base max-w-xl max-h-[90dvh] space-y-4 break-words scroll-pb-28">
           <DialogHeader className="pr-8">
-            <DialogTitle>Finalisasi Harga</DialogTitle>
+            <DialogTitle>Finalisasi harga</DialogTitle>
             <DialogDescription>
               Resi {active.nano_id} · Mitra: {active.assigned_mitra_name || active.mitra_user_name || '-'}
             </DialogDescription>
@@ -113,7 +113,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                 </div>
               )}
 
-              <div className="p-3.5 bg-brand-50/60 border border-brand-200 rounded-xl grid grid-cols-2 gap-2 text-xs">
+              <div className="p-3.5 bg-brand-50/60 border border-brand-200 rounded-xl grid grid-cols-1 min-[400px]:grid-cols-2 gap-2 text-xs">
                 <div>
                   <span className="text-[10px] text-stone-500 font-bold uppercase block">Estimasi jasa awal</span>
                   <span className="font-bold text-stone-700">
@@ -125,7 +125,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   <span className="font-black text-brand-700 text-sm">{manualOnly ? 'Ditentukan Admin' : formatRupiah(mitraPrice)}</span>
                 </div>
                 {reimbursement > 0 && (
-                  <div className="col-span-2 pt-1 border-t border-brand-200/70 text-[11px] text-stone-700">
+                  <div className="min-[400px]:col-span-2 pt-1 border-t border-brand-200/70 text-[11px] text-stone-700">
                     Biaya belanja sesuai struk <strong>{formatRupiah(reimbursement)}</strong>
                   </div>
                 )}
@@ -137,7 +137,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                     ? 'Masukkan harga yang sudah dikonfirmasi berdasarkan hasil survei.'
                     : 'Masukkan biaya jasa yang sudah dikonfirmasi dengan pelanggan.'}
                 </p>
-              ) : <div className="grid grid-cols-2 gap-2">
+              ) : <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setDecision('approve_mitra')}
@@ -211,7 +211,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   <span className="text-stone-500 block">Total tagihan</span>
                   <span className="text-base font-black text-brand-600">{!resolvedServicePrice ? 'Belum ditentukan' : formatRupiah(totalPayable)}</span>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 [&>button]:min-h-11">
                   <button
                     type="button"
                     onClick={onClose}

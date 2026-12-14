@@ -30,7 +30,7 @@ export default function OrderTableV2({
 }) {
   if (!orders || orders.length === 0) {
     return (
-      <div className="bg-white rounded-2xl border border-stone-200 p-12 text-center text-stone-400 text-xs">
+      <div className="bg-white rounded-2xl border border-stone-200 p-12 text-center text-stone-500 text-xs">
         Belum ada pesanan pada filter ini.
       </div>
     );
@@ -68,9 +68,9 @@ export default function OrderTableV2({
 
               return (
                 <tr key={order.id} className="grid grid-cols-2 gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm [overflow-wrap:anywhere] lg:table-row lg:border-0 lg:shadow-none lg:hover:bg-stone-50/80 transition">
-                  <td className="lg:py-3.5 lg:px-4">
+                  <td className="max-lg:row-start-2 max-lg:col-start-1 lg:py-3.5 lg:px-4">
                     <span className="font-mono font-bold text-charcoal-900 block">{order.nano_id}</span>
-                    <span className="text-[10px] text-stone-400 block mt-0.5">
+                    <span className="text-[10px] text-stone-500 block mt-0.5">
                       {new Date(order.created_at).toLocaleTimeString('id-ID', {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -80,18 +80,18 @@ export default function OrderTableV2({
                     </span>
                   </td>
 
-                  <td className="lg:py-3.5 lg:px-4 capitalize">
+                  <td className="lg:py-3.5 lg:px-4 capitalize max-lg:row-start-1 max-lg:col-start-1 max-lg:[&>span:first-child]:text-base">
                     <span className="font-bold text-stone-800 block">
                       {order.service_type.replace(/_/g, ' ')}
                     </span>
-                    <span className="text-[10px] text-stone-400 block">
+                    <span className="text-[10px] text-stone-500 block">
                       {order.payment_method === 'QRIS_DIGITAL' ? 'QRIS' : 'COD'} ({PAYMENT_STATUS_LABELS[order.payment_status] || order.payment_status})
                     </span>
                   </td>
 
-                  <td className="lg:py-3.5 lg:px-4 lg:max-w-[170px]">
+                  <td className="lg:py-3.5 lg:px-4 lg:max-w-[170px] max-lg:row-start-3 max-lg:col-start-1">
                     <span className="font-bold text-stone-800 block">{order.customer_name}</span>
-                    <span className="text-[11px] text-stone-400 font-mono block">{order.customer_phone}</span>
+                    <span className="text-[11px] text-stone-500 font-mono block">{order.customer_phone}</span>
                   </td>
 
                   <td className="col-span-2 lg:py-3.5 lg:px-4 lg:max-w-[210px]">
@@ -106,7 +106,7 @@ export default function OrderTableV2({
                     </span>
                   </td>
 
-                  <td className="col-span-2 space-y-1 lg:py-3.5 lg:px-4 lg:whitespace-nowrap">
+                  <td className="max-lg:col-start-2 max-lg:row-start-2 max-lg:row-span-2 max-lg:text-right space-y-1 lg:py-3.5 lg:px-4 lg:whitespace-nowrap">
                     <span className="block font-semibold">
                       {needsFinalize ? 'Ajuan jasa' : isFinal ? 'Jasa final' : 'Biaya jasa'}{' '}
                       {waitingForPrice ? '· Menunggu Admin' : formatRupiah(servicePrice)}
@@ -144,7 +144,7 @@ export default function OrderTableV2({
                   </td>
 
                   <td className="col-span-2 border-t pt-3 lg:border-0 lg:py-3.5 lg:px-4 text-right">
-                    <div className="flex items-center gap-1.5 flex-wrap lg:justify-end [&>button]:min-h-10 lg:[&>button]:min-h-0">
+                    <div className="flex items-center gap-1.5 flex-wrap lg:justify-end [&>button]:min-h-11 max-lg:[&>button]:flex-auto max-lg:[&>button]:justify-center lg:[&>button]:min-h-0">
                       {needsFinalize && (
                         <button
                           type="button"
@@ -183,7 +183,7 @@ export default function OrderTableV2({
                           onClick={() => onCancelOrder(order)}
                           title="Batalkan pesanan"
                           aria-label={`Batalkan pesanan ${order.nano_id}`}
-                          className="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                          className="p-1.5 text-stone-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
                         >
                           <XCircle className="w-4 h-4" />
                         </button>

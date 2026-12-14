@@ -140,8 +140,8 @@ export default function ManualOrderFields({
     return (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <div>
-          <label className="block text-[11px] font-bold text-stone-600 mb-1">Kategori SOP:</label>
-          <select
+          <label htmlFor="manual-house-level" className="block text-[11px] font-bold text-stone-600 mb-1">Jenis pembersihan</label>
+          <select id="manual-house-level"
             value={details.dirt_level || 'general cleaning'}
             onChange={(e) => onChangeDetail('dirt_level', e.target.value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -152,7 +152,7 @@ export default function ManualOrderFields({
           </select>
         </div>
         <div>
-          <label htmlFor="manual-worker-count" className="block text-[11px] font-bold text-stone-600 mb-1">Petugas (1-3):</label>
+          <label htmlFor="manual-worker-count" className="block text-[11px] font-bold text-stone-600 mb-1">Jumlah petugas (1–3)</label>
           <NumericInput
             id="manual-worker-count"
             required
@@ -164,7 +164,7 @@ export default function ManualOrderFields({
           />
         </div>
         <div>
-          <label htmlFor="manual-duration" className="block text-[11px] font-bold text-stone-600 mb-1">Durasi (Min. 2 Jam):</label>
+          <label htmlFor="manual-duration" className="block text-[11px] font-bold text-stone-600 mb-1">Durasi per petugas (minimal 2 jam)</label>
           <NumericInput
             id="manual-duration"
             required

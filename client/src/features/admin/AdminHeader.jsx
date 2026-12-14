@@ -47,7 +47,7 @@ function AdminMenu() {
       <div className="flex shrink-0 items-center gap-2 md:hidden">
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <button type="button" aria-label="Buka menu admin" className="-ml-2 rounded-xl px-2 hover:bg-stone-100">
+            <button type="button" aria-label="Buka menu admin" className="-ml-2 grid size-11 place-items-center rounded-xl hover:bg-stone-100">
               <Menu className="h-5 w-5" />
             </button>
           </DialogTrigger>
@@ -56,7 +56,8 @@ function AdminMenu() {
             {sidebar}
           </DialogContent>
         </Dialog>
-        {logo}
+        <div className="hidden sm:block">{logo}</div>
+        <span className="font-extrabold text-sm sm:hidden">Admin</span>
       </div>
     </>
   );
@@ -73,19 +74,19 @@ export default function AdminHeader({
 }) {
   return (
     <header className="sticky top-0 z-30 bg-white text-stone-700 shadow-[0_4px_12px_-4px_rgba(15,23,42,0.16)]">
-      <div className="max-w-7xl mx-auto px-4 py-2 flex flex-col sm:h-16 sm:flex-row sm:items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto px-4 py-2 flex items-center sm:h-16 justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <AdminMenu />
-          <span className="text-[11px] bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-bold truncate">
+          <span className="hidden sm:block text-[11px] bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-md font-bold truncate">
             Admin{adminName ? `: ${adminName}` : ''}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-1 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 max-sm:[&>button]:size-11 max-sm:[&>button]:p-0 max-sm:[&>button]:justify-center max-sm:[&>button]:items-center">
           <button
             type="button"
             onClick={onOpenManualModal}
-            className="flex items-center gap-1.5 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white px-3 py-2 rounded-xl shadow-sm transition active:scale-[0.98]"
+            className="hidden sm:flex items-center gap-1.5 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white px-3 py-2 rounded-xl shadow-sm transition active:scale-[0.98]"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Order Manual</span>
@@ -96,7 +97,7 @@ export default function AdminHeader({
             onClick={onToggleMute}
             aria-label={isMuted ? 'Aktifkan suara notifikasi' : 'Bisukan suara notifikasi'}
             title={isMuted ? 'Suara Mati' : 'Suara Aktif'}
-            className="p-2 bg-stone-100 hover:bg-stone-200 rounded-xl transition"
+            className="flex p-2 bg-stone-100 hover:bg-stone-200 rounded-xl transition"
           >
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-600" />}
           </button>
@@ -127,7 +128,7 @@ export default function AdminHeader({
             onClick={onLogout}
             title="Keluar"
             aria-label="Keluar dari portal admin"
-            className="p-2 text-stone-600 hover:text-red-700 rounded-xl hover:bg-red-50 transition"
+            className="flex p-2 text-stone-600 hover:text-red-700 rounded-xl hover:bg-red-50 transition"
           >
             <LogOut className="w-4 h-4" />
           </button>

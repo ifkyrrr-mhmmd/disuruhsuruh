@@ -13,9 +13,6 @@ export default function ServiceSelector() {
         <h2 className="text-xl sm:text-2xl font-extrabold text-charcoal-900 tracking-tight">
           Pilih Kategori Layanan
         </h2>
-        <p className="text-xs sm:text-sm text-stone-500 mt-1">
-          Pilih salah satu dari 4 layanan resmi disuruhsuruh Samarinda untuk melihat estimasi transparan.
-        </p>
       </div>
 
       <div className="grid grid-cols-1 gap-3.5">
