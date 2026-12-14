@@ -7,12 +7,16 @@ import ServicesSection from '../components/landing/ServicesSection';
 import OrderStepsSection from '../components/landing/OrderStepsSection';
 import StickyBottomBar from '../components/landing/StickyBottomBar';
 import { Link } from 'react-router-dom';
+import { useAdminPhone } from '../context/AdminContact';
+import { createWaLink } from '../lib/utils';
 import {
   RiArrowDownSLine,
   RiWhatsappLine,
 } from 'react-icons/ri';
 
 export default function LandingPage() {
+  const adminPhone = useAdminPhone();
+
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('landing-scroll');
@@ -95,7 +99,7 @@ export default function LandingPage() {
                   Admin kami siap membantu penawaran khusus dan penugasan mitra secara langsung via WhatsApp.
                 </p>
                 <a
-                  href="https://wa.me/6285332455999?text=Halo%20Admin%20disuruhsuruh,%20saya%20mau%20tanya%20layanan"
+                  href={createWaLink(adminPhone, 'Halo Admin disuruhsuruh, saya mau tanya layanan')}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition"
@@ -194,13 +198,13 @@ export default function LandingPage() {
                 Bantuan
               </span>
               <a
-                href="https://wa.me/6285332455999?text=Halo%20Admin%20disuruhsuruh"
+                href={createWaLink(adminPhone, 'Halo Admin disuruhsuruh')}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3.5 py-2 rounded-xl transition"
               >
                 <RiWhatsappLine className="w-4 h-4 text-emerald-600" />
-                <span>WhatsApp: 0853-3245-5999</span>
+                <span>WhatsApp: {adminPhone}</span>
               </a>
             </div>
           </div>

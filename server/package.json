@@ -13,6 +13,7 @@
     "migrate:status": "node src/db/migrate.js status",
     "encrypt:refund-data": "node src/db/encrypt-refund-data.js",
     "seed": "node src/db/seed.js",
+    "contact:update": "node src/db/update-admin-phone.js",
     "test": "node --test test/**/*.test.js"
   },
   "dependencies": {

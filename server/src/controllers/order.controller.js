@@ -5,6 +5,8 @@ import { insertOrder, findByNanoId, updateOrder, cancelPendingOrder, expireUnpai
 import { maskPhone, maskName } from '../utils/masking.js';
 import { isInsideSamarindaGeofence } from '../utils/geo.js';
 import { resolveRouteDistance } from '../services/route.service.js';
+import { getAdminPhone } from '../services/contact.service.js';
+import { createTrackingWaLink } from '../utils/whatsapp.js';
 
 // NanoID generator: 8 alphanumeric lowercase & numbers prefixed with 'ds_'
 const generateNanoId = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz', 8);
@@ -169,12 +171,7 @@ export const getOrderByNanoId = async (req, res, next) => {
       order = expiredOrder || await findByNanoId(nanoId);
     }
 
-    // Nomor resmi WhatsApp admin disuruhsuruh Samarinda
-    const adminWhatsApp = '6285332455999';
-    const encodedMsg = encodeURIComponent(
-      `Halo Admin disuruhsuruh, saya ingin konfirmasi pesanan saya dengan kode resi [${order.nano_id}].`
-    );
-    const whatsapp_smart_link = `https://wa.me/${adminWhatsApp}?text=${encodedMsg}`;
+    const whatsapp_smart_link = createTrackingWaLink(await getAdminPhone(), order.nano_id);
 
     res.status(200).json({
       status: 'success',

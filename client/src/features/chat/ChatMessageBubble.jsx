@@ -1,13 +1,13 @@
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
 import { createWaLink } from '../../lib/utils';
-
-const ADMIN_WA_NUMBER = '081254329876';
+import { useAdminPhone } from '../../context/AdminContact';
 
 export default function ChatMessageBubble({ message }) {
+  const adminPhone = useAdminPhone();
   const isUser = message.role === 'user';
   const waHref = createWaLink(
-    ADMIN_WA_NUMBER,
+    adminPhone,
     'Halo Admin disuruhsuruh Samarinda, saya ingin bertanya lebih lanjut mengenai layanan.'
   );
 

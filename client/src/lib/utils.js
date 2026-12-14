@@ -15,19 +15,4 @@ export function formatRupiah(amount) {
   }).format(num);
 }
 
-export function formatWaPhone(phone) {
-  if (!phone) return '';
-  let digits = String(phone).replace(/\D/g, '');
-  if (digits.startsWith('0')) {
-    digits = '62' + digits.slice(1);
-  } else if (digits.startsWith('8')) {
-    digits = '62' + digits;
-  }
-  return digits;
-}
-
-export function createWaLink(phone, message = '') {
-  const cleanPhone = formatWaPhone(phone);
-  if (!cleanPhone) return '#';
-  return `https://wa.me/${cleanPhone}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
-}
+export { DEFAULT_ADMIN_PHONE, formatWaPhone, createWaLink, createTrackingWaLink } from '../../../server/src/utils/whatsapp.js';
