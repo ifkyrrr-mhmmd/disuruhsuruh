@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
 import { formatRupiah } from '../../lib/utils';
+import { PAYMENT_STATUS_LABELS } from '../order/constants';
 
 const formatDetailPairs = (detail) => {
   if (!detail || typeof detail !== 'object') return [];
@@ -46,11 +47,15 @@ export default function TrackingPricingCard({ order }) {
     status: order.payment_status,
   };
 
+  const isFinal = ['AWAITING_PAYMENT', 'COMPLETED'].includes(order.status);
+  const awaitingApproval = order.status === 'AWAITING_FINAL_PRICE';
+  const isTitipBeli = order.service_type === 'titip_beli';
+  const reimbursement = Number(pricing.items_reimbursement_amount) || 0;
   const initialPairs = formatDetailPairs(order.details?.initial);
   const actualPairs = formatDetailPairs(order.details?.actual);
 
   return (
-    <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-4 text-xs">
+    <div className="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm space-y-4 text-xs [overflow-wrap:anywhere]">
       <h3 className="font-bold text-stone-400 uppercase tracking-wider text-[11px]">
         Rincian Lokasi & Tagihan
       </h3>
@@ -121,36 +126,47 @@ export default function TrackingPricingCard({ order }) {
       )}
 
       <div className="pt-3 border-t border-stone-100 space-y-2 text-stone-600">
-        <div className="flex justify-between">
-          <span>Estimasi Awal Jasa:</span>
-          <span className="font-semibold text-stone-800">
-            {pricing.initial_estimated_price == null ? 'Ditentukan setelah survei' : formatRupiah(pricing.initial_estimated_price)}
-          </span>
-        </div>
+        {(!isFinal || pricing.initial_estimated_price !== pricing.final_price) && (
+          <div className="flex flex-wrap justify-between gap-1">
+            <span>Estimasi awal jasa</span>
+            <span className="font-semibold text-stone-800">
+              {pricing.initial_estimated_price == null ? 'Perlu survei' : formatRupiah(pricing.initial_estimated_price)}
+            </span>
+          </div>
+        )}
 
-        {!pricing.survey_pending && pricing.final_price !== pricing.initial_estimated_price && (
-          <div className="flex justify-between text-brand-700">
-            <span>Tarif Jasa Final (Disetujui Admin):</span>
+        {awaitingApproval && !pricing.survey_pending && pricing.mitra_predicted_price != null && (
+          <div className="flex flex-wrap justify-between gap-1">
+            <span>Pengajuan biaya jasa Mitra</span>
+            <span className="font-bold">{formatRupiah(pricing.mitra_predicted_price)}</span>
+          </div>
+        )}
+
+        {!pricing.survey_pending && (isFinal || (!awaitingApproval && pricing.final_price !== pricing.initial_estimated_price)) && (
+          <div className="flex flex-wrap justify-between gap-1 text-brand-700">
+            <span>{isFinal ? 'Biaya jasa final' : 'Biaya jasa saat ini'}</span>
             <span className="font-bold">{formatRupiah(pricing.final_price)}</span>
           </div>
         )}
 
-        {Number(pricing.items_reimbursement_amount) > 0 && (
-          <div className="flex justify-between text-stone-700">
-            <span>Reimbursement Struk Belanja:</span>
-            <span className="font-bold">{formatRupiah(pricing.items_reimbursement_amount)}</span>
+        {isTitipBeli && (
+          <div className="flex flex-wrap justify-between gap-1 text-stone-700">
+            <span>Biaya belanja sesuai struk</span>
+            <span className="font-bold">{isFinal || reimbursement > 0 ? formatRupiah(reimbursement) : 'Belum diinput'}</span>
           </div>
         )}
 
-        <div className="flex justify-between">
-          <span>Metode Pembayaran:</span>
-          <span className="font-bold text-charcoal-900">
-            {payment.method === 'QRIS_DIGITAL' ? 'QRIS Digital' : 'Tunai (COD)'}
-          </span>
-        </div>
+        {payment.method && (
+          <div className="flex flex-wrap justify-between gap-1">
+            <span>Metode pembayaran</span>
+            <span className="font-bold text-charcoal-900">
+              {payment.method === 'QRIS_DIGITAL' ? 'QRIS Digital' : 'Tunai (COD)'}
+            </span>
+          </div>
+        )}
 
-        <div className="flex justify-between items-center">
-          <span>Status Pembayaran:</span>
+        <div className="flex flex-wrap justify-between items-center gap-1">
+          <span>Status pembayaran</span>
           <span
             className={`font-bold px-2 py-0.5 rounded text-[11px] ${
               payment.status === 'PAID'
@@ -160,17 +176,17 @@ export default function TrackingPricingCard({ order }) {
                 : 'bg-amber-100 text-amber-800'
             }`}
           >
-            {pricing.survey_pending ? 'Menunggu konfirmasi admin' : payment.status}
+            {pricing.survey_pending || awaitingApproval ? 'Menunggu konfirmasi Admin' : PAYMENT_STATUS_LABELS[payment.status] || payment.status || 'Belum tersedia'}
           </span>
         </div>
       </div>
 
-      <div className="flex justify-between items-baseline pt-3 border-t border-stone-200">
-        <span className="font-bold text-stone-800">Total Tagihan Dibayar:</span>
-        <span className="text-lg font-black text-brand-600">
-          {pricing.survey_pending ? 'Tagihan belum diterbitkan' : formatRupiah(pricing.total_payable)}
-        </span>
-      </div>
+      {isFinal && pricing.total_payable != null && (
+        <div className="flex flex-wrap justify-between items-baseline gap-1 pt-3 border-t border-stone-200">
+          <span className="font-bold text-stone-800">{payment.status === 'PAID' ? 'Total dibayar' : 'Total tagihan'}</span>
+          <span className="text-lg font-black text-brand-600">{formatRupiah(pricing.total_payable)}</span>
+        </div>
+      )}
     </div>
   );
 }

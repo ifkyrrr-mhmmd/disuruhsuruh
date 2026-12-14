@@ -12,18 +12,18 @@ const TANK_POSITIONS = [
 export default function CleaningTandonFields({ details, onChange }) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+      <div className="flex flex-wrap gap-2 items-center justify-between pb-2 border-b border-stone-200">
         <div className="flex items-center gap-2">
           <Droplets className="w-4 h-4 text-blue-600" />
           <h3 className="text-sm font-bold text-charcoal-900">Rincian Cleaning Tandon / Toren</h3>
         </div>
         <span className="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">
-          5-Step Tank Treatment
+          Tarif per tandon
         </span>
       </div>
 
       <div>
-        <span className="block text-xs font-bold text-stone-700 mb-1.5">Kapasitas Tandon:</span>
+        <span className="block text-xs font-bold text-stone-700 mb-1.5">Kapasitas per tandon (liter)</span>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {TANK_CAPACITIES.map((cap) => {
             const active = (details.tank_capacity_label || '600-1000 L') === cap.id;
@@ -46,6 +46,10 @@ export default function CleaningTandonFields({ details, onChange }) {
           })}
         </div>
       </div>
+
+      <p className="text-xs leading-relaxed text-stone-600">
+        Biaya transport untuk dua petugas dihitung sesuai jarak dari basecamp. Untuk kapasitas di atas 3.000 liter atau kondisi ekstrem, Admin akan mengonfirmasi harga setelah survei.
+      </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
@@ -103,7 +107,7 @@ export default function CleaningTandonFields({ details, onChange }) {
                     : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                 }`}
               >
-                <div className="flex justify-between items-center gap-1">
+                <div className="flex flex-wrap justify-between items-center gap-1">
                   <span className="text-xs font-bold">{lvl.label}</span>
                   <span className="text-[10px] font-bold text-brand-700">{lvl.extra}</span>
                 </div>
@@ -116,10 +120,11 @@ export default function CleaningTandonFields({ details, onChange }) {
 
       <div>
         <label htmlFor="tank-notes" className="block text-xs font-bold text-stone-700 mb-1">
-          Catatan Akses / Kondisi Tandon (Opsional):
+          Akses ke tandon dan alat khusus yang diperlukan (opsional)
         </label>
         <input
           id="tank-notes"
+          maxLength={500}
           type="text"
           placeholder="Contoh: Tangga tersedia, posisi tandon di dak lantai 2"
           value={details.cleaning_notes || ''}

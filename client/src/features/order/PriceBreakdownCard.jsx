@@ -44,7 +44,7 @@ const getBreakdownRows = ({ serviceType, locations, breakdown }) => {
   }
   if (Number(breakdown.condition_fee) > 0) {
     rows.push({
-      label: 'Biaya Tambahan Kondisi Kotoran',
+      label: 'Tambahan minimum untuk tandon kotor berat',
       amount: Number(breakdown.condition_fee),
     });
   }
@@ -127,7 +127,7 @@ export default function PriceBreakdownCard() {
         )}
       </div>
 
-      <div className="p-2.5 bg-stone-50 rounded-xl flex items-center justify-between text-xs text-stone-600 border border-stone-100">
+      <div className="p-2.5 bg-stone-50 rounded-xl flex flex-wrap gap-1 items-center justify-between text-xs text-stone-600 border border-stone-100">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-stone-400" />
           <span>{isTitipBeli && !hasShoppingPoint ? 'Asumsi jarak awal' : isCleaning ? 'Jarak dari Basecamp:' : 'Jarak & Estimasi Tempuh:'}</span>
@@ -143,7 +143,7 @@ export default function PriceBreakdownCard() {
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 text-xs text-amber-900">
           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <span>
-            Admin akan menentukan harga setelah konfirmasi atau survei. Tagihan belum diterbitkan.
+            Admin akan memastikan kondisi lokasi dan biaya sebelum menerbitkan tagihan.
           </span>
         </div>
       )}
@@ -164,7 +164,7 @@ export default function PriceBreakdownCard() {
         </p>
       )}
 
-      <div className="pt-3 border-t border-stone-200 flex items-baseline justify-between gap-4">
+      <div className="pt-3 border-t border-stone-200 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <span className="text-xs font-bold text-stone-500 uppercase block">
             {isTitipBeli ? 'Total Estimasi Jasa' : 'Estimasi Total Biaya:'}
@@ -177,11 +177,11 @@ export default function PriceBreakdownCard() {
           {pricing.loading
             ? 'Menghitung...'
             : pricing.requires_survey
-            ? 'Menunggu konfirmasi admin'
+            ? 'Menunggu konfirmasi Admin'
             : pricing.error || pricing.recommended_price == null
             ? 'Belum tersedia'
             : pricing.maximum_price
-            ? `${formatRupiah(pricing.recommended_price)}–${formatRupiah(pricing.maximum_price)}`
+            ? `${formatRupiah(pricing.recommended_price)} – ${formatRupiah(pricing.maximum_price)}`
             : formatRupiah(pricing.recommended_price)}
         </span>
       </div>

@@ -16,22 +16,22 @@ const services = [
   {
     id: 'titip_beli',
     name: 'Titip beli',
-    description: 'Belanja di pasar, toko, atau apotek.',
-    rate: 'Mulai Rp20.000',
+    description: 'Biaya barang dibayar terpisah sesuai struk.',
+    rate: 'Jasa mulai Rp20.000',
     image: titipImage,
   },
   {
     id: 'cleaning_rumah',
     name: 'Bersih rumah & kos',
-    description: 'Bersih-bersih mulai 2 jam.',
-    rate: 'Mulai Rp60.000',
+    description: 'Minimal 2 jam. Biaya transport terpisah.',
+    rate: 'Mulai Rp60.000 per orang per jam',
     image: rumahImage,
   },
   {
     id: 'cleaning_tandon',
     name: 'Bersih tandon',
-    description: 'Kuras dan bersihkan toren air.',
-    rate: 'Mulai Rp150.000',
+    description: 'Kuras toren air. Biaya transport terpisah.',
+    rate: 'Mulai Rp150.000 per tandon',
     image: tandonImage,
   },
 ];

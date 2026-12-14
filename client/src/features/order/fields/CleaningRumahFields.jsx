@@ -17,15 +17,19 @@ const GENDER_OPTIONS = [
 export default function CleaningRumahFields({ details, onChange }) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-200">
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-brand-600" />
           <h3 className="text-sm font-bold text-charcoal-900">Rincian Cleaning Rumah & Kos</h3>
         </div>
         <span className="text-[11px] font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded">
-          Min. 2 Jam · Alat dari DSS
+          Minimal 2 jam per petugas
         </span>
       </div>
+
+      <p className="text-xs leading-relaxed text-stone-600">
+        Tarif dihitung per petugas per jam. Biaya transport dihitung per petugas sesuai jarak dari basecamp ke lokasi Anda.
+      </p>
 
       <div>
         <span className="block text-xs font-bold text-stone-700 mb-1.5">Pilih Paket Kebersihan:</span>
@@ -44,7 +48,7 @@ export default function CleaningRumahFields({ details, onChange }) {
                     : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                 }`}
               >
-                <div className="flex justify-between items-center gap-1 mb-1">
+                <div className="flex flex-wrap justify-between items-center gap-1 mb-1">
                   <span className="text-xs font-bold">{lvl.label}</span>
                   <span className="text-[10px] font-extrabold text-brand-700 bg-white px-1.5 py-0.5 rounded border border-brand-200">
                     {lvl.rateLabel}
@@ -80,7 +84,7 @@ export default function CleaningRumahFields({ details, onChange }) {
         </div>
 
         <div>
-          <span className="block text-xs font-bold text-stone-700 mb-1.5">Durasi Pengerjaan (Min. 2 Jam):</span>
+          <span className="block text-xs font-bold text-stone-700 mb-1.5">Durasi per petugas</span>
           <div className="grid grid-cols-4 gap-1.5">
             {[2, 3, 4, 5].map((hours) => (
               <button
@@ -147,17 +151,18 @@ export default function CleaningRumahFields({ details, onChange }) {
 
       <div>
         <label htmlFor="cleaning-notes" className="block text-xs font-bold text-stone-700 mb-1">
-          Catatan alat atau area (opsional)
+          Alat khusus atau area yang perlu dibersihkan (opsional)
         </label>
         <input
           id="cleaning-notes"
+          maxLength={500}
           type="text"
           placeholder="Contoh: Mohon bawa tangga untuk membersihkan loteng"
           value={details.cleaning_notes || ''}
           onChange={(e) => onChange('cleaning_notes', e.target.value)}
           className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
-        <p className="mt-1 text-xs text-stone-600">Alat dan bahan pembersih standar sudah termasuk.</p>
+        <p className="mt-1 text-xs text-stone-600">Petugas membawa alat dan bahan standar. Tulis kebutuhan khusus agar tim bisa menyiapkannya.</p>
       </div>
     </div>
   );
