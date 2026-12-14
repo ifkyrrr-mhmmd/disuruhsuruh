@@ -32,6 +32,13 @@ router.get(
   adminV2Controller.getOrderDetail
 );
 
+router.post(
+  '/admin/orders/:id/review/analyze',
+  ...requireAdmin,
+  validate(uuidParamSchema, 'params'),
+  adminV2Controller.retryReviewAnalysis
+);
+
 router.patch(
   '/admin/orders/:id/assign',
   ...requireAdmin,

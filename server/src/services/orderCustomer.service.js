@@ -1,6 +1,7 @@
 import { customAlphabet } from 'nanoid';
 import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
+import { findReview } from '../repositories/orderReview.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 import { predictServicePrice } from './aePricing.service.js';
 import { cleaningRequiresSurvey, isCleaningService, SAMARINDA_SHOPPING_LOCATIONS, TITIP_BELI_INITIAL_DISTANCE_KM } from './sopPricing.service.js';
@@ -229,9 +230,10 @@ export const getPublicTracking = async (nanoId) => {
     throw new NotFoundError(`Pesanan dengan resi ${nanoId} tidak ditemukan.`);
   }
 
-  const [details, payment] = await Promise.all([
+  const [details, payment, review] = await Promise.all([
     orderDetailRepo.findDetailsByOrderId({ orderId: order.id, serviceType: order.service_type }),
     paymentRepo.findLatestByOrderId(order.id),
+    order.status === 'COMPLETED' ? findReview(order.id) : null,
   ]);
 
   const initialPrice = Number(order.initial_estimated_price) || 0;
@@ -255,6 +257,7 @@ export const getPublicTracking = async (nanoId) => {
     distance_km: Number(order.distance_km) || 0,
     predicted_duration_minutes: order.predicted_duration_minutes,
     mitra_name: order.mitra_user_name || order.assigned_mitra_name || null,
+    rating: review?.rating ?? null,
     pricing: {
       initial_estimated_price: isCleaningService(order.service_type) && initialPrice === 0 ? null : initialPrice,
       mitra_predicted_price: order.mitra_predicted_price !== null && order.mitra_predicted_price !== undefined

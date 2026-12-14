@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import orderV2Controller from '../controllers/orderV2.controller.js';
+import { getAdminPhone } from '../services/contact.service.js';
 import { validate } from '../middlewares/validate.js';
 import { rateLimit } from '../middlewares/rateLimit.js';
 import {
@@ -8,12 +9,17 @@ import {
   estimateV2Schema,
   createCustomerOrderSchema,
   customerCancelSchema,
+  customerReviewSchema,
   switchPaymentMethodSchema,
 } from '../validators/orderV2.validator.js';
 
 const router = Router();
 
 router.get('/services', rateLimit({ max: 120 }), orderV2Controller.getServices);
+
+router.get('/contact', rateLimit({ max: 120 }), async (req, res) => {
+  res.json({ status: 'success', data: { whatsapp: await getAdminPhone() } });
+});
 
 router.get(
   '/pricing/route',
@@ -41,6 +47,14 @@ router.get(
   rateLimit({ max: 120 }),
   validate(nanoIdParamSchema, 'params'),
   orderV2Controller.trackOrder
+);
+
+router.post(
+  '/orders/:nanoId/review',
+  rateLimit({ max: 10 }),
+  validate(nanoIdParamSchema, 'params'),
+  validate(customerReviewSchema),
+  orderV2Controller.submitReview
 );
 
 router.patch(

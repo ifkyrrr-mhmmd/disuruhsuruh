@@ -15,6 +15,7 @@ import { useAudioAlert } from '../../hooks/useAudioAlert';
 import StatusStepper from './StatusStepper';
 import TrackingPricingCard from './TrackingPricingCard';
 import TrackingPaymentSection from './TrackingPaymentSection';
+import OrderReviewCard from './OrderReviewCard';
 import WhatsAppSmartButton from '../../components/tracking/WhatsAppSmartButton';
 import RefundClaimModal from '../../components/tracking/RefundClaimModal';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
@@ -80,14 +81,12 @@ export default function TrackingPage() {
 
   if (loading && !order) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] flex flex-col items-center justify-center p-4">
-        <div className="w-10 h-10 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
-        <p className="text-xs text-stone-500 font-bold mt-3">Memuat data pelacakan {nanoId}...</p>
-      </div>
+      <div className="page-loader" role="status">Memuat data pelacakan {nanoId}…</div>
     );
   }
 
-  if (error || !order) {
+  const showReview = order?.status === 'COMPLETED' && order.nano_id === nanoId;
+  if (!order || (error && !showReview)) {
     return (
       <div className="min-h-screen bg-[#FAF7F2] p-6 flex flex-col items-center justify-center text-center max-w-md mx-auto">
         <div className="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mb-3">
@@ -167,6 +166,10 @@ export default function TrackingPage() {
           hasPriceAdjustment={Boolean(order.pricing?.has_price_change)}
         />
 
+        {showReview && (
+          <OrderReviewCard key={order.nano_id} order={order} onRefresh={() => fetchOrder()} />
+        )}
+
         <TrackingPaymentSection
           order={order}
           onRefresh={() => fetchOrder()}
@@ -199,7 +202,7 @@ export default function TrackingPage() {
           </button>
         )}
 
-        <WhatsAppSmartButton nanoId={order.nano_id} smartLink={order.whatsapp_smart_link} />
+        <WhatsAppSmartButton nanoId={order.nano_id} />
 
         {order.service_type === 'titip_beli' &&
           paymentStatus === 'PAID' &&

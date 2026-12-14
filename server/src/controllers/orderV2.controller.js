@@ -1,4 +1,5 @@
 import orderCustomerService from '../services/orderCustomer.service.js';
+import * as orderReviewService from '../services/orderReview.service.js';
 
 export const getServices = async (req, res, next) => {
   try {
@@ -49,6 +50,15 @@ export const trackOrder = async (req, res, next) => {
   }
 };
 
+export const submitReview = async (req, res, next) => {
+  try {
+    const data = await orderReviewService.submitReview(req.params.nanoId, req.body);
+    return res.status(201).json({ status: 'success', message: 'Penilaian berhasil disimpan.', data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 export const cancelOrder = async (req, res, next) => {
   try {
     const data = await orderCustomerService.cancelByCustomer({
@@ -88,6 +98,7 @@ export default {
   estimatePrice,
   createOrder,
   trackOrder,
+  submitReview,
   cancelOrder,
   switchPaymentMethod,
 };

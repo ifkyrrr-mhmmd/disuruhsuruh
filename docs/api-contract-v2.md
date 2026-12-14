@@ -102,6 +102,7 @@ Kontrak resmi antarmuka RESTful API versi 2 untuk proyek **disuruhsuruh** (Real 
 | `POST` | `/pricing/estimate` | Prediksi Harga #1 via proxy AE (+ fallback 3 detik + log `ai_inference_logs`) |
 | `POST` | `/orders` | Ajukan pesanan baru (belum bayar, status `PENDING_REVIEW`, resi `nano_id` 12 char) |
 | `GET` | `/orders/:nanoId` | Pelacakan publik (PII masked), perbandingan awal vs aktual, info bayar/QRIS |
+| `POST` | `/orders/:nanoId/review` | Satu penilaian untuk pesanan berstatus `COMPLETED` |
 | `PATCH` | `/orders/:nanoId/cancel` | Batalkan pesanan oleh Customer (hanya saat `PENDING_REVIEW`) |
 | `PATCH` | `/orders/:nanoId/payment-method` | Ganti metode bayar `COD <-> QRIS_DIGITAL` (hanya saat `AWAITING_PAYMENT` & `UNPAID`) |
 | `POST` | `/orders/:nanoId/refund-request` | Ajukan klaim refund pasca-bayar (enkripsi rekening AES-256-GCM) |
@@ -232,6 +233,16 @@ Kontrak resmi antarmuka RESTful API versi 2 untuk proyek **disuruhsuruh** (Real 
   }
   ```
 
+### `POST /api/v1/orders/:nanoId/review`
+
+Pemegang tautan pelacakan dapat mengirim satu penilaian tanpa login atau konfirmasi nomor WhatsApp. Gunakan bilangan bulat 1–5 untuk `rating`. Kolom `text` opsional dan panjangnya maksimal 500 karakter.
+
+```json
+{ "rating": 5, "text": "Barang sampai dengan cepat dan aman." }
+```
+
+Status `201` menandakan penilaian sudah tersimpan. Backend memproses teks secara terpisah. Penilaian tanpa teks hanya masuk ke perhitungan bintang. Pesanan yang belum selesai atau sudah dinilai menghasilkan `409`. Pelacakan publik hanya menampilkan nilai bintang dari penilaian.
+
 ### `PATCH /api/v1/orders/:nanoId/payment-method`
 - **Request Body:**
   ```json
@@ -337,9 +348,10 @@ Seluruh endpoint di bawah prefix `/api/v1/admin/*` wajib melewati `authenticate`
 | Method | Endpoint | Deskripsi |
 | :--- | :--- | :--- |
 | `GET` | `/admin/stats` | Ringkasan metrik dashboard (termasuk jumlah `awaiting_final_price`) |
-| `GET` | `/admin/analytics` | Data Insight DS untuk UMKM: distribusi per 10 Kecamatan, per layanan, jam sibuk, akurasi estimasi vs final |
+| `GET` | `/admin/analytics` | Distribusi pesanan, selisih harga, rata-rata bintang, dan statistik sentimen dalam `data.reviews` |
 | `GET` | `/admin/orders` | Daftar order (`?status=...&district=...&service=...&limit=50&offset=0`) |
-| `GET` | `/admin/orders/:id` | Detail lengkap order (`initial` vs `actual`, `payments`, `ai_inference_logs`, info Mitra) |
+| `GET` | `/admin/orders/:id` | Detail pesanan, data awal dan aktual, pembayaran, log AI, info Mitra, ulasan, dan hasil sentimen di `data.review.analysis` |
+| `POST` | `/admin/orders/:id/review/analyze` | Endpoint cadangan untuk mengulang analisis yang belum memiliki hasil. Kirim `{}`. Dashboard memantau hasil otomatis tanpa memanggil endpoint ini |
 | `POST` | `/admin/orders/manual` | Input Pesanan Manual (4 layanan + `layanan_lainnya`), opsional langsung pilih `mitra_id` |
 | `PATCH` | `/admin/orders/:id/assign` | Tugaskan Mitra (`PENDING_REVIEW`/`CONFIRMED -> MITRA_ASSIGNED`) atau Re-assign saat `MITRA_ASSIGNED` |
 | `PATCH` | `/admin/orders/:id/finalize-price` | Finalisasi harga dari `AWAITING_FINAL_PRICE -> AWAITING_PAYMENT` |
@@ -458,3 +470,23 @@ API AE mengecualikan `cleaning` (`400 SERVICE_EXCLUDED_OR_INVALID`). Express men
 - **Penanganan Status:**
   - `answered`: tampilkan jawaban di widget + disclaimer FAQ eksperimental.
   - `insufficient_context` atau timeout/5xx: tampilkan jawaban sopan + tombol langsung WhatsApp Admin.
+
+### 7.4 Analisis sentimen ulasan
+
+Backend mengirim `POST /predict` ke [API sentimen](https://disuruhsuruh-sentiment-api.onrender.com/docs) setiap kali pelanggan menyertakan teks ulasan. Backend mengambil kategori layanan dan ID dari pesanan. Nomor telepon, nama pemesan, dan bintang tidak disertakan sebagai kolom permintaan.
+
+```json
+{
+  "text": "Barang sampai dengan cepat dan aman.",
+  "service_category": "antar_barang_motor",
+  "order_id": "22b20f05-9c77-44e8-980b-e94ace2a6978"
+}
+```
+
+Backend menyimpan `sentiment`, `label`, `confidence`, `probabilities`, `needs_manual_review`, serta `model_version` dan `latency_ms` jika tersedia, di `order_reviews.analysis`. Label positif atau negatif mengikuti prediksi model atas teks. Penilaian tanpa teks masuk ke kategori **Hanya bintang**.
+
+Jika koneksi terputus, waktu permintaan habis, atau layanan merespons dengan HTTP 408, 429, atau 5xx, backend mencoba ulang secara otomatis dengan jeda 2 detik, 15 detik, 1 menit, lalu 5 menit. Saat server mulai, backend juga memproses kembali ulasan tertulis yang belum memiliki hasil. Rating tetap tersimpan selama menunggu.
+
+Saat dashboard aktif, daftar pesanan dan tab Analitik yang terbuka diperbarui setiap 7 detik. **Operasional Pesanan → Selesai → Rincian** menampilkan hasil, keyakinan model, dan penanda **Perlu ditinjau manual** bila `needs_manual_review` bernilai `true`. Statistik tersedia di **Analitik → Penilaian pelanggan**.
+
+Pengaturan opsional di `server/.env` adalah `SENTIMENT_API_URL` untuk alamat dasar tanpa `/predict` dan `SENTIMENT_TIMEOUT_MS` untuk batas waktu, dengan nilai bawaan 60000 ms. Gunakan ulasan fiktif tanpa informasi pribadi saat menguji aplikasi.

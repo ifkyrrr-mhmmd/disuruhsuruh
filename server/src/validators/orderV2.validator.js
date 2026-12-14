@@ -101,6 +101,11 @@ export const customerCancelSchema = Joi.object({
   expected_status: Joi.string().valid('PENDING_REVIEW').default('PENDING_REVIEW'),
 });
 
+export const customerReviewSchema = Joi.object({
+  rating: Joi.number().strict().integer().min(1).max(5).required(),
+  text: Joi.string().trim().max(500).pattern(/^[^\0]*$/).allow('', null),
+}).required();
+
 export const switchPaymentMethodSchema = Joi.object({
   payment_method: Joi.string().valid('COD', 'QRIS_DIGITAL').required(),
   expected_status: Joi.string().valid('AWAITING_PAYMENT').default('AWAITING_PAYMENT'),
@@ -181,6 +186,7 @@ export default {
   estimateV2Schema,
   createCustomerOrderSchema,
   customerCancelSchema,
+  customerReviewSchema,
   switchPaymentMethodSchema,
   mitraStartSchema,
   mitraRepredictSchema,

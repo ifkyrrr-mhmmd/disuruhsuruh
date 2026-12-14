@@ -1,4 +1,5 @@
 import orderAdminService from '../services/orderAdmin.service.js';
+import * as orderReviewService from '../services/orderReview.service.js';
 
 const getAdminId = (req) => req.user?.userId || req.user?.sub || null;
 
@@ -41,6 +42,15 @@ export const getOrderDetail = async (req, res, next) => {
   try {
     const data = await orderAdminService.getAdminOrderDetail(req.params.id);
     return res.status(200).json({ status: 'success', data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+export const retryReviewAnalysis = async (req, res, next) => {
+  try {
+    await orderReviewService.retryReviewAnalysis(req.params.id);
+    return res.status(200).json({ status: 'success', message: 'Hasil analisis tersedia.' });
   } catch (err) {
     return next(err);
   }
@@ -122,6 +132,7 @@ export default {
   getAnalytics,
   listOrders,
   getOrderDetail,
+  retryReviewAnalysis,
   createManualOrder,
   assignMitra,
   finalizePrice,
