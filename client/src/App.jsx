@@ -29,15 +29,6 @@ function ScrollToTop() {
   return null;
 }
 
-function PageLoader() {
-  return (
-    <div className="min-h-screen bg-[#FAF7F2] flex flex-col items-center justify-center p-4">
-      <div className="w-9 h-9 border-4 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
-      <span className="text-xs font-semibold text-stone-500 mt-3">Memuat halaman...</span>
-    </div>
-  );
-}
-
 export default function App() {
   return (
     <AuthProvider>
@@ -83,7 +74,7 @@ export default function App() {
           </defs>
         </svg>
         <div className="min-h-screen bg-[#FAF7F2] text-charcoal-900 flex flex-col font-sans">
-          <Suspense fallback={<PageLoader />}>
+          <Suspense fallback={<div className="page-loader" role="status">Memuat halaman…</div>}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/order" element={<OrderPage />} />

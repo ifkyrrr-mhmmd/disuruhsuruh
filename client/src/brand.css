@@ -1,0 +1,41 @@
+:root {
+  --brand-logo: url('./assets/disuruhsuruh.webp');
+}
+
+/* Navbar hanya menampilkan area simbol 960 × 960 dari logo 2160 × 2700. */
+.brand-mark {
+  flex-shrink: 0;
+  background: var(--brand-logo) 41.75% 42.5% / 225% auto no-repeat;
+}
+
+.page-loader {
+  @apply fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-white text-xs font-medium text-stone-600;
+}
+
+/* Batas 80% berada di ruang kosong antara simbol dan tulisan pada logo. */
+.page-loader::before {
+  content: '';
+  width: min(88vw, 24rem, 70vh);
+  aspect-ratio: 6 / 5;
+  background: linear-gradient(#ff7900 80%, #1c1917 80%);
+  mask: var(--brand-logo) 36.5% center / 150% auto no-repeat;
+  margin-bottom: 0.75rem;
+}
+
+.page-loader::after {
+  content: '';
+  width: 6rem;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(#ff7900, #ff7900) left / 40% 100% no-repeat #e7e5e4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-loader::after {
+    animation: loading-progress 1s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes loading-progress {
+  to { background-position: right; }
+}

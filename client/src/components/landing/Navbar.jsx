@@ -6,15 +6,13 @@ export default function Navbar() {
   return (
     <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
       <div
-        className="pointer-events-auto bg-white/90 backdrop-blur-xl border border-stone-200/80 shadow-md shadow-stone-900/5 rounded-full px-5 sm:px-6 py-2.5 flex items-center justify-between gap-6 max-w-2xl sm:max-w-3xl w-full transition-all"
+        className="pointer-events-auto bg-white/90 backdrop-blur-xl border border-stone-200/80 shadow-md shadow-stone-900/5 rounded-full px-5 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-6 max-w-2xl sm:max-w-3xl w-full transition-all"
       >
         {/* Brand */}
-        <Link to="/" className="flex items-baseline shrink-0">
+        <Link to="/" className="flex items-center gap-1.5 shrink-0">
+          <span aria-hidden="true" className="brand-mark size-7 sm:size-8" />
           <span className="text-base sm:text-lg font-extrabold text-stone-900 tracking-tight leading-none">
-            disuruh
-          </span>
-          <span className="text-base sm:text-lg font-extrabold text-brand-600 tracking-tight leading-none">
-            suruh
+            disuruh<span className="text-brand-600">suruh</span>
           </span>
         </Link>
 
