@@ -1,3 +1,5 @@
+import './setup.js';
+
 process.env.REFUND_ENCRYPTION_KEY = 'a'.repeat(64);
 import test from 'node:test';
 import assert from 'node:assert/strict';
