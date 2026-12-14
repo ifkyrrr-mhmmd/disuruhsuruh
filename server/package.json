@@ -14,7 +14,7 @@
     "encrypt:refund-data": "node src/db/encrypt-refund-data.js",
     "seed": "node src/db/seed.js",
     "contact:update": "node src/db/update-admin-phone.js",
-    "test": "node --test test/**/*.test.js"
+    "test": "node --import ./test/setup.js --test test/**/*.test.js"
   },
   "dependencies": {
     "axios": "^1.7.9",
