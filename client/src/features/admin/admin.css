@@ -1,0 +1,345 @@
+.ds-admin {
+  background: #f6f7f9;
+  min-height: 100dvh;
+  color: #20252e;
+  font-variant-numeric: tabular-nums;
+}
+.ds-admin h1 {
+  font-size: clamp(21px, 2vw, 29px);
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 1.3;
+}
+.ds-admin h2 {
+  font-size: 16px;
+  font-weight: 730;
+  letter-spacing: -0.025em;
+}
+.ds-admin small {
+  font-size: 12px;
+  color: #656a73;
+  font-weight: 500;
+}
+.ds-title,
+.ds-tools,
+.ds-pills,
+.ds-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ds-title {
+  justify-content: space-between;
+}
+.ds-sidebar {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 15px 18px;
+  overflow: auto;
+  background: white;
+  color: #222832;
+}
+.ds-sidebar > [class*='tracking'] {
+  padding-inline: 10px;
+}
+.ds-sidebar [role='tablist'] {
+  flex-shrink: 0;
+  margin-bottom: 36px;
+  overflow: visible;
+}
+.ds-sidebar [role='tab'][data-state='active'],
+.ds-pills button[aria-pressed='true'] {
+  background: #fff1e6;
+  color: #a33d06;
+}
+.ds-choice,
+.ds-btn,
+.ds-icon,
+.ds-search,
+.ds-tools input[type='date'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: white;
+  border: 1px solid #e2e4e8;
+  border-radius: 10px;
+  padding: 0 13px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #363c46;
+  max-width: 100%;
+  min-width: 0;
+}
+.ds-admin .ds-choice {
+  width: auto;
+  justify-content: space-between;
+  max-width: 100%;
+  padding: 0 12px;
+  min-height: 40px;
+  font-size: 13px;
+  background: white;
+}
+.ds-choice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-btn,
+.ds-icon {
+  white-space: nowrap;
+}
+.ds-icon {
+  width: 40px;
+  padding: 0;
+  flex-shrink: 0;
+}
+.ds-btn:hover,
+.ds-icon:hover,
+.ds-pills button:hover,
+.ds-choice:hover {
+  background: #f9fafb;
+  border-color: #c5cbd2;
+}
+.ds-btn:disabled {
+  opacity: 0.5;
+}
+.ds-btn.primary {
+  background: #c94704;
+  color: white;
+  border-color: #c94704;
+}
+.ds-btn.primary:hover {
+  background: #ad3900;
+}
+.ds-search {
+  flex: 1 1 230px;
+  justify-content: flex-start;
+  color: #656a73;
+}
+.ds-search input {
+  width: 100%;
+  min-width: 0;
+  font-weight: 500;
+  color: #212733;
+  background: transparent;
+  outline: none;
+}
+.ds-search:focus-within,
+.ds-admin :is(button, input[type='date']):focus-visible {
+  outline: 2px solid #ec641e;
+  outline-offset: 2px;
+}
+.ds-avatar {
+  display: inline-grid;
+  place-items: center;
+  background: #fff0e1;
+  color: #a53e03;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+.ds-menu {
+  z-index: 80;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e2e4e8;
+  box-shadow: 0 8px 30px #2127331a;
+  padding: 5px;
+  min-width: 164px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ds-menu [role='menuitem'] {
+  cursor: pointer;
+  padding: 11px;
+  border-radius: 8px;
+  outline: none;
+}
+.ds-menu [data-highlighted] {
+  background: #f4f5f7;
+}
+.ds-pills {
+  gap: 5px;
+}
+.ds-pills button {
+  border: 1px solid #e2e4e8;
+  border-radius: 20px;
+  padding: 8px 12px;
+  background: white;
+  font-size: 12px;
+  font-weight: 650;
+  color: #535865;
+}
+.ds-pills button[aria-pressed='true'] {
+  border-color: #ffbd91;
+}
+.ds-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ds-panel,
+.ds-stat {
+  min-width: 0;
+  background: white;
+  border: 1px solid #e7e9ec;
+  border-radius: 16px;
+  padding: 20px;
+}
+.ds-stat {
+  position: relative;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+.ds-stat span {
+  font-size: 13px;
+  color: #595f6a;
+  font-weight: 600;
+}
+.ds-stat svg {
+  position: absolute;
+  right: 18px;
+  top: 20px;
+  color: #c74806;
+}
+.ds-stat strong {
+  font-size: clamp(19px, 1.8vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.ds-stat[aria-pressed='true'],
+button.ds-stat:hover {
+  border-color: #f49862;
+}
+.ds-stat[aria-pressed='true'] {
+  background: #fff8f2;
+}
+.ds-row {
+  margin-top: 12px;
+  font-size: 13px;
+  gap: 8px;
+}
+.ds-row b {
+  margin-left: auto;
+}
+.ds-row i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.ds-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 10px;
+  background: #f1f2f4;
+  display: flex;
+  overflow: hidden;
+}
+.ds-track > div {
+  background: #f99935;
+}
+.ds-admin table :is(th, td) {
+  padding-inline: 11px;
+}
+.ds-admin table th {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ds-admin table .ds-btn,
+.ds-admin table .ds-icon {
+  min-height: 34px;
+  font-size: 12px;
+}
+.ds-admin table .ds-icon {
+  width: 34px;
+}
+.ds-admin table .ds-btn {
+  min-width: 84px;
+}
+.ds-admin table tr {
+  overflow-wrap: break-word;
+}
+.ds-admin table td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-admin .recharts-default-tooltip {
+  border-radius: 10px;
+  font-size: 12px;
+}
+@media (min-width: 1100px) {
+  .ds-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1279px) {
+  .ds-admin table td {
+    padding-inline: 0;
+  }
+  .ds-admin td.max-lg\:border-t .ds-icon {
+    margin-top: 10px;
+  }
+  .ds-admin table .ds-btn,
+  .ds-admin table .ds-icon {
+    min-height: 44px;
+  }
+  .ds-admin table .ds-icon {
+    width: 44px;
+  }
+}
+@media (max-width: 640px) {
+  .ds-grid {
+    gap: 8px;
+  }
+  .ds-panel,
+  .ds-stat {
+    padding: 14px;
+  }
+  .ds-stat svg {
+    top: auto;
+    bottom: 17px;
+    right: 14px;
+  }
+  .ds-stat strong {
+    font-size: clamp(16px, 4.7vw, 21px);
+  }
+  .ds-stat span {
+    font-size: 12px;
+  }
+  .ds-admin .ds-choice,
+  .ds-tools input[type='date'],
+  .ds-tools .ds-btn {
+    flex: 1 1 140px;
+    min-height: 44px;
+  }
+  .ds-admin :is(.ds-btn, .ds-icon, .ds-search, .ds-pills button) {
+    min-height: 44px;
+  }
+  .ds-admin .ds-tools {
+    gap: 7px;
+  }
+  .ds-admin .ds-tools .ds-choice {
+    max-width: 100%;
+  }
+  .ds-pills button {
+    padding: 6px 10px;
+  }
+  .ds-title {
+    gap: 8px;
+  }
+  .ds-admin small {
+    font-size: 11px;
+  }
+}

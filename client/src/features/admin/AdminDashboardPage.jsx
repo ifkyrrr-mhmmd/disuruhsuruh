@@ -4,8 +4,10 @@ import api from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
 import { usePolling } from '../../hooks/usePolling';
 import { useAudioAlert } from '../../hooks/useAudioAlert';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/Select';
+import { Tabs, TabsContent } from '../../components/ui/Tabs';
+import { Choice, SearchBox, services } from './Controls';
+import { Download, Plus } from 'lucide-react';
+import './admin.css';
 import OrderDetailModal from '../../components/admin/OrderDetailModal';
 import ModernAlertDialog from '../../components/ui/ModernAlertDialog';
 import AdminHeader from './AdminHeader';
@@ -16,9 +18,10 @@ import FinalizePriceDialog from './FinalizePriceDialog';
 import CancelOrderDialog from './CancelOrderDialog';
 import ManualOrderModal from './ManualOrderModal';
 import AccountManagerPanel from './AccountManagerPanel';
-import DsAnalyticsPanel from './DsAnalyticsPanel';
+import ReviewsPage from './ReviewsPage';
+const DsAnalyticsPanel = React.lazy(() => import('./DsAnalyticsPanel'));
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 12;
 
 export default function AdminDashboardPage() {
   const [mainSection, setMainSection] = useState('ORDERS');
@@ -26,6 +29,8 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [page, setPage] = useState(0);
+  const [search, setSearch] = useState('');
+  const [service, setService] = useState('');
   const requestId = useRef(0);
   const [activeTab, setActiveTab] = useState('ALL');
   const [selectedDetailOrder, setSelectedDetailOrder] = useState(null);
@@ -40,53 +45,76 @@ export default function AdminDashboardPage() {
   const { play, isMuted, toggleMute } = useAudioAlert(false);
   const navigate = useNavigate();
 
-  const fetchData = useCallback(async (tab = activeTab, pageIndex = page) => {
-    const request = ++requestId.current;
-    // Ambil satu pesanan ekstra untuk mengecek apakah masih ada halaman berikutnya.
-    const params = new URLSearchParams({ limit: PAGE_SIZE + 1, offset: pageIndex * PAGE_SIZE });
-    if (tab !== 'ALL') params.set('status', tab);
-    const [orderResult, statsResult] = await Promise.allSettled([
-      api.get(`/admin/orders?${params}`, { portal: 'admin' }),
-      api.get('/admin/stats', { portal: 'admin' }),
-    ]);
-    if (request !== requestId.current) return;
-    if ([orderResult, statsResult].some((res) => [401, 403].includes(res.reason?.status))) {
-      await logout();
-      navigate('/admin/login', { replace: true });
-      return;
-    }
-
-    const fetchedOrders = orderResult.value?.data?.data?.orders;
-    const fetchedStats = statsResult.value?.data?.data;
-    const failed = [];
-    if (Array.isArray(fetchedOrders)) setOrders(fetchedOrders);
-    else {
-      setOrders((previous) => previous?.length ? previous : null);
-      failed.push('daftar pesanan');
-    }
-
-    if (fetchedStats?.total != null) {
-      const prev = previousCountRef.current;
-      if (prev && (fetchedStats.total > prev.total || fetchedStats.awaiting_final_price > prev.awaiting_final_price)) {
-        play('alert');
+  const fetchData = useCallback(
+    async (tab = activeTab, pageIndex = page) => {
+      const request = ++requestId.current;
+      // Ambil satu pesanan ekstra untuk mengecek apakah masih ada halaman berikutnya.
+      const params = new URLSearchParams({ limit: PAGE_SIZE + 1, offset: pageIndex * PAGE_SIZE });
+      if (search.trim()) params.set('q', search.trim());
+      if (service) params.set('service', service);
+      if (tab !== 'ALL') params.set('status', tab);
+      const [orderResult, statsResult] = await Promise.allSettled([
+        api.get(`/admin/orders?${params}`, { portal: 'admin' }),
+        api.get('/admin/stats', { portal: 'admin' }),
+      ]);
+      if (request !== requestId.current) return;
+      if ([orderResult, statsResult].some((res) => [401, 403].includes(res.reason?.status))) {
+        await logout();
+        navigate('/admin/login', { replace: true });
+        return;
       }
-      previousCountRef.current = fetchedStats;
-      setStats(fetchedStats);
-    } else {
-      failed.push('ringkasan pesanan');
-    }
-    setLoadError(failed.length ? `Gagal memuat ${failed.join(' dan ')}. Periksa koneksi Anda. Data sebelumnya mungkin masih tampil.` : '');
-  }, [activeTab, page, logout, navigate, play]);
+
+      const fetchedOrders = orderResult.value?.data?.data?.orders;
+      const fetchedStats = statsResult.value?.data?.data;
+      const failed = [];
+      if (Array.isArray(fetchedOrders)) setOrders(fetchedOrders);
+      else {
+        setOrders((previous) => (previous?.length ? previous : null));
+        failed.push('daftar pesanan');
+      }
+
+      if (fetchedStats?.total != null) {
+        const prev = previousCountRef.current;
+        if (
+          prev &&
+          (fetchedStats.total > prev.total || fetchedStats.awaiting_final_price > prev.awaiting_final_price)
+        ) {
+          play('alert');
+        }
+        previousCountRef.current = fetchedStats;
+        setStats(fetchedStats);
+      } else {
+        failed.push('ringkasan pesanan');
+      }
+      setLoadError(
+        failed.length
+          ? `Gagal memuat ${failed.join(' dan ')}. Periksa koneksi Anda. Data sebelumnya mungkin masih tampil.`
+          : '',
+      );
+    },
+    [activeTab, page, service, search, logout, navigate, play],
+  );
 
   const changePage = (tab, pageIndex = 0) => {
     setActiveTab(tab);
     setPage(pageIndex);
-    setOrders(null);
-    setLoadError('');
-    fetchData(tab, pageIndex);
   };
 
-  usePolling(fetchData, 7000, { enabled: true, immediate: true });
+  usePolling(fetchData, 7000, { immediate: false });
+  const latest = useRef(fetchData);
+  React.useEffect(() => {
+    latest.current = fetchData;
+  }, [fetchData]);
+  React.useEffect(() => {
+    requestId.current++;
+    setOrders(null);
+    setLoadError('');
+    const timer = setTimeout(() => latest.current(), 200);
+    return () => clearTimeout(timer);
+  }, [activeTab, page, search, service]);
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [mainSection, page]);
 
   const handleExportCsv = async () => {
     try {
@@ -122,57 +150,81 @@ export default function AdminDashboardPage() {
     { id: 'COMPLETED', label: 'Selesai', count: stats?.completed },
     { id: 'REFUND', label: 'Refund', count: stats?.refund },
   ];
-  const filterLabel = ({ label, count }) => count == null ? label : `${label} (${count})`;
+  const filterLabel = ({ label, count }) => (count == null ? label : `${label} (${count})`);
 
   return (
-    <div className="bg-white bg-[radial-gradient(ellipse_at_50%_44%,rgba(255,226,201,0.32)_0%,transparent_58%)] text-stone-900 font-sans">
-      <Tabs value={mainSection} onValueChange={setMainSection} orientation="vertical" className="min-h-screen md:pl-56">
+    <div className="ds-admin">
+      <Tabs
+        value={mainSection}
+        onValueChange={setMainSection}
+        orientation="vertical"
+        className="min-h-screen md:pl-60"
+      >
         <AdminHeader
           adminName={user?.name}
           isMuted={isMuted}
           onToggleMute={toggleMute}
-          onOpenManualModal={() => setShowManualModal(true)}
-          onRefresh={() => fetchData()}
-          onExportCsv={handleExportCsv}
           onLogout={handleLogout}
         />
-
-        <main className="max-w-7xl mx-auto px-4 pt-6 pb-20">
-          <TabsContent value="ORDERS" className="space-y-4">
-            <div className="flex items-center justify-between gap-2 sm:hidden">
-              <h1 className="text-xl font-extrabold tracking-tight">Pesanan</h1>
-              <button type="button" onClick={() => setShowManualModal(true)}
-                className="min-h-11 rounded-xl bg-brand-700 px-3 text-xs font-bold text-white">
-                + Pesanan manual
+        <main className="mx-auto max-w-[1600px] px-3 py-5 sm:p-6 xl:p-8">
+          <TabsContent value="ORDERS" className="space-y-5">
+            <div className="ds-title">
+              <h1>Operasional Pesanan</h1>
+              <button className="ds-btn primary" onClick={() => setShowManualModal(true)}>
+                <Plus size={16} /> Pesanan manual
               </button>
             </div>
             {loadError && (
               <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                 <p>{loadError}</p>
-                <button type="button" onClick={() => fetchData()} className="mt-2 font-bold underline">Coba lagi</button>
+                <button type="button" onClick={() => fetchData()} className="mt-2 font-bold underline">
+                  Coba lagi
+                </button>
               </div>
             )}
-            {stats && <AdminStatsGrid stats={stats} />}
-
-            <div className="lg:hidden">
-              <Select value={activeTab} onValueChange={(tab) => changePage(tab)}>
-                <SelectTrigger aria-label="Filter status pesanan"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {orderFilterTabs.map((tab) => (
-                    <SelectItem key={tab.id} value={tab.id}>{filterLabel(tab)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            {stats && <AdminStatsGrid stats={stats} active={activeTab} select={changePage} />}
+            <div className="ds-tools">
+              <SearchBox
+                label="Cari resi atau pelanggan"
+                value={search}
+                change={(v) => {
+                  setSearch(v);
+                  setPage(0);
+                }}
+              />
+              <Choice
+                label="Jenis layanan"
+                value={service}
+                options={{ all: 'Semua layanan', ...services }}
+                onChange={(v) => {
+                  setService(v);
+                  setPage(0);
+                }}
+              />
+              <button className="ds-btn" onClick={handleExportCsv}>
+                <Download size={15} /> CSV semua pesanan
+              </button>
             </div>
-            <Tabs className="hidden lg:block" value={activeTab} onValueChange={(tab) => changePage(tab)}>
-              <TabsList className="flex-wrap" aria-label="Filter status pesanan">
-                {orderFilterTabs.map((tab) => (
-                  <TabsTrigger key={tab.id} value={tab.id}>{filterLabel(tab)}</TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-
-            {!orders && !loadError && <p role="status" className="text-sm text-stone-600">Memuat pesanan.</p>}
+            <div className="xl:hidden">
+              <Choice
+                label="Status pesanan"
+                value={activeTab}
+                options={Object.fromEntries(orderFilterTabs.map((t) => [t.id, filterLabel(t)]))}
+                onChange={changePage}
+              />
+            </div>
+            <div className="ds-pills max-xl:!hidden">
+              {orderFilterTabs.map((t) => (
+                <button key={t.id} aria-pressed={activeTab === t.id} onClick={() => changePage(t.id)}>
+                  {filterLabel(t)}
+                </button>
+              ))}
+            </div>
+            {!orders && !loadError && (
+              <p role="status" className="text-sm text-stone-600">
+                Memuat pesanan.
+              </p>
+            )}
             {orders && (
               <OrderTableV2
                 orders={orders.slice(0, PAGE_SIZE)}
@@ -183,12 +235,27 @@ export default function AdminDashboardPage() {
               />
             )}
             {(page > 0 || orders?.length > PAGE_SIZE) && (
-              <nav aria-label="Halaman pesanan" className="flex items-center justify-between gap-2 text-xs font-bold">
-                <button type="button" className="rounded-xl bg-white border p-2.5 disabled:opacity-50"
-                  disabled={page === 0} onClick={() => changePage(activeTab, page - 1)}>Sebelumnya</button>
+              <nav
+                aria-label="Halaman pesanan"
+                className="flex items-center justify-between gap-2 text-xs font-bold"
+              >
+                <button
+                  type="button"
+                  className="rounded-xl bg-white border p-2.5 disabled:opacity-50"
+                  disabled={page === 0}
+                  onClick={() => changePage(activeTab, page - 1)}
+                >
+                  Sebelumnya
+                </button>
                 <span>Halaman {page + 1}</span>
-                <button type="button" className="rounded-xl bg-white border p-2.5 disabled:opacity-50"
-                  disabled={!orders || orders.length <= PAGE_SIZE} onClick={() => changePage(activeTab, page + 1)}>Selanjutnya</button>
+                <button
+                  type="button"
+                  className="rounded-xl bg-white border p-2.5 disabled:opacity-50"
+                  disabled={!orders || orders.length <= PAGE_SIZE}
+                  onClick={() => changePage(activeTab, page + 1)}
+                >
+                  Selanjutnya
+                </button>
               </nav>
             )}
           </TabsContent>
@@ -198,7 +265,12 @@ export default function AdminDashboardPage() {
           </TabsContent>
 
           <TabsContent value="ANALYTICS">
-            <DsAnalyticsPanel />
+            <React.Suspense fallback={<p>Memuat grafik…</p>}>
+              <DsAnalyticsPanel onReviews={() => setMainSection('REVIEWS')} />
+            </React.Suspense>
+          </TabsContent>
+          <TabsContent value="REVIEWS">
+            <ReviewsPage onDetail={setSelectedDetailOrder} />
           </TabsContent>
         </main>
       </Tabs>
@@ -210,7 +282,8 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      <AssignMitraDialogV2 key={selectedAssignOrder?.id}
+      <AssignMitraDialogV2
+        key={selectedAssignOrder?.id}
         order={selectedAssignOrder}
         onClose={() => setSelectedAssignOrder(null)}
         onGoToAccounts={() => setMainSection('ACCOUNTS')}

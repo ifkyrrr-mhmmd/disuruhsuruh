@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  KeyRound,
-  Loader2,
-  Power,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+import { AlertCircle, Loader2, UserPlus } from 'lucide-react';
+import { Actions, Choice, SearchBox } from './Controls';
 import api from '../../lib/api';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
 import ModernAlertDialog from '../../components/ui/ModernAlertDialog';
 
@@ -85,11 +85,7 @@ export default function AccountManagerPanel({ currentAdminId }) {
       onConfirm: async () => {
         setBusy(true);
         try {
-          await api.patch(
-            `/admin/users/${target.id}/status`,
-            { is_active: nextActive },
-            { portal: 'admin' }
-          );
+          await api.patch(`/admin/users/${target.id}/status`, { is_active: nextActive }, { portal: 'admin' });
           setConfirmAction(null);
           await loadUsers();
         } catch (err) {
@@ -115,7 +111,7 @@ export default function AccountManagerPanel({ currentAdminId }) {
       await api.patch(
         `/admin/users/${resetTarget.id}/reset-password`,
         { new_password: newPassword },
-        { portal: 'admin' }
+        { portal: 'admin' },
       );
       const targetName = resetTarget.name;
       setResetTarget(null);
@@ -132,59 +128,44 @@ export default function AccountManagerPanel({ currentAdminId }) {
     }
   };
 
-  const visibleUsers = users.filter((u) => roleFilter === 'ALL' || u.role === roleFilter);
+  const [q, setQ] = useState('');
+  const visibleUsers = users.filter(
+    (u) =>
+      (roleFilter === 'ALL' || u.role === roleFilter) &&
+      [u.name, u.username, u.phone].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
+  );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-            <Users className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-extrabold text-charcoal-900">Kelola Akun Mitra & Admin</h2>
-            <p className="text-[11px] text-stone-500">
-              Mitra baru yang dibuat langsung tersedia pada dropdown Penugasan Mitra.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          {['ALL', 'MITRA', 'ADMIN'].map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRoleFilter(r)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-                roleFilter === r
-                  ? 'bg-charcoal-900 text-white border-charcoal-900'
-                  : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
-              }`}
-            >
-              {r === 'ALL' ? `Semua (${users.length})` : r}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => {
-              setFormError(null);
-              setShowCreate(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Tambah Akun</span>
-          </button>
-        </div>
+    <div className="space-y-5">
+      <div className="ds-title">
+        <h1>Kelola Akun</h1>
+        <button
+          className="ds-btn primary"
+          onClick={() => {
+            setFormError(null);
+            setShowCreate(true);
+          }}
+        >
+          <UserPlus size={16} />
+          Tambah akun
+        </button>
       </div>
-
+      <div className="ds-tools">
+        <SearchBox label="Cari nama, username atau nomor" value={q} change={setQ} />
+        <Choice
+          label="Peran"
+          value={roleFilter}
+          options={{ ALL: 'Semua peran', MITRA: 'Mitra', ADMIN: 'Admin' }}
+          onChange={setRoleFilter}
+        />
+      </div>
       {loading ? (
         <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
           Memuat daftar akun...
         </div>
       ) : visibleUsers.length === 0 ? (
         <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
-          Belum ada akun untuk kategori ini. Klik &quot;Tambah Akun&quot; untuk membuat akun Mitra pertama.
+          Tidak ada akun yang cocok.
         </div>
       ) : (
         <div className="lg:bg-white lg:rounded-2xl lg:border lg:border-stone-200 lg:shadow-sm lg:overflow-hidden">
@@ -204,13 +185,19 @@ export default function AccountManagerPanel({ currentAdminId }) {
                 {visibleUsers.map((u) => {
                   const isSelf = u.id === currentAdminId;
                   return (
-                    <tr key={u.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 bg-white rounded-2xl border p-4 shadow-sm [overflow-wrap:anywhere] max-lg:[&>td]:p-0 lg:table-row lg:border-0 lg:shadow-none lg:hover:bg-stone-50/70">
+                    <tr
+                      key={u.id}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 bg-white rounded-2xl border p-4 shadow-sm [overflow-wrap:anywhere] max-lg:[&>td]:p-0 lg:table-row lg:border-0 lg:shadow-none lg:hover:bg-stone-50/70"
+                    >
                       <td className="py-3 px-4">
+                        <span className="ds-avatar float-left mr-3">{u.name?.[0]}</span>
                         <span className="font-bold text-charcoal-900 block">{u.name}</span>
                         <span className="text-[11px] font-mono text-stone-400">@{u.username}</span>
                         {u.role === 'MITRA' && (
                           <span className="block text-xs font-semibold text-stone-600">
-                            {u.rating == null ? 'Belum dinilai' : `Rata-rata ${Number(u.rating).toLocaleString('id-ID', { minimumFractionDigits: 1 })}/5`}
+                            {u.rating == null
+                              ? 'Belum dinilai'
+                              : `Rata-rata ${Number(u.rating).toLocaleString('id-ID', { minimumFractionDigits: 1 })}/5`}
                           </span>
                         )}
                       </td>
@@ -251,34 +238,24 @@ export default function AccountManagerPanel({ currentAdminId }) {
                         )}
                       </td>
                       <td className="col-span-2 py-3 px-4 text-right max-lg:mt-2 max-lg:border-t">
-                        <div className="inline-flex items-center gap-1.5 max-lg:mt-3 max-lg:w-full max-lg:flex-wrap max-lg:[&>button]:min-h-11 max-lg:[&>button]:flex-1 max-lg:[&>button]:justify-center">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFormError(null);
-                              setNewPassword('');
-                              setResetTarget(u);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-[11px]"
-                          >
-                            <KeyRound className="w-3 h-3" />
-                            <span>Reset Sandi</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isSelf}
-                            onClick={() => handleToggleStatus(u)}
-                            title={isSelf ? 'Tidak dapat menonaktifkan akun sendiri' : undefined}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg font-bold text-[11px] disabled:opacity-40 disabled:cursor-not-allowed ${
-                              u.is_active
-                                ? 'bg-red-50 hover:bg-red-100 text-red-700'
-                                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
-                            }`}
-                          >
-                            <Power className="w-3 h-3" />
-                            <span>{u.is_active ? 'Nonaktifkan' : 'Aktifkan'}</span>
-                          </button>
-                        </div>
+                        <Actions
+                          label={'Menu akun ' + u.username}
+                          items={[
+                            [
+                              'Reset sandi',
+                              () => {
+                                setFormError(null);
+                                setNewPassword('');
+                                setResetTarget(u);
+                              },
+                            ],
+                            !isSelf && [
+                              u.is_active ? 'Nonaktifkan' : 'Aktifkan',
+                              () => handleToggleStatus(u),
+                              u.is_active,
+                            ],
+                          ]}
+                        />
                       </td>
                     </tr>
                   );
@@ -348,7 +325,9 @@ export default function AccountManagerPanel({ currentAdminId }) {
               </div>
             </div>
             <div>
-              <label className="block text-xs font-bold text-stone-700 mb-1">Kata Sandi Awal (Min. 8 Karakter):</label>
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Kata Sandi Awal (Min. 8 Karakter):
+              </label>
               <input
                 type="password"
                 required
@@ -391,7 +370,8 @@ export default function AccountManagerPanel({ currentAdminId }) {
           <DialogHeader>
             <DialogTitle>Reset Kata Sandi</DialogTitle>
             <DialogDescription>
-              Atur kata sandi baru untuk {resetTarget?.name} (@{resetTarget?.username}). Sesi lama akan otomatis dicabut.
+              Atur kata sandi baru untuk {resetTarget?.name} (@{resetTarget?.username}). Sesi lama akan otomatis
+              dicabut.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleResetPassword} className="space-y-3">

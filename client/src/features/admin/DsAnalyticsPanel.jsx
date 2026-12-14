@@ -1,252 +1,318 @@
-import React, { useCallback, useState } from 'react';
-import { BarChart3, Clock, MapPin, RefreshCw, Star, Target } from 'lucide-react';
-import { usePolling } from '../../hooks/usePolling';
-import api from '../../lib/api';
+import React, { useState } from 'react';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { ArrowUpRight, Star } from 'lucide-react';
 import { formatRupiah } from '../../lib/utils';
+import { Choice, Filters, dateParams, services, useReport } from './Controls';
 
-function HorizontalBarList({ items, labelKey, emptyText }) {
-  if (!items || items.length === 0) {
-    return <p className="text-xs text-stone-400 py-4 text-center">{emptyText}</p>;
+const colors = ['#f36519', '#293953', '#fbb654', '#61aaa6', '#a3a9b4'];
+const short = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+const tick = { fontSize: 11, fill: '#737881' };
+const axis = { tick, axisLine: false, tickLine: false };
+const entry = (key, label) => ({ key, label, count: 0, revenue: 0 });
+
+// The server has already converted timestamps to WITA. Advance calendar buckets in UTC.
+function series(rows, range) {
+  const start = new Date(range.from || rows[0].stamp.slice(0, 10));
+  const end = new Date(range.to || rows.at(-1).stamp.slice(0, 10));
+  const days = (end - start) / 86400000;
+  const size = days > 730 ? 4 : days > 60 ? 7 : days > 0 ? 10 : 13;
+  const points = new Map();
+  if (size === 4) start.setUTCMonth(0, 1);
+  if (size === 7) start.setUTCDate(1);
+  do {
+    const date = start.toISOString().slice(0, 10);
+    const label = start.toLocaleDateString('id-ID', {
+      timeZone: 'UTC',
+      ...(size === 4
+        ? { year: 'numeric' }
+        : size === 7
+          ? { month: 'short', year: '2-digit' }
+          : { day: 'numeric', month: 'short' }),
+    });
+    if (size === 13) {
+      for (let hour = 0; hour < 24; hour++) {
+        const h = String(hour).padStart(2, '0');
+        points.set(date + ' ' + h, entry(date + ' ' + h, h + ':00'));
+      }
+    } else points.set(date.slice(0, size), entry(date.slice(0, size), label));
+    if (size === 4) start.setUTCFullYear(start.getUTCFullYear() + 1);
+    else if (size === 7) start.setUTCMonth(start.getUTCMonth() + 1);
+    else start.setUTCDate(start.getUTCDate() + 1);
+  } while (start <= end);
+  for (const row of rows) {
+    const item = points.get(row.stamp.slice(0, size));
+    if (item) {
+      item.count += row.count;
+      item.revenue += row.revenue;
+    }
   }
-  const maxCount = Math.max(1, ...items.map((i) => Number(i.count) || 0));
+  return [...points.values()];
+}
 
+function Bars({ items }) {
+  const max = Math.max(...items.map((i) => i[1]), 1);
   return (
-    <div className="space-y-2.5">
-      {items.map((item) => {
-        const count = Number(item.count) || 0;
-        const pct = Math.round((count / maxCount) * 100);
-        const label = String(item[labelKey] || '-').replace(/_/g, ' ');
-        return (
-          <div key={label} className="space-y-1">
-            <div className="flex justify-between text-xs">
-              <span className="font-semibold text-stone-700 capitalize">{label}</span>
-              <span className="font-bold text-charcoal-900">{count} order</span>
-            </div>
-            <div className="h-2 rounded-full bg-stone-100 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-brand-600 transition-all duration-300"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
+    <div className="space-y-4">
+      {items.map(([name, n], i) => (
+        <div key={name}>
+          <div className="mb-2 flex justify-between gap-2 text-xs">
+            <span>{name}</span>
+            <b>{n}</b>
           </div>
-        );
-      })}
+          <div className="ds-track">
+            <div style={{ width: (n / max) * 100 + '%', background: colors[i % colors.length] }} />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
-export default function DsAnalyticsPanel() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const loadAnalytics = useCallback(async () => {
-    try {
-      setLoading(true);
-      const res = await api.get('/admin/analytics', { portal: 'admin' });
-      if (res.data?.data?.total_orders == null) throw new Error('Data analitik belum tersedia.');
-      setData(res.data.data);
-      setError(null);
-    } catch (err) {
-      setError(err.message || 'Gagal memuat analitik operasional.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  usePolling(loadAnalytics, 7000);
-
-  if (loading && !data) {
-    return (
-      <div className="bg-white rounded-2xl border border-stone-200 p-10 text-center text-xs text-stone-500">
-        Memuat wawasan analitik DS Samarinda...
+function Trend({ rows, range }) {
+  const [key, set] = useState('count');
+  const money = key === 'revenue';
+  return (
+    <section className="ds-panel">
+      <div className="ds-title mb-5">
+        <h2>Tren {money ? 'omzet' : 'pesanan'}</h2>
+        <div className="ds-pills">
+          {[
+            ['count', 'Pesanan'],
+            ['revenue', 'Omzet'],
+          ].map(([k, name]) => (
+            <button key={k} aria-pressed={key === k} onClick={() => set(k)}>
+              {name}
+            </button>
+          ))}
+        </div>
       </div>
-    );
-  }
+      <ResponsiveContainer width="100%" height={218}>
+        <AreaChart data={series(rows, range)} margin={{ top: 6, right: 16, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="ds-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={colors[0]} stopOpacity=".24" />
+              <stop offset="100%" stopColor={colors[0]} stopOpacity=".01" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid strokeDasharray="4 5" vertical={false} stroke="#e8e9eb" />
+          <XAxis {...axis} dataKey="label" minTickGap={22} tickMargin={10} />
+          <YAxis
+            {...axis}
+            allowDecimals={false}
+            width={money ? 56 : 28}
+            tickFormatter={(x) => short.format(x)}
+          />
+          <Tooltip formatter={(v) => [money ? formatRupiah(v) : v, money ? 'Omzet jasa' : 'Pesanan']} />
+          <Area
+            type="linear"
+            dataKey={key}
+            stroke={colors[0]}
+            strokeWidth={2.5}
+            fill="url(#ds-area)"
+            dot={false}
+            isAnimationActive={false}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </section>
+  );
+}
 
-  if (error && !data) {
-    return (
-      <div role="alert" className="bg-red-50 border border-red-200 rounded-2xl p-6 text-xs text-red-700 text-center">
-        <p>{error}</p>
-        <button type="button" onClick={loadAnalytics} className="mt-2 font-bold underline">Coba lagi</button>
+function Charts({ data: d, range, onReviews }) {
+  const r = d.reviews;
+  const districts = d.by_district.filter((s) => s.district !== 'Belum tercatat');
+  const unrecorded = d.by_district.find((s) => s.district === 'Belum tercatat');
+  const ratings = [
+    ['Positif', r.positive, '#268064'],
+    ['Negatif', r.negative, '#ca4747'],
+    ['Hanya bintang', r.stars_only, '#eda624'],
+  ];
+  const servicesData = d.by_service.map((s) => ({
+    name: services[s.service_type] || s.service_type,
+    count: s.count,
+  }));
+  return (
+    <>
+      <div className="ds-grid">
+        {[
+          ['Total pesanan', d.total_orders],
+          ['Pesanan selesai', d.completed],
+          ['Omzet jasa lunas', formatRupiah(d.revenue)],
+          ['Rata-rata rating', r.count ? r.average_rating.toLocaleString('id-ID') + ' / 5' : '—'],
+        ].map(([label, value]) => (
+          <div className="ds-stat" key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+          </div>
+        ))}
       </div>
-    );
-  }
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
+        <Trend rows={d.trend} range={range} />
+        <section className="ds-panel">
+          <h2>Pesanan per layanan</h2>
+          <div className="relative my-2">
+            <ResponsiveContainer width="100%" height={140}>
+              <PieChart>
+                <Pie
+                  data={servicesData}
+                  dataKey="count"
+                  innerRadius={49}
+                  outerRadius={67}
+                  paddingAngle={2}
+                  isAnimationActive={false}
+                >
+                  {servicesData.map(({ name }, i) => (
+                    <Cell fill={colors[i % colors.length]} key={name} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+            <b className="pointer-events-none absolute inset-0 grid place-items-center text-xl">
+              {d.total_orders}
+            </b>
+          </div>
+          {servicesData.map(({ name, count }, i) => (
+            <div key={name} className="ds-row">
+              <i style={{ background: colors[i % colors.length] }} />
+              {name}
+              <b>{count}</b>
+            </div>
+          ))}
+        </section>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="ds-panel">
+          <h2 className="mb-5">
+            Jam pemesanan <small>WITA</small>
+          </h2>
+          <ResponsiveContainer width="100%" height={180}>
+            <BarChart data={d.by_hour} margin={{ top: 5, right: 14 }}>
+              <CartesianGrid vertical={false} strokeDasharray="4 5" />
+              <XAxis {...axis} dataKey="hour" tickFormatter={(s) => s.slice(0, 2)} minTickGap={9} />
+              <YAxis {...axis} width={28} allowDecimals={false} />
+              <Tooltip />
+              <Bar
+                dataKey="count"
+                name="Pesanan"
+                fill={colors[0]}
+                radius={[4, 4, 0, 0]}
+                isAnimationActive={false}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </section>
+        <section className="ds-panel">
+          <h2 className="mb-5">Kecamatan teratas</h2>
+          <Bars items={districts.slice(0, 5).map((s) => [s.district, s.count])} />
+          {unrecorded && (
+            <p className="mt-4 text-xs text-stone-600">{unrecorded.count} pesanan tanpa data kecamatan.</p>
+          )}
+        </section>
+      </div>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <section className="ds-panel">
+          <h2>Penilaian pelanggan</h2>
+          <button className="ds-row w-full" onClick={onReviews}>
+            <Star size={16} fill="#fbb654" stroke="#cf7510" />
+            {r.count} penilaian <b>Lihat semua</b>
+            <ArrowUpRight size={15} />
+          </button>
+          <div className="ds-track my-3">
+            {ratings.map(([label, n, color]) => (
+              <div key={label} style={{ width: (n / (r.count || 1)) * 100 + '%', background: color }} />
+            ))}
+          </div>
+          {ratings.map(([label, n, color]) => (
+            <div key={label} className="ds-row">
+              <i style={{ background: color }} />
+              {label}
+              <b>{n}</b>
+            </div>
+          ))}
+        </section>
+        <section className="ds-panel">
+          <h2>Pembayaran lunas</h2>
+          {d.payments.map(({ method, count }) => (
+            <div key={method} className="ds-row">
+              {method === 'QRIS_DIGITAL' ? 'QRIS' : 'Tunai'}
+              <b>{count}</b>
+            </div>
+          ))}
+          <div className="ds-row border-t pt-3">
+            Total<b>{d.paid_count}</b>
+          </div>
+          <p className="mt-3 text-xs text-stone-600">
+            Omzet dihitung dari biaya jasa, tanpa uang belanja titipan.
+          </p>
+        </section>
+        <section className="ds-panel">
+          <h2>Penyesuaian harga</h2>
+          <div className="ds-row">
+            Harga berubah
+            <b>
+              {d.adjusted} dari {d.comparable}
+            </b>
+          </div>
+          <div className="ds-row">
+            Persentase
+            <b>{d.comparable ? d.pricing_accuracy.adjustment_rate_pct.toLocaleString('id-ID') + '%' : '—'}</b>
+          </div>
+          <div className="ds-row">
+            Rata-rata selisih<b>{d.adjusted ? formatRupiah(d.difference) : '—'}</b>
+          </div>
+          <p className="mt-3 text-xs text-stone-600">Hanya pesanan selesai yang punya estimasi awal.</p>
+        </section>
+      </div>
+    </>
+  );
+}
 
-  const accuracy = data?.pricing_accuracy || {
-    adjusted_orders: 0,
-    adjustment_rate_pct: 0,
-    avg_abs_diff_idr: 0,
-  };
-  const hourly = data?.by_hour || [];
-  const reviews = data?.reviews;
-  const classified = reviews ? reviews.positive + reviews.negative : 0;
-  const positivePct = classified ? Math.round(100 * reviews.positive / classified) : 0;
-  const maxHour = Math.max(1, ...hourly.map((h) => Number(h.count) || 0));
-
+export default function DsAnalyticsPanel({ onReviews }) {
+  const [fields, set] = useState({});
+  const range = dateParams(fields);
+  const { data, fallback } = useReport('analytics', {
+    ...range,
+    service: fields.service,
+    method: fields.method,
+  });
+  const change = (key, v) => set((f) => ({ ...f, [key]: v }));
   return (
     <div className="space-y-5">
-      {error && <p role="status" className="text-xs text-amber-800">Pembaruan tertunda. Menampilkan data terakhir.</p>}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-            <BarChart3 className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-extrabold text-charcoal-900">
-              Analitik Pesanan
-            </h2>
-            <p className="text-[11px] text-stone-500">
-              Pola permintaan di Samarinda dan perubahan biaya jasa dari {data?.total_orders || 0} pesanan.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={loadAnalytics}
-          disabled={loading}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Muat Ulang</span>
-        </button>
+      <div className="ds-title">
+        <h1>Analitik</h1>
+        <small>Berdasarkan tanggal pesanan · WITA</small>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-          <div className="flex items-center gap-2 text-stone-500 text-[11px] font-bold uppercase">
-            <Target className="w-4 h-4 text-emerald-600" />
-            <span>Tingkat Penyesuaian Lapangan</span>
-          </div>
-          <p className="text-2xl font-black text-charcoal-900 mt-1">{accuracy.adjustment_rate_pct}%</p>
-          <span className="text-[11px] text-stone-500">
-            {accuracy.adjusted_orders} dari {data?.total_orders || 0} pesanan mengalami penyesuaian harga
-          </span>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-          <div className="flex items-center gap-2 text-stone-500 text-[11px] font-bold uppercase">
-            <BarChart3 className="w-4 h-4 text-brand-600" />
-            <span>Rata-Rata Selisih Harga</span>
-          </div>
-          <p className="text-xl break-words sm:text-2xl font-black text-brand-600 mt-1">{formatRupiah(accuracy.avg_abs_diff_idr)}</p>
-          <span className="text-[11px] text-stone-500">
-            Rata-rata selisih absolut antara estimasi dan biaya jasa akhir, hanya untuk pesanan yang harganya berubah.
-          </span>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
-          <div className="flex items-center gap-2 text-stone-500 text-[11px] font-bold uppercase">
-            <MapPin className="w-4 h-4 text-blue-600" />
-            <span>Kecamatan Teraktif</span>
-          </div>
-          <p className="text-xl font-black text-charcoal-900 mt-1 break-words">
-            {data?.by_district?.[0]?.district || '-'}
-          </p>
-          <span className="text-[11px] text-stone-500">
-            {data?.by_district?.[0]?.count || 0} pesanan tercatat di wilayah ini
-          </span>
-        </div>
-      </div>
-
-      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-        <h3 className="flex items-center gap-2 text-sm font-extrabold">
-          <Star aria-hidden="true" className="h-4 w-4 fill-amber-400 text-amber-500" />
-          Penilaian pelanggan
-        </h3>
-        {reviews?.count ? (
-          <>
-            <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-stone-600">
-              <strong className="text-2xl font-black text-charcoal-900">
-                {reviews.average_rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}/5
-              </strong>
-              dari {reviews.count} penilaian
-            </div>
-            {classified > 0 && (
-              <div className="space-y-2 text-xs text-stone-700">
-                <p>{positivePct}% positif dari {classified} ulasan yang sudah dianalisis.</p>
-                <div aria-hidden="true" className="flex h-2 overflow-hidden rounded-full bg-rose-500">
-                  <div className="bg-emerald-600" style={{ width: (100 * reviews.positive / classified) + '%' }} />
-                </div>
-              </div>
-            )}
-            <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
-              {[
-                ['Sentimen positif', reviews.positive, 'bg-emerald-50 text-emerald-900'],
-                ['Sentimen negatif', reviews.negative, 'bg-rose-50 text-rose-900'],
-                ['Menunggu hasil', reviews.pending, 'bg-amber-50 text-amber-900'],
-                ['Hanya bintang', reviews.stars_only, 'bg-stone-100 text-stone-700'],
-              ].map(([label, count, color]) => (
-                <div key={label} className={`rounded-xl p-3 ${color}`}>
-                  <dt>{label}</dt>
-                  <dd className="mt-1 text-lg font-bold">{count}</dd>
-                </div>
-              ))}
-            </dl>
-            {(reviews.needs_manual_review > 0 || reviews.pending > 0) && (
-              <p className="text-xs leading-relaxed text-stone-600">
-                {reviews.needs_manual_review > 0 && <strong>{reviews.needs_manual_review} ulasan perlu diperiksa. </strong>}
-                Buka Pesanan → Selesai → Rincian untuk membaca ulasan
-                {reviews.pending > 0 && ' atau mencoba lagi analisis yang tertunda'}.
-              </p>
-            )}
-          </>
-        ) : <p className="text-xs text-stone-500">Belum ada penilaian pelanggan.</p>}
-      </section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
-            <MapPin className="w-4 h-4 text-brand-600" />
-            <span>Sebaran Order per Kecamatan Samarinda</span>
-          </h3>
-          <HorizontalBarList
-            items={data?.by_district}
-            labelKey="district"
-            emptyText="Belum ada data kecamatan tercatat."
-          />
-        </div>
-
-        <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
-            <BarChart3 className="w-4 h-4 text-brand-600" />
-            <span>Proporsi Layanan Terpopuler</span>
-          </h3>
-          <HorizontalBarList
-            items={data?.by_service}
-            labelKey="service_type"
-            emptyText="Belum ada data layanan tercatat."
-          />
-        </div>
-      </div>
-
-      <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-3">
-        <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
-          <Clock className="w-4 h-4 text-brand-600" />
-          <span>Jam Ramai Pesanan (WITA / Asia-Makassar)</span>
-        </h3>
-        {hourly.length === 0 ? (
-          <p className="text-xs text-stone-400 py-4 text-center">Belum ada distribusi jam pesanan.</p>
-        ) : (
-          <div className="flex items-end gap-2 overflow-x-auto pt-4 pb-1 min-h-[120px]">
-            {hourly.map((slot) => {
-              const count = Number(slot.count) || 0;
-              const heightPx = Math.max(12, Math.round((count / maxHour) * 80));
-              return (
-                <div key={slot.hour} className="flex flex-col items-center gap-1 min-w-[44px]">
-                  <span className="text-[10px] font-bold text-charcoal-900">{count}</span>
-                  <div
-                    className="w-6 rounded-t-md bg-brand-600/90 transition-all"
-                    style={{ height: `${heightPx}px` }}
-                    title={`${slot.hour} WITA: ${count} pesanan`}
-                  />
-                  <span className="text-[10px] font-mono text-stone-500">{slot.hour}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      <Filters fields={fields} change={change}>
+        <Choice
+          label="Pembayaran"
+          value={fields.method}
+          options={{ all: 'Semua pembayaran', COD: 'Tunai', QRIS_DIGITAL: 'QRIS' }}
+          onChange={(v) => change('method', v)}
+        />
+      </Filters>
+      {range.from > range.to ? (
+        <p role="alert">Periksa urutan tanggal.</p>
+      ) : !data ? (
+        fallback
+      ) : data.total_orders ? (
+        <Charts data={data} range={range} onReviews={onReviews} />
+      ) : (
+        <div className="ds-panel">Belum ada pesanan untuk filter ini.</div>
+      )}
     </div>
   );
 }
