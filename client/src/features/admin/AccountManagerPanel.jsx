@@ -208,6 +208,11 @@ export default function AccountManagerPanel({ currentAdminId }) {
                       <td className="py-3 px-4">
                         <span className="font-bold text-charcoal-900 block">{u.name}</span>
                         <span className="text-[11px] font-mono text-stone-400">@{u.username}</span>
+                        {u.role === 'MITRA' && (
+                          <span className="block text-xs font-semibold text-stone-600">
+                            {u.rating == null ? 'Belum dinilai' : `Rata-rata ${Number(u.rating).toLocaleString('id-ID', { minimumFractionDigits: 1 })}/5`}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 px-4">
                         <span

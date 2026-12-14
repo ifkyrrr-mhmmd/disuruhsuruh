@@ -5,13 +5,12 @@ import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
+import { useAdminOrderDetail } from '../../hooks/useAdminOrderDetail';
 import { isCleaningServiceType } from '../order/constants';
-
 import FinalizeOrderDetails from './FinalizeOrderDetails';
 
 export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
-  const [detail, setDetail] = useState(null);
-  const [loadingDetail, setLoadingDetail] = useState(true);
+  const { detail, error: loadError, retry } = useAdminOrderDetail(order?.id);
   const [decision, setDecision] = useState('approve_mitra');
   const [overridePrice, setOverridePrice] = useState('');
   const [overrideReason, setOverrideReason] = useState('');
@@ -19,47 +18,21 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
+  const mitraPrice = Number(detail?.mitra_predicted_price) || 0;
+  const manualOnly = detail?.requires_survey || !mitraPrice;
+
   useEffect(() => {
-    if (!order) return;
-    let cancelled = false;
-    setDecision('approve_mitra');
-    setOverridePrice(String(Math.round(Number(order.mitra_predicted_price || order.initial_estimated_price) || 0)));
-    setOverrideReason('');
+    setConfirmOpen(false);
     setError(null);
-
-    const load = async () => {
-      try {
-        setLoadingDetail(true);
-        const res = await api.get(`/admin/orders/${order.id}`, { portal: 'admin' });
-        if (!cancelled) {
-          const data = res.data?.data || order;
-          setDetail(data);
-          if (data.requires_survey) {
-            setDecision('override');
-            setOverridePrice('');
-          } else {
-            setOverridePrice(String(Math.round(Number(data.mitra_predicted_price || data.initial_estimated_price) || 0)));
-          }
-        }
-      } catch {
-        if (!cancelled) setDetail(order);
-      } finally {
-        if (!cancelled) setLoadingDetail(false);
-      }
-    };
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [order]);
+    setOverrideReason('');
+    setDecision(manualOnly ? 'override' : 'approve_mitra');
+    setOverridePrice(manualOnly ? '' : String(mitraPrice));
+  }, [order?.id, manualOnly, mitraPrice]);
 
   if (!order) return null;
 
   const active = detail || order;
   const isCleaning = isCleaningServiceType(active.service_type);
-  const needsSurvey = isCleaning && active.requires_survey;
-  const mitraPrice = needsSurvey ? Number(active.mitra_predicted_price) : (Number(active.mitra_predicted_price) || Number(active.initial_estimated_price) || 0);
   const reimbursement = Number(active.items_reimbursement_amount) || 0;
   const resolvedServicePrice = decision === 'override' ? Math.round(Number(overridePrice) || 0) : mitraPrice;
   const totalPayable = resolvedServicePrice + reimbursement;
@@ -106,24 +79,31 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
   return (
     <>
       <Dialog open={Boolean(order)} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-w-xl space-y-4">
-          <DialogHeader>
-            <DialogTitle>Finalisasi Harga Penyesuaian Lapangan</DialogTitle>
+        <DialogContent className="max-w-xl max-h-[90dvh] space-y-4 break-words scroll-pb-28">
+          <DialogHeader className="pr-8">
+            <DialogTitle>Finalisasi Harga</DialogTitle>
             <DialogDescription>
               Resi {active.nano_id} · Mitra: {active.assigned_mitra_name || active.mitra_user_name || '-'}
             </DialogDescription>
           </DialogHeader>
 
-          {loadingDetail ? (
+          {loadError ? (
+            <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+              <p>{loadError}</p>
+              <button type="button" className="mt-2 font-bold underline" onClick={retry}>Coba lagi</button>
+            </div>
+          ) : !detail ? (
             <div className="p-6 text-center text-xs text-stone-500 flex items-center justify-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>Memuat rincian pesanan…</span>
             </div>
+          ) : detail.status !== 'AWAITING_FINAL_PRICE' ? (
+            <p role="alert" className="text-sm text-amber-900">Status pesanan sudah berubah. Tutup dialog dan muat ulang pesanan.</p>
           ) : (
             <form onSubmit={handleTriggerConfirm} className="space-y-4">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <FinalizeOrderDetails detail={active.details?.initial} />
-                <FinalizeOrderDetails detail={active.details?.actual} actual />
+                <FinalizeOrderDetails detail={active.details.initial || active.dynamic_payload} />
+                <FinalizeOrderDetails detail={active.details.actual} actual />
               </div>
 
               {active.mitra_adjustment_notes && (
@@ -135,24 +115,28 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
 
               <div className="p-3.5 bg-brand-50/60 border border-brand-200 rounded-xl grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <span className="text-[10px] text-stone-500 font-bold uppercase block">Estimasi Awal</span>
+                  <span className="text-[10px] text-stone-500 font-bold uppercase block">Estimasi jasa awal</span>
                   <span className="font-bold text-stone-700">
                     {isCleaning && !Number(active.initial_estimated_price) ? 'Menunggu survei' : formatRupiah(active.initial_estimated_price)}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-brand-700 font-bold uppercase block">{isCleaning ? 'Hasil Perhitungan' : 'Prediksi'}</span>
-                  <span className="font-black text-brand-700 text-sm">{needsSurvey ? 'Harga ditentukan admin' : formatRupiah(mitraPrice)}</span>
+                  <span className="text-[10px] text-brand-700 font-bold uppercase block">Pengajuan biaya jasa</span>
+                  <span className="font-black text-brand-700 text-sm">{manualOnly ? 'Ditentukan Admin' : formatRupiah(mitraPrice)}</span>
                 </div>
                 {reimbursement > 0 && (
                   <div className="col-span-2 pt-1 border-t border-brand-200/70 text-[11px] text-stone-700">
-                    Ditambah biaya belanja sesuai struk: <strong>{formatRupiah(reimbursement)}</strong>
+                    Biaya belanja sesuai struk <strong>{formatRupiah(reimbursement)}</strong>
                   </div>
                 )}
               </div>
 
-              {needsSurvey ? (
-                <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Masukkan harga yang sudah dikonfirmasi berdasarkan hasil survei.</p>
+              {manualOnly ? (
+                <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+                  {active.requires_survey
+                    ? 'Masukkan harga yang sudah dikonfirmasi berdasarkan hasil survei.'
+                    : 'Masukkan biaya jasa yang sudah dikonfirmasi dengan pelanggan.'}
+                </p>
               ) : <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -164,7 +148,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{isCleaning ? 'Setujui Harga' : 'Setujui Prediksi'}</span>
+                  <span>Setujui Harga Mitra</span>
                 </button>
                 <button
                   type="button"
@@ -176,7 +160,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   }`}
                 >
                   <SlidersHorizontal className="w-4 h-4 text-brand-600 shrink-0" />
-                  <span>Sesuaikan Harga Manual</span>
+                  <span>Ubah Harga Jasa</span>
                 </button>
               </div>}
 
@@ -193,7 +177,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                       required
                       value={overridePrice}
                       onValueChange={setOverridePrice}
-                      className="w-full text-sm font-bold bg-white border border-stone-300 rounded-xl p-2.5"
+                      className="w-full text-base sm:text-sm font-bold bg-white border border-stone-300 rounded-xl p-2.5"
                     />
                   </div>
                   <div>
@@ -205,10 +189,11 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                       type="text"
                       required
                       minLength={3}
+                      maxLength={500}
                       placeholder="Contoh: Pembulatan diskon pelanggan setia sesuai kesepakatan WA"
                       value={overrideReason}
                       onChange={(e) => setOverrideReason(e.target.value)}
-                      className="w-full text-xs sm:text-sm bg-white border border-stone-300 rounded-xl p-2.5"
+                      className="w-full text-base sm:text-sm bg-white border border-stone-300 rounded-xl p-2.5"
                     />
                   </div>
                 </div>
@@ -221,10 +206,10 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                 </div>
               )}
 
-              <div className="flex items-center justify-between pt-2 border-t border-stone-100">
-                <div className="text-xs">
+              <div className="sticky bottom-0 flex flex-col gap-2 border-t border-stone-200 bg-white py-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-xs sm:block">
                   <span className="text-stone-500 block">Total tagihan</span>
-                  <span className="text-base font-black text-brand-600">{needsSurvey && !resolvedServicePrice ? 'Belum ditentukan' : formatRupiah(totalPayable)}</span>
+                  <span className="text-base font-black text-brand-600">{!resolvedServicePrice ? 'Belum ditentukan' : formatRupiah(totalPayable)}</span>
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -236,10 +221,10 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
                   </button>
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow disabled:opacity-50"
+                    disabled={submitting || !resolvedServicePrice}
+                    className="flex-1 px-3 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow disabled:opacity-50"
                   >
-                    Terbitkan Tagihan Final
+                    Terbitkan Tagihan
                   </button>
                 </div>
               </div>

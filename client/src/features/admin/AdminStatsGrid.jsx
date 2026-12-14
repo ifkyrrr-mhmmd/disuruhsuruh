@@ -5,7 +5,7 @@ import { formatRupiah } from '../../lib/utils';
 export default function AdminStatsGrid({ stats }) {
   const cards = [
     {
-      label: 'Pending Review',
+      label: 'Perlu Ditinjau',
       value: stats.pending_review ?? stats.pending ?? 0,
       icon: Clock,
       boxClass: 'bg-amber-50 text-amber-600',
@@ -44,22 +44,22 @@ export default function AdminStatsGrid({ stats }) {
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
       {cards.map((card) => {
         const Icon = card.icon;
         return (
           <div
             key={card.label}
-            className="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-3"
+            className="bg-white p-2.5 sm:p-3.5 rounded-2xl border border-stone-200 shadow-sm flex items-center gap-3"
           >
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${card.boxClass}`}>
+            <div className={`w-9 h-9 rounded-xl hidden sm:flex lg:hidden xl:flex items-center justify-center shrink-0 ${card.boxClass}`}>
               <Icon className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] text-stone-400 uppercase font-bold block truncate">
+              <span className="text-[10px] text-stone-500 uppercase font-bold block">
                 {card.label}
               </span>
-              <span className={`font-black text-charcoal-900 block truncate ${card.valueClass || 'text-xl'}`}>
+              <span className={`font-black text-charcoal-900 block break-words ${card.valueClass || 'text-xl'}`}>
                 {card.value}
               </span>
             </div>

@@ -1,6 +1,7 @@
 import { customAlphabet } from 'nanoid';
 import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
+import { findReview, getReviewSummaries } from '../repositories/orderReview.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 import aiLogRepo from '../repositories/aiLog.repository.js';
 import userRepo from '../repositories/user.repository.js';
@@ -16,8 +17,16 @@ const needsCleaningQuote = (order, details) => cleaningRequiresSurvey({
   ...order, service_details: details?.actual || details?.initial || order.dynamic_payload,
 }) || (isCleaningService(order.service_type) && order.status === 'AWAITING_FINAL_PRICE' && !order.mitra_predicted_price);
 
-export const listAdminOrders = async (filters) => {
-  return orderV2Repo.listOrdersV2(filters);
+const activeStatuses = ['CONFIRMED', 'PAYMENT_CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS'];
+const refundStatuses = ['REFUND_REQUESTED', 'REFUNDED'];
+
+export const listAdminOrders = async ({ status, ...filters } = {}) => {
+  if (status === 'ACTIVE') status = activeStatuses;
+  if (status === 'REFUND') status = refundStatuses;
+  const orders = await orderV2Repo.listOrdersV2({ ...filters, status });
+  const completedIds = orders.filter((o) => o.status === 'COMPLETED').map((o) => o.id);
+  const reviews = await getReviewSummaries(completedIds);
+  return orders.map((order) => ({ ...order, review: reviews.get(order.id) ?? null }));
 };
 
 export const getAdminOrderDetail = async (orderId) => {
@@ -26,10 +35,11 @@ export const getAdminOrderDetail = async (orderId) => {
     throw new NotFoundError('Pesanan tidak ditemukan.');
   }
 
-  const [details, payment, aiLogs] = await Promise.all([
+  const [details, payment, aiLogs, review] = await Promise.all([
     orderDetailRepo.findDetailsByOrderId({ orderId: order.id, serviceType: order.service_type }),
     paymentRepo.findLatestByOrderId(order.id),
     aiLogRepo.listAiLogsByOrderId(order.id),
+    order.status === 'COMPLETED' ? findReview(order.id) : null,
   ]);
 
   return {
@@ -39,6 +49,7 @@ export const getAdminOrderDetail = async (orderId) => {
     details,
     payment,
     ai_logs: aiLogs,
+    review,
   };
 };
 
@@ -306,7 +317,8 @@ export const getAdminStatsV2 = async () => {
     pending_review: all.filter((o) => o.status === 'PENDING_REVIEW').length,
     awaiting_final_price: all.filter((o) => o.status === 'AWAITING_FINAL_PRICE').length,
     awaiting_payment: all.filter((o) => o.status === 'AWAITING_PAYMENT').length,
-    active: all.filter((o) => ['CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS'].includes(o.status)).length,
+    active: all.filter((o) => activeStatuses.includes(o.status)).length,
+    refund: all.filter((o) => refundStatuses.includes(o.status)).length,
     completed: all.filter((o) => o.status === 'COMPLETED').length,
     refund_requested: all.filter((o) => o.status === 'REFUND_REQUESTED').length,
     revenue_idr: all
@@ -316,26 +328,40 @@ export const getAdminStatsV2 = async () => {
 };
 
 export const getAdminAnalytics = async () => {
-  const all = await orderV2Repo.listOrdersV2({ limit: 5000 });
+  const all = await listAdminOrders({ limit: 5000 });
 
   const byDistrict = {};
   const byService = {};
   const byHour = {};
   let adjustedCount = 0;
   let totalAbsDiff = 0;
+  let ratingSum = 0;
+  const reviews = { count: 0, positive: 0, negative: 0, pending: 0, stars_only: 0, needs_manual_review: 0 };
+  const hourFormatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Makassar',
+    hour: '2-digit',
+    hour12: false,
+  });
 
   for (const order of all) {
+    const review = order.review;
+    if (review) {
+      reviews.count += 1;
+      ratingSum += review.rating;
+      if (!review.has_text) reviews.stars_only += 1;
+      else if (review.sentiment === 'positive') reviews.positive += 1;
+      else if (review.sentiment === 'negative') reviews.negative += 1;
+      else reviews.pending += 1;
+      if (review.needs_manual_review) reviews.needs_manual_review += 1;
+    }
+
     const dist = order.dropoff_district || 'Belum Terpetakan';
     byDistrict[dist] = (byDistrict[dist] || 0) + 1;
 
     const svc = order.service_type || 'unknown';
     byService[svc] = (byService[svc] || 0) + 1;
 
-    const witaHour = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Makassar',
-      hour: '2-digit',
-      hour12: false,
-    }).format(new Date(order.created_at));
+    const witaHour = hourFormatter.format(new Date(order.created_at));
     const hourKey = `${witaHour === '24' ? '00' : witaHour}:00`;
     byHour[hourKey] = (byHour[hourKey] || 0) + 1;
 
@@ -349,6 +375,7 @@ export const getAdminAnalytics = async () => {
 
   return {
     total_orders: all.length,
+    reviews: { ...reviews, average_rating: reviews.count ? Math.round(ratingSum * 10 / reviews.count) / 10 : null },
     by_district: Object.entries(byDistrict)
       .map(([district, count]) => ({ district, count }))
       .sort((a, b) => b.count - a.count),

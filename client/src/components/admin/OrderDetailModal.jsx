@@ -1,11 +1,22 @@
 import React, { useState } from 'react';
 import { formatRupiah, createWaLink } from '../../lib/utils';
-import { X, ExternalLink, Copy, Check, MessageCircle, MapPin, Calendar, Clock, DollarSign, Package } from 'lucide-react';
+import { X, Copy, Check, MessageCircle } from 'lucide-react';
+import { useAdminOrderDetail } from '../../hooks/useAdminOrderDetail';
+import OrderReviewDetail from '../../features/admin/OrderReviewDetail';
+import FinalizeOrderDetails from '../../features/admin/FinalizeOrderDetails';
+import { isCleaningServiceType, PAYMENT_STATUS_LABELS } from '../../features/order/constants';
 
-export default function OrderDetailModal({ order, onClose }) {
+export default function OrderDetailModal({ order: summary, onClose }) {
+  const { detail, error, retry } = useAdminOrderDetail(summary?.id, summary?.review);
+  const order = detail || summary;
   const [copied, setCopied] = useState(false);
 
   if (!order) return null;
+
+  const isFinal = ['AWAITING_PAYMENT', 'COMPLETED'].includes(order.status);
+  const isCleaning = isCleaningServiceType(order.service_type);
+  const waitingForSurvey = isCleaning && !isFinal && order.requires_survey;
+  const reimbursement = Number(order.items_reimbursement_amount) || 0;
 
   const handleCopyTrackLink = () => {
     const fullUrl = `${window.location.origin}/track/${order.nano_id}`;
@@ -21,7 +32,7 @@ export default function OrderDetailModal({ order, onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 bg-charcoal-950/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto animate-scaleUp">
+      <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere] animate-scaleUp">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
@@ -42,7 +53,7 @@ export default function OrderDetailModal({ order, onClose }) {
         </div>
 
         {/* Basic Info */}
-        <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        <div className="grid sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
           <div>
             <span className="text-slate-400 block text-[10px] uppercase font-bold">Layanan</span>
             <span className="font-bold text-slate-800 capitalize">{order.service_type.replace('_', ' ')}</span>
@@ -69,13 +80,13 @@ export default function OrderDetailModal({ order, onClose }) {
           </div>
           <div>
             <span className="text-slate-400 block text-[10px] uppercase font-bold">Metode / Status Bayar</span>
-            <span className="font-bold text-slate-800">{order.payment_method} ({order.payment_status})</span>
+            <span className="font-bold text-slate-800">{order.payment_method === 'QRIS_DIGITAL' ? 'QRIS' : 'Tunai (COD)'} ({PAYMENT_STATUS_LABELS[order.payment_status] || order.payment_status})</span>
           </div>
         </div>
 
         {/* Addresses */}
         <div className="space-y-2 text-xs">
-          {order.pickup_address && (
+          {!isCleaning && order.pickup_address && (
             <div className="flex items-start gap-2">
               <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                 A
@@ -92,145 +103,51 @@ export default function OrderDetailModal({ order, onClose }) {
               B
             </span>
             <div>
-              <span className="text-slate-400 block text-[10px]">Titik Antar:</span>
+              <span className="text-slate-400 block text-[10px]">{isCleaning ? 'Lokasi pengerjaan' : 'Alamat tujuan'}</span>
               <span className="text-slate-800 font-medium">{order.dropoff_address}</span>
             </div>
           </div>
         </div>
 
-        {/* Dynamic Payload Content scoped strictly to service_type */}
-        {order.dynamic_payload && Object.keys(order.dynamic_payload).length > 0 && (
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1.5">
-            <span className="text-slate-500 font-bold block text-[10px] uppercase tracking-wider">
-              Variabel Khusus ({order.service_type.replace('_', ' ')}):
-            </span>
-
-            {order.service_type === 'antar_barang' && (
-              <>
-                <p>
-                  <strong>Berat Paket:</strong> {order.dynamic_payload.item_weight_kg || 2} kg
-                </p>
-                {order.dynamic_payload.item_notes && (
-                  <p>
-                    <strong>Catatan Kurir:</strong> {order.dynamic_payload.item_notes}
-                  </p>
-                )}
-              </>
-            )}
-
-            {order.service_type === 'titip_beli' && (
-              <>
-                {order.dynamic_payload.shopping_list && (
-                  <div>
-                    <strong className="block mb-0.5">Daftar Belanja:</strong>
-                    <div className="bg-white p-2 rounded border border-slate-200 whitespace-pre-line text-slate-700">
-                      {order.dynamic_payload.shopping_list}
-                    </div>
-                  </div>
-                )}
-                <p>
-                  <strong>Estimasi Uang Belanja:</strong> {formatRupiah(order.dynamic_payload.estimated_items_cost || 0)}
-                </p>
-                {order.dynamic_payload.out_of_stock_preference && (
-                  <p>
-                    <strong>Preferensi Stok Habis:</strong>{' '}
-                    {order.dynamic_payload.out_of_stock_preference === 'call_customer'
-                      ? 'Telepon/WA konfirmasi'
-                      : order.dynamic_payload.out_of_stock_preference === 'buy_available'
-                      ? 'Beli yang tersedia saja'
-                      : 'Batalkan seluruh pesanan'}
-                  </p>
-                )}
-                {order.dynamic_payload.is_traditional_market && (
-                  <p>
-                    <strong>Lokasi Belanja:</strong> Pasar Tradisional (Pasar Segiri/Pagi)
-                  </p>
-                )}
-                {order.dynamic_payload.additional_stores_count > 0 && (
-                  <p>
-                    <strong>Toko Tambahan:</strong> +{order.dynamic_payload.additional_stores_count} Toko
-                  </p>
-                )}
-              </>
-            )}
-
-            {order.service_type === 'bersih_rumah' && (
-              <>
-                <p>
-                  <strong>Tipe Properti:</strong>{' '}
-                  {order.dynamic_payload.property_type === 'kos'
-                    ? 'Kosan Mahasiswa / Kamar'
-                    : order.dynamic_payload.property_type === 'rumah'
-                    ? 'Rumah Kontrakan / Tinggal'
-                    : 'Kantor / Ruko'}
-                </p>
-                <p>
-                  <strong>Durasi Pengerjaan:</strong> {order.dynamic_payload.duration_hours || 2} Jam
-                </p>
-                <p>
-                  <strong>Paket Kebersihan:</strong>{' '}
-                  {order.dynamic_payload.cleaning_intensity === 'deep_clean'
-                    ? 'Deep Clean (Kerak Kamar Mandi/WC & Dapur)'
-                    : order.dynamic_payload.cleaning_intensity === 'standar'
-                    ? 'Standar Menyeluruh'
-                    : 'Rutin / Ringan'}
-                </p>
-                {Array.isArray(order.dynamic_payload.cleaning_areas) && order.dynamic_payload.cleaning_areas.length > 0 && (
-                  <p>
-                    <strong>Fokus Area:</strong>{' '}
-                    {order.dynamic_payload.cleaning_areas
-                      .map((a) =>
-                        a === 'kamar_tidur'
-                          ? 'Kamar Tidur'
-                          : a === 'kamar_mandi'
-                          ? 'Kamar Mandi / WC'
-                          : a === 'dapur'
-                          ? 'Dapur'
-                          : 'Ruang Tamu / Teras'
-                      )
-                      .join(', ')}
-                  </p>
-                )}
-                {order.dynamic_payload.cleaner_gender_preference && (
-                  <p>
-                    <strong>Preferensi Gender Mitra:</strong>{' '}
-                    {order.dynamic_payload.cleaner_gender_preference === 'wanita'
-                      ? 'Mitra Wanita (Kos Putri)'
-                      : order.dynamic_payload.cleaner_gender_preference === 'pria'
-                      ? 'Mitra Pria'
-                      : 'Bebas'}
-                  </p>
-                )}
-                <p>
-                  <strong>Peralatan:</strong>{' '}
-                  {order.dynamic_payload.equipment_preference === 'pemilik_sedia'
-                    ? 'Disediakan Pemilik Rumah'
-                    : 'Mitra Membawa Peralatan Standar'}
-                </p>
-                {order.dynamic_payload.cleaning_notes && (
-                  <p>
-                    <strong>Instruksi Khusus:</strong> {order.dynamic_payload.cleaning_notes}
-                  </p>
-                )}
-              </>
-            )}
+        {error ? (
+          <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">
+            <p>{error}</p>
+            <button type="button" className="mt-2 font-bold underline" onClick={retry}>Coba lagi</button>
           </div>
+        ) : !detail ? (
+          <p role="status" className="text-sm text-stone-600">Memuat rincian pesanan.</p>
+        ) : (
+          <>
+            {order.status === 'COMPLETED' && (
+              <OrderReviewDetail review={order.review} />
+            )}
+            <div className={order.details.actual ? 'grid gap-3 sm:grid-cols-2' : ''}>
+              <FinalizeOrderDetails detail={order.details.initial || order.dynamic_payload} />
+              {order.details.actual && <FinalizeOrderDetails detail={order.details.actual} actual />}
+            </div>
+            {order.custom_service_notes && <p className="text-sm">{order.custom_service_notes}</p>}
+            {order.mitra_adjustment_notes && <p className="text-sm">Catatan Mitra · {order.mitra_adjustment_notes}</p>}
+
+            <div className="space-y-2 rounded-xl border border-brand-200 bg-brand-50/60 p-3.5 text-xs">
+              {(order.status === 'AWAITING_FINAL_PRICE' || Number(order.final_price) !== Number(order.initial_estimated_price)) && (
+                <p>Estimasi awal jasa · {isCleaning && !Number(order.initial_estimated_price)
+                  ? 'Perlu survei' : formatRupiah(order.initial_estimated_price)}</p>
+              )}
+              {waitingForSurvey ? (
+                <p>Menunggu konfirmasi Admin</p>
+              ) : order.status === 'AWAITING_FINAL_PRICE' ? (
+                <p>Pengajuan biaya jasa · {formatRupiah(order.mitra_predicted_price)}</p>
+              ) : (
+                <p>{isFinal ? 'Biaya jasa final' : 'Biaya jasa saat ini'} · {formatRupiah(order.final_price)}</p>
+              )}
+              {order.service_type === 'titip_beli' && (
+                <p>Biaya belanja sesuai struk · {isFinal || reimbursement > 0 ? formatRupiah(reimbursement) : 'Belum diinput'}</p>
+              )}
+              {isFinal && <p className="border-t border-brand-200 pt-2 text-sm font-bold">Total tagihan · {formatRupiah(order.total_payable)}</p>}
+              {order.price_override_reason && <p>Alasan perubahan harga · {order.price_override_reason}</p>}
+            </div>
+          </>
         )}
-
-        {/* Pricing Info */}
-        <div className="p-3.5 bg-brand-50/60 border border-brand-200 rounded-xl flex justify-between items-center text-xs">
-          <div>
-            <span className="text-slate-500 block text-[11px]">Harga Awal: {formatRupiah(order.initial_estimated_price)}</span>
-            <span className="font-extrabold text-charcoal-900 text-sm">
-              Harga Final: {formatRupiah(order.final_price)}
-            </span>
-          </div>
-          {order.price_override_reason && (
-            <span className="text-[11px] font-semibold text-brand-800 bg-brand-100 px-2 py-1 rounded">
-              Override: {order.price_override_reason}
-            </span>
-          )}
-        </div>
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-2 pt-2">

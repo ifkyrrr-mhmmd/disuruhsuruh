@@ -74,14 +74,21 @@ export const TANK_CAPACITIES = [
   { id: '1100-1500 L', label: '1.100-1.500 L', priceLabel: 'Rp250.000' },
   { id: '1600-2000 L', label: '1.600-2.000 L', priceLabel: 'Rp300.000' },
   { id: '2100-3000 L', label: '2.100-3.000 L', priceLabel: 'Rp400.000' },
-  { id: '>3000 L', label: '>3.000 L', priceLabel: 'Survei / Custom' },
+  { id: '>3000 L', label: '>3.000 L', priceLabel: 'Perlu survei' },
 ];
 
 export const TANK_DIRT_LEVELS = [
   { id: 'normal', label: 'Normal', extra: 'Harga standar', desc: 'Endapan ringan, lendir tipis.' },
-  { id: 'kotor_berat', label: 'Kotor Berat', extra: '+Rp50rb-100rb/unit', desc: 'Lumut, lendir, endapan tebal, bau.' },
-  { id: 'ekstrem', label: 'Ekstrem', extra: 'Survei / Custom', desc: 'Lumpur sangat tebal atau kontaminasi berat.' },
+  { id: 'kotor_berat', label: 'Kotor Berat', extra: '+Rp50.000–Rp100.000 per unit', desc: 'Lumut tebal, endapan atau bau menyengat.' },
+  { id: 'ekstrem', label: 'Ekstrem', extra: 'Perlu survei', desc: 'Lumpur sangat tebal atau kontaminasi berat.' },
 ];
+
+export const PAYMENT_STATUS_LABELS = {
+  UNPAID: 'Belum dibayar',
+  PAID: 'Lunas',
+  EXPIRED: 'Kedaluwarsa',
+  REFUNDED: 'Dana dikembalikan',
+};
 
 export const isCleaningServiceType = (serviceType) =>
   serviceType === 'cleaning_rumah' || serviceType === 'cleaning_tandon' || serviceType === 'bersih_rumah';

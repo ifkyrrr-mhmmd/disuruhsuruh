@@ -1,11 +1,11 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, ClipboardList, Users } from 'lucide-react';
 import api from '../../lib/api';
 import { useAuth } from '../../hooks/useAuth';
 import { usePolling } from '../../hooks/usePolling';
 import { useAudioAlert } from '../../hooks/useAudioAlert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/Select';
 import OrderDetailModal from '../../components/admin/OrderDetailModal';
 import ModernAlertDialog from '../../components/ui/ModernAlertDialog';
 import AdminHeader from './AdminHeader';
@@ -18,21 +18,15 @@ import ManualOrderModal from './ManualOrderModal';
 import AccountManagerPanel from './AccountManagerPanel';
 import DsAnalyticsPanel from './DsAnalyticsPanel';
 
-const INITIAL_STATS = {
-  total: 0,
-  pending_review: 0,
-  awaiting_final_price: 0,
-  awaiting_payment: 0,
-  active: 0,
-  completed: 0,
-  refund_requested: 0,
-  revenue_idr: 0,
-};
+const PAGE_SIZE = 50;
 
 export default function AdminDashboardPage() {
   const [mainSection, setMainSection] = useState('ORDERS');
-  const [orders, setOrders] = useState([]);
-  const [stats, setStats] = useState(INITIAL_STATS);
+  const [orders, setOrders] = useState(null);
+  const [stats, setStats] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [page, setPage] = useState(0);
+  const requestId = useRef(0);
   const [activeTab, setActiveTab] = useState('ALL');
   const [selectedDetailOrder, setSelectedDetailOrder] = useState(null);
   const [selectedAssignOrder, setSelectedAssignOrder] = useState(null);
@@ -40,40 +34,57 @@ export default function AdminDashboardPage() {
   const [selectedCancelOrder, setSelectedCancelOrder] = useState(null);
   const [showManualModal, setShowManualModal] = useState(false);
   const [alertModal, setAlertModal] = useState(null);
-  const previousCountRef = useRef({ orders: 0, finalize: 0 });
+  const previousCountRef = useRef(null);
 
   const { user, logout } = useAuth('admin');
   const { play, isMuted, toggleMute } = useAudioAlert(false);
   const navigate = useNavigate();
 
-  const fetchData = useCallback(async () => {
-    try {
-      const [ordersRes, statsRes] = await Promise.all([
-        api.get('/admin/orders', { portal: 'admin' }),
-        api.get('/admin/stats', { portal: 'admin' }),
-      ]);
+  const fetchData = useCallback(async (tab = activeTab, pageIndex = page) => {
+    const request = ++requestId.current;
+    // Ambil satu pesanan ekstra untuk mengecek apakah masih ada halaman berikutnya.
+    const params = new URLSearchParams({ limit: PAGE_SIZE + 1, offset: pageIndex * PAGE_SIZE });
+    if (tab !== 'ALL') params.set('status', tab);
+    const [orderResult, statsResult] = await Promise.allSettled([
+      api.get(`/admin/orders?${params}`, { portal: 'admin' }),
+      api.get('/admin/stats', { portal: 'admin' }),
+    ]);
+    if (request !== requestId.current) return;
+    if ([orderResult, statsResult].some((res) => [401, 403].includes(res.reason?.status))) {
+      await logout();
+      navigate('/admin/login', { replace: true });
+      return;
+    }
 
-      const fetchedOrders = ordersRes.data?.data?.orders || [];
-      const fetchedStats = statsRes.data?.data || INITIAL_STATS;
-      const finalizeCount = Number(fetchedStats.awaiting_final_price) || 0;
+    const fetchedOrders = orderResult.value?.data?.data?.orders;
+    const fetchedStats = statsResult.value?.data?.data;
+    const failed = [];
+    if (Array.isArray(fetchedOrders)) setOrders(fetchedOrders);
+    else {
+      setOrders((previous) => previous?.length ? previous : null);
+      failed.push('daftar pesanan');
+    }
 
-      if (
-        (previousCountRef.current.orders > 0 && fetchedOrders.length > previousCountRef.current.orders) ||
-        (previousCountRef.current.orders > 0 && finalizeCount > previousCountRef.current.finalize)
-      ) {
+    if (fetchedStats?.total != null) {
+      const prev = previousCountRef.current;
+      if (prev && (fetchedStats.total > prev.total || fetchedStats.awaiting_final_price > prev.awaiting_final_price)) {
         play('alert');
       }
-      previousCountRef.current = { orders: fetchedOrders.length, finalize: finalizeCount };
-
-      setOrders(fetchedOrders);
+      previousCountRef.current = fetchedStats;
       setStats(fetchedStats);
-    } catch (err) {
-      if (err.status === 401 || err.status === 403) {
-        await logout();
-        navigate('/admin/login', { replace: true });
-      }
+    } else {
+      failed.push('ringkasan pesanan');
     }
-  }, [logout, navigate, play]);
+    setLoadError(failed.length ? `Gagal memuat ${failed.join(' dan ')}. Periksa koneksi Anda. Data sebelumnya mungkin masih tampil.` : '');
+  }, [activeTab, page, logout, navigate, play]);
+
+  const changePage = (tab, pageIndex = 0) => {
+    setActiveTab(tab);
+    setPage(pageIndex);
+    setOrders(null);
+    setLoadError('');
+    fetchData(tab, pageIndex);
+  };
 
   usePolling(fetchData, 7000, { enabled: true, immediate: true });
 
@@ -102,82 +113,77 @@ export default function AdminDashboardPage() {
     navigate('/admin/login', { replace: true });
   };
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
-      if (activeTab === 'ALL') return true;
-      if (activeTab === 'PENDING') return order.status === 'PENDING_REVIEW';
-      if (activeTab === 'FINALIZE') return order.status === 'AWAITING_FINAL_PRICE';
-      if (activeTab === 'AWAITING_PAYMENT') return order.status === 'AWAITING_PAYMENT';
-      if (activeTab === 'ACTIVE') {
-        return ['CONFIRMED', 'PAYMENT_CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS'].includes(order.status);
-      }
-      if (activeTab === 'COMPLETED') return order.status === 'COMPLETED';
-      if (activeTab === 'REFUND') {
-        return order.status === 'REFUND_REQUESTED' || order.status === 'REFUNDED';
-      }
-      return true;
-    });
-  }, [orders, activeTab]);
-
   const orderFilterTabs = [
-    { id: 'ALL', label: `Semua (${orders.length})` },
-    { id: 'PENDING', label: `Pending (${stats.pending_review ?? 0})` },
-    { id: 'FINALIZE', label: `Butuh Finalisasi (${stats.awaiting_final_price ?? 0})` },
-    { id: 'ACTIVE', label: `Aktif (${stats.active ?? 0})` },
-    { id: 'AWAITING_PAYMENT', label: `Menunggu Bayar (${stats.awaiting_payment ?? 0})` },
-    { id: 'COMPLETED', label: `Selesai (${stats.completed ?? 0})` },
-    { id: 'REFUND', label: `Refund (${stats.refund_requested ?? 0})` },
+    { id: 'ALL', label: 'Semua', count: stats?.total },
+    { id: 'PENDING_REVIEW', label: 'Perlu Ditinjau', count: stats?.pending_review },
+    { id: 'AWAITING_FINAL_PRICE', label: 'Butuh Finalisasi', count: stats?.awaiting_final_price },
+    { id: 'ACTIVE', label: 'Aktif', count: stats?.active },
+    { id: 'AWAITING_PAYMENT', label: 'Menunggu Bayar', count: stats?.awaiting_payment },
+    { id: 'COMPLETED', label: 'Selesai', count: stats?.completed },
+    { id: 'REFUND', label: 'Refund', count: stats?.refund },
   ];
+  const filterLabel = ({ label, count }) => count == null ? label : `${label} (${count})`;
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-charcoal-900 pb-20 font-sans">
-      <AdminHeader
-        adminName={user?.name}
-        isMuted={isMuted}
-        onToggleMute={toggleMute}
-        onOpenManualModal={() => setShowManualModal(true)}
-        onRefresh={fetchData}
-        onExportCsv={handleExportCsv}
-        onLogout={handleLogout}
-      />
+    <div className="bg-white bg-[radial-gradient(ellipse_at_50%_44%,rgba(255,226,201,0.32)_0%,transparent_58%)] text-stone-900 font-sans">
+      <Tabs value={mainSection} onValueChange={setMainSection} orientation="vertical" className="min-h-screen md:pl-56">
+        <AdminHeader
+          adminName={user?.name}
+          isMuted={isMuted}
+          onToggleMute={toggleMute}
+          onOpenManualModal={() => setShowManualModal(true)}
+          onRefresh={() => fetchData()}
+          onExportCsv={handleExportCsv}
+          onLogout={handleLogout}
+        />
 
-      <main className="max-w-7xl mx-auto px-4 pt-6 space-y-6">
-        <Tabs value={mainSection} onValueChange={setMainSection} className="space-y-5">
-          <TabsList className="bg-white p-1.5 rounded-2xl border border-stone-200 shadow-sm w-fit">
-            <TabsTrigger value="ORDERS" className="inline-flex items-center gap-1.5 border-transparent">
-              <ClipboardList className="w-3.5 h-3.5" />
-              <span>Operasional Pesanan</span>
-            </TabsTrigger>
-            <TabsTrigger value="ACCOUNTS" className="inline-flex items-center gap-1.5 border-transparent">
-              <Users className="w-3.5 h-3.5" />
-              <span>Kelola Akun</span>
-            </TabsTrigger>
-            <TabsTrigger value="ANALYTICS" className="inline-flex items-center gap-1.5 border-transparent">
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>DS Analytics</span>
-            </TabsTrigger>
-          </TabsList>
+        <main className="max-w-7xl mx-auto px-4 pt-6 pb-20">
+          <TabsContent value="ORDERS" className="space-y-4">
+            {loadError && (
+              <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                <p>{loadError}</p>
+                <button type="button" onClick={() => fetchData()} className="mt-2 font-bold underline">Coba lagi</button>
+              </div>
+            )}
+            {stats && <AdminStatsGrid stats={stats} />}
 
-          <TabsContent value="ORDERS" className="space-y-5">
-            <AdminStatsGrid stats={stats} />
-
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList>
+            <div className="lg:hidden">
+              <Select value={activeTab} onValueChange={(tab) => changePage(tab)}>
+                <SelectTrigger aria-label="Filter status pesanan"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {orderFilterTabs.map((tab) => (
+                    <SelectItem key={tab.id} value={tab.id}>{filterLabel(tab)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Tabs className="hidden lg:block" value={activeTab} onValueChange={(tab) => changePage(tab)}>
+              <TabsList className="flex-wrap" aria-label="Filter status pesanan">
                 {orderFilterTabs.map((tab) => (
-                  <TabsTrigger key={tab.id} value={tab.id}>
-                    {tab.label}
-                  </TabsTrigger>
+                  <TabsTrigger key={tab.id} value={tab.id}>{filterLabel(tab)}</TabsTrigger>
                 ))}
               </TabsList>
             </Tabs>
 
-            <OrderTableV2
-              orders={filteredOrders}
-              onViewDetail={setSelectedDetailOrder}
-              onAssignMitra={setSelectedAssignOrder}
-              onFinalizePrice={setSelectedFinalizeOrder}
-              onCancelOrder={setSelectedCancelOrder}
-            />
+            {!orders && !loadError && <p role="status" className="text-sm text-stone-600">Memuat pesanan.</p>}
+            {orders && (
+              <OrderTableV2
+                orders={orders.slice(0, PAGE_SIZE)}
+                onViewDetail={setSelectedDetailOrder}
+                onAssignMitra={setSelectedAssignOrder}
+                onFinalizePrice={setSelectedFinalizeOrder}
+                onCancelOrder={setSelectedCancelOrder}
+              />
+            )}
+            {(page > 0 || orders?.length > PAGE_SIZE) && (
+              <nav aria-label="Halaman pesanan" className="flex items-center justify-between gap-2 text-xs font-bold">
+                <button type="button" className="rounded-xl bg-white border p-2.5 disabled:opacity-50"
+                  disabled={page === 0} onClick={() => changePage(activeTab, page - 1)}>Sebelumnya</button>
+                <span>Halaman {page + 1}</span>
+                <button type="button" className="rounded-xl bg-white border p-2.5 disabled:opacity-50"
+                  disabled={!orders || orders.length <= PAGE_SIZE} onClick={() => changePage(activeTab, page + 1)}>Selanjutnya</button>
+              </nav>
+            )}
           </TabsContent>
 
           <TabsContent value="ACCOUNTS">
@@ -187,12 +193,12 @@ export default function AdminDashboardPage() {
           <TabsContent value="ANALYTICS">
             <DsAnalyticsPanel />
           </TabsContent>
-        </Tabs>
-      </main>
+        </main>
+      </Tabs>
 
       {selectedDetailOrder && (
         <OrderDetailModal
-          order={selectedDetailOrder}
+          order={orders?.find((order) => order.id === selectedDetailOrder.id) ?? selectedDetailOrder}
           onClose={() => setSelectedDetailOrder(null)}
         />
       )}
@@ -233,7 +239,7 @@ export default function AdminDashboardPage() {
       <ManualOrderModal
         isOpen={showManualModal}
         onClose={() => setShowManualModal(false)}
-        onSuccess={fetchData}
+        onSuccess={() => fetchData()}
       />
 
       <ModernAlertDialog

@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { BarChart3, Clock, MapPin, RefreshCw, Target } from 'lucide-react';
+import React, { useCallback, useState } from 'react';
+import { BarChart3, Clock, MapPin, RefreshCw, Star, Target } from 'lucide-react';
+import { usePolling } from '../../hooks/usePolling';
 import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
 
@@ -42,9 +43,10 @@ export default function DsAnalyticsPanel() {
   const loadAnalytics = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
       const res = await api.get('/admin/analytics', { portal: 'admin' });
-      setData(res.data?.data || null);
+      if (res.data?.data?.total_orders == null) throw new Error('Data analitik belum tersedia.');
+      setData(res.data.data);
+      setError(null);
     } catch (err) {
       setError(err.message || 'Gagal memuat analitik operasional.');
     } finally {
@@ -52,9 +54,7 @@ export default function DsAnalyticsPanel() {
     }
   }, []);
 
-  useEffect(() => {
-    loadAnalytics();
-  }, [loadAnalytics]);
+  usePolling(loadAnalytics, 7000);
 
   if (loading && !data) {
     return (
@@ -64,10 +64,11 @@ export default function DsAnalyticsPanel() {
     );
   }
 
-  if (error) {
+  if (error && !data) {
     return (
-      <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-xs text-red-700 text-center">
-        {error}
+      <div role="alert" className="bg-red-50 border border-red-200 rounded-2xl p-6 text-xs text-red-700 text-center">
+        <p>{error}</p>
+        <button type="button" onClick={loadAnalytics} className="mt-2 font-bold underline">Coba lagi</button>
       </div>
     );
   }
@@ -78,28 +79,31 @@ export default function DsAnalyticsPanel() {
     avg_abs_diff_idr: 0,
   };
   const hourly = data?.by_hour || [];
+  const reviews = data?.reviews;
   const maxHour = Math.max(1, ...hourly.map((h) => Number(h.count) || 0));
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
+      {error && <p role="status" className="text-xs text-amber-800">Pembaruan tertunda. Menampilkan data terakhir.</p>}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
             <BarChart3 className="w-4 h-4" />
           </div>
           <div>
             <h2 className="text-sm font-extrabold text-charcoal-900">
-              Wawasan Operasional & DS Analytics
+              Analitik Pesanan
             </h2>
             <p className="text-[11px] text-stone-500">
-              Ringkasan pola permintaan Samarinda dan akurasi estimasi tarif AI/SOP dari {data?.total_orders || 0} pesanan.
+              Pola permintaan di Samarinda dan perubahan biaya jasa dari {data?.total_orders || 0} pesanan.
             </p>
           </div>
         </div>
         <button
           type="button"
           onClick={loadAnalytics}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700"
+          disabled={loading}
+          className="inline-flex shrink-0 items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-xs font-bold text-stone-700"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Muat Ulang</span>
@@ -123,9 +127,9 @@ export default function DsAnalyticsPanel() {
             <BarChart3 className="w-4 h-4 text-brand-600" />
             <span>Rata-Rata Selisih Harga</span>
           </div>
-          <p className="text-2xl font-black text-brand-600 mt-1">{formatRupiah(accuracy.avg_abs_diff_idr)}</p>
+          <p className="text-xl break-words sm:text-2xl font-black text-brand-600 mt-1">{formatRupiah(accuracy.avg_abs_diff_idr)}</p>
           <span className="text-[11px] text-stone-500">
-            Selisih absolut rata-rata estimasi awal vs final
+            Rata-rata selisih absolut antara estimasi dan biaya jasa akhir, hanya untuk pesanan yang harganya berubah.
           </span>
         </div>
 
@@ -134,7 +138,7 @@ export default function DsAnalyticsPanel() {
             <MapPin className="w-4 h-4 text-blue-600" />
             <span>Kecamatan Teraktif</span>
           </div>
-          <p className="text-xl font-black text-charcoal-900 mt-1 truncate">
+          <p className="text-xl font-black text-charcoal-900 mt-1 break-words">
             {data?.by_district?.[0]?.district || '-'}
           </p>
           <span className="text-[11px] text-stone-500">
@@ -142,6 +146,39 @@ export default function DsAnalyticsPanel() {
           </span>
         </div>
       </div>
+
+      <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+        <h3 className="flex items-center gap-2 text-sm font-extrabold">
+          <Star aria-hidden="true" className="h-4 w-4 fill-amber-400 text-amber-500" />
+          Penilaian pelanggan
+        </h3>
+        {reviews?.count ? (
+          <>
+            <div className="flex flex-wrap items-baseline gap-x-2 text-xs text-stone-600">
+              <strong className="text-2xl font-black text-charcoal-900">
+                {reviews.average_rating.toLocaleString('id-ID', { minimumFractionDigits: 1 })}/5
+              </strong>
+              dari {reviews.count} penilaian
+            </div>
+            <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+              {[
+                ['Sentimen positif', reviews.positive, 'bg-emerald-50 text-emerald-900'],
+                ['Sentimen negatif', reviews.negative, 'bg-rose-50 text-rose-900'],
+                ['Menunggu hasil', reviews.pending, 'bg-amber-50 text-amber-900'],
+                ['Hanya bintang', reviews.stars_only, 'bg-stone-100 text-stone-700'],
+              ].map(([label, count, color]) => (
+                <div key={label} className={`rounded-xl p-3 ${color}`}>
+                  <dt>{label}</dt>
+                  <dd className="mt-1 text-lg font-bold">{count}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs text-stone-600">
+              {reviews.needs_manual_review} ulasan perlu ditinjau manual. Buka Operasional Pesanan → Selesai → Rincian untuk membaca ulasan dan hasil analisis otomatis.
+            </p>
+          </>
+        ) : <p className="text-xs text-stone-500">Belum ada penilaian pelanggan.</p>}
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm space-y-3">

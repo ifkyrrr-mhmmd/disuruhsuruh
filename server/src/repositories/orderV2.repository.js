@@ -198,18 +198,19 @@ export const atomicUpdateOrder = async ({ id, expectedStatus, mitraId = null, up
 };
 
 export const listOrdersV2 = async ({ status, district, serviceType, mitraId, scope, limit = 50, offset = 0 } = {}) => {
+  const statuses = Array.isArray(status) ? status : [status];
   const activeMitraStatuses = ['MITRA_ASSIGNED', 'IN_PROGRESS', 'AWAITING_FINAL_PRICE', 'AWAITING_PAYMENT'];
   const historyMitraStatuses = ['COMPLETED', 'CANCELLED_BY_ADMIN', 'REFUND_REQUESTED', 'REFUNDED'];
 
   if (!pool) {
     let rows = Array.from(memoryOrdersV2.values());
-    if (status) rows = rows.filter((o) => o.status === status);
+    if (status) rows = rows.filter((o) => statuses.includes(o.status));
     if (district) rows = rows.filter((o) => o.dropoff_district === district);
     if (serviceType) rows = rows.filter((o) => o.service_type === serviceType);
     if (mitraId) rows = rows.filter((o) => o.mitra_id === mitraId);
     if (scope === 'active') rows = rows.filter((o) => activeMitraStatuses.includes(o.status));
     if (scope === 'history') rows = rows.filter((o) => historyMitraStatuses.includes(o.status));
-    rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || b.id.localeCompare(a.id));
     return rows.slice(offset, offset + limit);
   }
 
@@ -217,8 +218,8 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
   const params = [];
 
   if (status) {
-    params.push(status);
-    clauses.push(`o.status = $${params.length}`);
+    params.push(statuses);
+    clauses.push(`o.status = ANY($${params.length}::order_status[])`);
   }
   if (district) {
     params.push(district);
@@ -248,7 +249,7 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
      FROM orders o
      LEFT JOIN users u ON o.mitra_id = u.id
      ${where}
-     ORDER BY o.created_at DESC
+     ORDER BY o.created_at DESC, o.id DESC
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params
   );

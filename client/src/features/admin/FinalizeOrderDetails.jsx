@@ -31,7 +31,9 @@ const VALUE_LABELS = {
   motor: 'Motor', mobil: 'Mobil', normal: 'Biasa', reguler: 'Biasa', urgent: 'Mendesak',
   standard: 'Biasa', heavy: 'Berat', sederhana: 'Sederhana', 'sedang/banyak': 'Sedang / banyak',
   'sulit/khusus': 'Sulit / khusus', 'light cleaning': 'Ringan', 'general cleaning': 'Sedang',
-  'heavy cleaning': 'Berat', kotor_berat: 'Sangat kotor', ekstrem: 'Ekstrem',
+  'heavy cleaning': 'Berat', kotor_berat: 'Kotor berat', ekstrem: 'Ekstrem',
+  kos: 'Kos', rumah: 'Rumah', kantor: 'Kantor / ruko',
+  bawah: 'Bawah / halaman', atap: 'Atap / dak', menara: 'Menara',
   bebas: 'Bebas', wanita: 'Perempuan', pria: 'Laki-laki',
 };
 
@@ -43,6 +45,7 @@ export default function FinalizeOrderDetails({ detail, actual = false }) {
     const value = detail?.[key];
     if (value == null || value === '' || value === '-') return [];
     if (actual && (key === 'estimated_items_cost' || (key === 'shopping_location' && detail.shopping_address))) return [];
+    if (key === 'estimated_items_cost' && !Number(value)) return [];
     if (key === 'estimated_items_cost') return [[label, formatRupiah(value)]];
     if (key === 'route_distance_km') {
       return [[detail.route_is_estimate ? 'Perkiraan jarak toko ke pelanggan' : label, `${numberFormat.format(value)} km`]];
