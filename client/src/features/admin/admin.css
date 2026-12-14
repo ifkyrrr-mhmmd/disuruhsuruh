@@ -1,3 +1,7 @@
+html:has(.ds-analytics-tab[data-state='active']) {
+  overflow-x: clip;
+}
+
 .ds-admin {
   background: #f6f7f9;
   min-height: 100dvh;

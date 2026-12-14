@@ -264,7 +264,7 @@ export default function AdminDashboardPage() {
             <AccountManagerPanel currentAdminId={user?.id} />
           </TabsContent>
 
-          <TabsContent value="ANALYTICS">
+          <TabsContent value="ANALYTICS" className="ds-analytics-tab">
             <React.Suspense fallback={<p>Memuat grafik…</p>}>
               <DsAnalyticsPanel onReviews={() => setMainSection('REVIEWS')} />
             </React.Suspense>

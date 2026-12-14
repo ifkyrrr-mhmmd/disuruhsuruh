@@ -87,11 +87,11 @@ function Trend({ rows, range }) {
   return (
     <section className="ds-panel">
       <div className="ds-title mb-5">
-        <h2>Tren {money ? 'omzet' : 'pesanan'}</h2>
+        <h2>Tren {money ? 'pendapatan' : 'pesanan'}</h2>
         <div className="ds-pills">
           {[
             ['count', 'Pesanan'],
-            ['revenue', 'Omzet'],
+            ['revenue', 'Pendapatan'],
           ].map(([k, name]) => (
             <button key={k} aria-pressed={key === k} onClick={() => set(k)}>
               {name}
@@ -115,7 +115,7 @@ function Trend({ rows, range }) {
             width={money ? 56 : 28}
             tickFormatter={(x) => short.format(x)}
           />
-          <Tooltip formatter={(v) => [money ? formatRupiah(v) : v, money ? 'Omzet jasa' : 'Pesanan']} />
+          <Tooltip formatter={(v) => [money ? formatRupiah(v) : v, money ? 'Pendapatan' : 'Pesanan']} />
           <Area
             type="linear"
             dataKey={key}
@@ -150,7 +150,7 @@ function Charts({ data: d, range, onReviews }) {
         {[
           ['Total pesanan', d.total_orders],
           ['Pesanan selesai', d.completed],
-          ['Omzet jasa lunas', formatRupiah(d.revenue)],
+          ['Pendapatan', formatRupiah(d.revenue)],
           ['Rata-rata rating', r.count ? r.average_rating.toLocaleString('id-ID') + ' / 5' : '—'],
         ].map(([label, value]) => (
           <div className="ds-stat" key={label}>
@@ -255,8 +255,8 @@ function Charts({ data: d, range, onReviews }) {
           <div className="ds-row border-t pt-3">
             Total<b>{d.paid_count}</b>
           </div>
-          <p className="mt-3 text-xs text-stone-600">
-            Omzet dihitung dari biaya jasa, tanpa uang belanja titipan.
+          <p className="mt-3 text-center text-xs text-stone-600">
+            Pendapatan mencakup biaya jasa yang sudah lunas, di luar uang belanja titipan.
           </p>
         </section>
         <section className="ds-panel">
@@ -274,7 +274,7 @@ function Charts({ data: d, range, onReviews }) {
           <div className="ds-row">
             Rata-rata selisih<b>{d.adjusted ? formatRupiah(d.difference) : '—'}</b>
           </div>
-          <p className="mt-3 text-xs text-stone-600">Hanya pesanan selesai yang punya estimasi awal.</p>
+          <p className="mt-3 text-center text-xs text-stone-600">Hanya pesanan selesai yang punya estimasi awal.</p>
         </section>
       </div>
     </>
@@ -292,10 +292,7 @@ export default function DsAnalyticsPanel({ onReviews }) {
   const change = (key, v) => set((f) => ({ ...f, [key]: v }));
   return (
     <div className="space-y-5">
-      <div className="ds-title">
-        <h1>Analitik</h1>
-        <small>Berdasarkan tanggal pesanan · WITA</small>
-      </div>
+      <h1>Analitik</h1>
       <Filters fields={fields} change={change}>
         <Choice
           label="Pembayaran"
