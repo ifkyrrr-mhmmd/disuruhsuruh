@@ -223,54 +223,59 @@ function Charts({ data: d, range, onReviews }) {
           )}
         </section>
       </div>
-      <div className="grid gap-4 xl:grid-cols-3">
-        <section className="ds-panel">
-          <h2>Penilaian pelanggan</h2>
-          <button className="ds-row w-full" onClick={onReviews}>
-            <Star size={16} fill="#fbb654" stroke="#cf7510" />
-            {r.count} penilaian <b>Lihat semua</b>
-            <ArrowUpRight size={15} />
-          </button>
-          <div className="ds-track my-3">
-            {ratings.map(([label, n, color]) => (
-              <div key={label} style={{ width: (n / (r.count || 1)) * 100 + '%', background: color }} />
-            ))}
-          </div>
+      <section className="ds-panel">
+        <h2>Penilaian pelanggan</h2>
+        <button className="ds-row w-full" onClick={onReviews}>
+          <Star size={16} fill="#fbb654" stroke="#cf7510" />
+          {r.count} penilaian <b>Lihat semua</b>
+          <ArrowUpRight size={15} />
+        </button>
+        <div className="ds-track my-3">
           {ratings.map(([label, n, color]) => (
-            <div key={label} className="ds-row">
-              <i style={{ background: color }} />
-              {label}
-              <b>{n}</b>
-            </div>
+            <div key={label} style={{ width: (n / (r.count || 1)) * 100 + '%', background: color }} />
           ))}
-        </section>
+        </div>
+        {ratings.map(([label, n, color]) => (
+          <div key={label} className="ds-row">
+            <i style={{ background: color }} />
+            {label}
+            <b>{n}</b>
+          </div>
+        ))}
+      </section>
+      <div className="grid gap-4 sm:grid-cols-2">
         <section className="ds-panel">
           <h2>Pembayaran lunas</h2>
-          {d.payments.map(({ method, count }) => (
+          {[
+            ['COD', 'Tunai'],
+            ['QRIS_DIGITAL', 'QRIS'],
+          ].map(([method, label]) => (
             <div key={method} className="ds-row">
-              {method === 'QRIS_DIGITAL' ? 'QRIS' : 'Tunai'}
-              <b>{count}</b>
+              {label}
+              <b>{d.payments.find((payment) => payment.method === method)?.count ?? 0}</b>
             </div>
           ))}
           <div className="ds-row border-t pt-3">
-            Total<b>{d.paid_count}</b>
+            Total pesanan lunas<b>{d.paid_count}</b>
           </div>
         </section>
         <section className="ds-panel">
           <h2>Penyesuaian harga</h2>
           <div className="ds-row">
-            Harga berubah
-            <b>
-              {d.adjusted} dari {d.comparable}
-            </b>
+            Pesanan dengan harga berubah<b>{d.adjusted}</b>
           </div>
           <div className="ds-row">
-            Persentase
+            Pesanan selesai dengan estimasi awal<b>{d.comparable}</b>
+          </div>
+          <div className="ds-row border-t pt-3">
+            Persentase harga berubah
             <b>{d.comparable ? d.pricing_accuracy.adjustment_rate_pct.toLocaleString('id-ID') + '%' : '—'}</b>
           </div>
-          <div className="ds-row">
-            Rata-rata selisih<b>{d.adjusted ? formatRupiah(d.difference) : '—'}</b>
-          </div>
+          {d.adjusted > 0 && (
+            <div className="ds-row">
+              Rata-rata selisih<b>{formatRupiah(d.difference)}</b>
+            </div>
+          )}
         </section>
       </div>
     </>
