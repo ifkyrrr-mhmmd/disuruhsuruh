@@ -255,9 +255,6 @@ function Charts({ data: d, range, onReviews }) {
           <div className="ds-row border-t pt-3">
             Total<b>{d.paid_count}</b>
           </div>
-          <p className="mt-3 text-center text-xs text-stone-600">
-            Pendapatan mencakup biaya jasa yang sudah lunas, di luar uang belanja titipan.
-          </p>
         </section>
         <section className="ds-panel">
           <h2>Penyesuaian harga</h2>
@@ -274,7 +271,6 @@ function Charts({ data: d, range, onReviews }) {
           <div className="ds-row">
             Rata-rata selisih<b>{d.adjusted ? formatRupiah(d.difference) : '—'}</b>
           </div>
-          <p className="mt-3 text-center text-xs text-stone-600">Hanya pesanan selesai yang punya estimasi awal.</p>
         </section>
       </div>
     </>
