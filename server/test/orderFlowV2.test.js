@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
+import { DEFAULT_ADMIN_PHONE, createTrackingWaLink, formatWaPhone } from '../src/utils/whatsapp.js';
 
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = 'postgresql://neondb_owner:npg_xxxx@ep-xxxx/neondb';
@@ -658,4 +659,72 @@ test('Tandon yang wajib survei menunggu harga manual sebelum tagihan diterbitkan
   const tracking = await api(`/orders/${nano_id}`);
   assert.equal(tracking.body.data.pricing.survey_pending, false);
   assert.equal(tracking.body.data.pricing.total_payable, 390000);
+});
+
+test('Harga jasa manual Admin dipertahankan saat Mitra menerbitkan tagihan', async () => {
+  const manual = await api('/admin/orders/manual', {
+    method: 'POST', token: adminToken,
+    body: {
+      service_type: 'cleaning_rumah', customer_name: 'Pelanggan Uji', customer_phone: '081200000038',
+      dropoff_address: 'Jl. Mawar Samarinda', distance_km: 4, mitra_id: mitraAId,
+      service_details: { dirt_level: 'light cleaning', worker_count: 1, duration_hours: 2 },
+      custom_final_price: 160000,
+    },
+  });
+  assert.equal(manual.status, 201);
+  const { id, initial_estimated_price: initialPrice } = manual.body.data;
+  assert.equal(initialPrice, 140000);
+  const start = await api(`/mitra/orders/${id}/start`, { method: 'PATCH', token: mitraAToken, body: {} });
+  assert.equal(start.status, 200);
+  const complete = (price) => api(`/mitra/orders/${id}/complete-match`, {
+    method: 'POST', token: mitraAToken, body: { expected_price: price },
+  });
+  assert.equal((await complete(initialPrice)).status, 409);
+  const result = await complete(160000);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.data.order.final_price, 160000);
+  assert.equal(result.body.data.payment.amount, 160000);
+});
+
+test('Filter Admin diterapkan sebelum pembagian halaman dan sesuai ringkasan', async () => {
+  const get = async (path) => {
+    const response = await api(path, { token: adminToken });
+    assert.equal(response.status, 200);
+    return response.body.data;
+  };
+  for (const status of ['REFUNDED', 'IN_PROGRESS', 'REFUND_REQUESTED', 'COMPLETED', 'PAYMENT_CONFIRMED']) {
+    await orderV2Repo.insertOrderV2({ status });
+  }
+  const stats = await get('/admin/stats');
+  const active = await get('/admin/orders?status=ACTIVE');
+  assert.equal(active.orders.length, stats.active);
+  assert.ok(active.orders.every((order) => ['CONFIRMED', 'PAYMENT_CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS'].includes(order.status)));
+  const refunds = await get('/admin/orders?status=REFUND');
+  assert.equal(refunds.orders.length, stats.refund);
+  assert.ok(refunds.orders.some((order) => order.status === 'REFUNDED'));
+  assert.ok(refunds.orders.some((order) => order.status === 'REFUND_REQUESTED'));
+  const page = await get('/admin/orders?status=REFUND&limit=1&offset=1');
+  assert.deepEqual(page.orders, refunds.orders.slice(1, 2));
+});
+
+test('Kontak publik hanya memberikan nomor WhatsApp Admin resmi yang aktif', async () => {
+  const fallback = await api('/contact');
+  assert.equal(fallback.status, 200);
+  assert.deepEqual(fallback.body.data, { whatsapp: DEFAULT_ADMIN_PHONE });
+
+  const admin = await userRepo.createUser({
+    username: 'superadmin', name: 'Kontak Uji', role: 'ADMIN', phone: '+6281230000001',
+  });
+  const contact = await api('/contact');
+  assert.deepEqual(contact.body.data, { whatsapp: '081230000001' });
+  await userRepo.updateActiveStatus(admin.id, false);
+  assert.deepEqual((await api('/contact')).body.data, { whatsapp: DEFAULT_ADMIN_PHONE });
+});
+
+test('Tautan konfirmasi memakai awalan 62 dan menyertakan resi pesanan', () => {
+  const url = new URL(createTrackingWaLink(DEFAULT_ADMIN_PHONE, 'ds_test123'));
+  assert.equal(url.origin, 'https://wa.me');
+  assert.equal(url.pathname, '/62' + DEFAULT_ADMIN_PHONE.slice(1));
+  assert.match(url.searchParams.get('text'), /\[ds_test123\]/);
+  assert.equal(formatWaPhone('+62 812-3456-7890'), '6281234567890');
 });

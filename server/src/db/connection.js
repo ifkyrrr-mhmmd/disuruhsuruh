@@ -28,7 +28,7 @@ if (!isDummyUrl) {
   pool.on('error', (err) => {
     console.error('[DB] Unexpected error on idle PostgreSQL client:', err.message);
   });
-} else {
+} else if (process.env.NODE_ENV !== 'test') {
   console.warn('[DB] DATABASE_URL is placeholder or missing. Database queries will require valid Neon credentials.');
 }
 
