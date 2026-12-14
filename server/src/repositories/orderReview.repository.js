@@ -1,0 +1,101 @@
+import { pool, query } from '../db/connection.js';
+import { withTransaction } from './orderV2.repository.js';
+import { findById } from './user.repository.js';
+
+const memoryReviews = new Map();
+
+export const createReview = async (order, rating, text) => {
+  if (!pool) {
+    if (memoryReviews.has(order.id)) return false;
+    memoryReviews.set(order.id, {
+      order_id: order.id, mitra_id: order.mitra_id, rating, review_text: text,
+      analysis: null, created_at: new Date(),
+    });
+    const mitra = await findById(order.mitra_id);
+    if (mitra?.role === 'MITRA') {
+      const rows = [...memoryReviews.values()].filter((r) => r.mitra_id === mitra.id);
+      mitra.rating = Math.round(rows.reduce((sum, r) => sum + r.rating, 0) * 10 / rows.length) / 10;
+    }
+    return true;
+  }
+
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      "SELECT mitra_id FROM orders WHERE id = $1 AND status = 'COMPLETED' FOR UPDATE",
+      [order.id]
+    );
+    if (!rows.length) return false;
+    const inserted = await client.query(
+      `INSERT INTO order_reviews (order_id, rating, review_text) VALUES ($1, $2, $3)
+       ON CONFLICT (order_id) DO NOTHING`,
+      [order.id, rating, text]
+    );
+    if (!inserted.rowCount) return false;
+
+    const mitraId = rows[0].mitra_id;
+    if (mitraId) {
+      // Serialkan perhitungan bila dua pesanan Mitra yang sama dinilai bersamaan.
+      await client.query("SELECT id FROM users WHERE id = $1 AND role = 'MITRA' FOR UPDATE", [mitraId]);
+      await client.query(
+        `UPDATE users SET rating = (
+           SELECT ROUND(AVG(r.rating), 1) FROM order_reviews r
+           JOIN orders o ON o.id = r.order_id WHERE o.mitra_id = $1
+         ), updated_at = NOW() WHERE id = $1 AND role = 'MITRA'`,
+        [mitraId]
+      );
+    }
+    return true;
+  });
+};
+
+export const findReview = async (orderId) => {
+  if (!pool) return memoryReviews.get(orderId) || null;
+  const { rows } = await query('SELECT * FROM order_reviews WHERE order_id = $1', [orderId]);
+  return rows[0] || null;
+};
+
+export const listPendingReviewIds = async () => {
+  if (!pool) {
+    return [...memoryReviews.values()]
+      .filter((review) => review.review_text?.trim() && !review.analysis)
+      .map((review) => review.order_id);
+  }
+  const { rows } = await query(
+    `SELECT order_id FROM order_reviews
+     WHERE analysis IS NULL AND BTRIM(review_text) <> ''
+     ORDER BY created_at`
+  );
+  return rows.map((row) => row.order_id);
+};
+
+export const saveAnalysis = async (orderId, analysis) => {
+  if (!pool) {
+    const review = memoryReviews.get(orderId);
+    if (review && !review.analysis) review.analysis = analysis;
+    return;
+  }
+  await query(
+    'UPDATE order_reviews SET analysis = $2 WHERE order_id = $1 AND analysis IS NULL',
+    [orderId, analysis]
+  );
+};
+
+// Ambil semua ringkasan dalam satu kueri tanpa membawa teks ulasan ke tabel Admin.
+export const getReviewSummaries = async (orderIds) => {
+  if (!orderIds.length) return new Map();
+  if (!pool) {
+    const reviews = orderIds.map((id) => memoryReviews.get(id)).filter(Boolean);
+    return new Map(reviews.map((r) => [r.order_id, {
+      rating: r.rating, has_text: Boolean(r.review_text),
+      sentiment: r.analysis?.sentiment ?? null, needs_manual_review: r.analysis?.needs_manual_review ?? false,
+    }]));
+  }
+  const { rows } = await query(
+    `SELECT order_id, rating, review_text IS NOT NULL AS has_text,
+            analysis->>'sentiment' AS sentiment,
+            COALESCE((analysis->>'needs_manual_review')::boolean, FALSE) AS needs_manual_review
+     FROM order_reviews WHERE order_id = ANY($1::uuid[])`,
+    [orderIds]
+  );
+  return new Map(rows.map(({ order_id, ...summary }) => [order_id, summary]));
+};

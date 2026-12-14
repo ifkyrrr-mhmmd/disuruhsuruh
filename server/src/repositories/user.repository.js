@@ -11,6 +11,7 @@ export const toSafeUser = (row) => {
     username: row.username,
     phone: row.phone,
     role: row.role,
+    ...(row.role === 'MITRA' && { rating: row.rating == null ? null : Number(row.rating) }),
     is_active: Boolean(row.is_active),
     is_available: Boolean(row.is_available),
     created_at: row.created_at,
@@ -89,7 +90,7 @@ export const listUsers = async ({ role, available, active } = {}) => {
   }
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
   const res = await query(
-    `SELECT id, name, username, phone, role, is_active, is_available, created_at, updated_at
+    `SELECT id, name, username, phone, role, rating, is_active, is_available, created_at, updated_at
      FROM users ${where}
      ORDER BY created_at DESC`,
     params
@@ -108,7 +109,7 @@ export const updateActiveStatus = async (id, isActive) => {
   const res = await query(
     `UPDATE users SET is_active = $2, updated_at = NOW()
      WHERE id = $1
-     RETURNING id, name, username, phone, role, is_active, is_available, created_at, updated_at`,
+     RETURNING id, name, username, phone, role, rating, is_active, is_available, created_at, updated_at`,
     [id, Boolean(isActive)]
   );
   return toSafeUser(res.rows[0] || null);
@@ -125,7 +126,7 @@ export const updatePasswordHash = async (id, passwordHash) => {
   const res = await query(
     `UPDATE users SET password_hash = $2, updated_at = NOW()
      WHERE id = $1
-     RETURNING id, name, username, phone, role, is_active, is_available, created_at, updated_at`,
+     RETURNING id, name, username, phone, role, rating, is_active, is_available, created_at, updated_at`,
     [id, passwordHash]
   );
   return toSafeUser(res.rows[0] || null);
@@ -142,7 +143,7 @@ export const updateAvailability = async (id, isAvailable) => {
   const res = await query(
     `UPDATE users SET is_available = $2, updated_at = NOW()
      WHERE id = $1
-     RETURNING id, name, username, phone, role, is_active, is_available, created_at, updated_at`,
+     RETURNING id, name, username, phone, role, rating, is_active, is_available, created_at, updated_at`,
     [id, Boolean(isAvailable)]
   );
   return toSafeUser(res.rows[0] || null);
