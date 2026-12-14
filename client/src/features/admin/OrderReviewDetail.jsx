@@ -31,20 +31,19 @@ export default function OrderReviewDetail({ review, orderId, onAnalyzed }) {
           <Star aria-hidden="true" className="h-4 w-4 fill-amber-400 text-amber-500" /> {review.rating}/5
         </span>
       </div>
-      <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-stone-700">{review.review_text || 'Tanpa ulasan tertulis.'}</p>
+      {review.review_text && <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-stone-700">{review.review_text}</p>}
       {analysis ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className={`rounded-full px-2.5 py-1 font-bold ${positive ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}`}>
             Sentimen {positive ? 'positif' : 'negatif'}
           </span>
-          <span>Keyakinan model {Math.round(analysis.confidence * 100)}%</span>
           {analysis.needs_manual_review && <span className="font-bold text-amber-900">Perlu ditinjau manual</span>}
         </div>
       ) : review.review_text && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <p role="status">{busy ? 'Menganalisis ulasan…' : error
             ? 'Analisis belum berhasil. Ulasan tetap tersimpan.'
-            : 'Hasil analisis belum tersedia.'}</p>
+            : ''}</p>
           <button type="button" disabled={busy} onClick={analyze}
             className="min-h-11 rounded-xl border bg-white px-3 font-bold text-stone-800 disabled:opacity-60">
             Coba analisis lagi

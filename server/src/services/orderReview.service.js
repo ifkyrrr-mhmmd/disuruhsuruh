@@ -49,6 +49,7 @@ export const submitReview = async (nanoId, { rating, text }) => {
   if (order.status !== 'COMPLETED') throw new ConflictError('Hanya pesanan selesai yang bisa dinilai.');
 
   // Simpan bintang dan ulasan sebelum menghubungi layanan di luar transaksi database.
+  if (!/[\p{L}\p{N}]/u.test(text || '')) text = null;
   const created = await createReview(order, rating, text || null);
   if (!created) throw new ConflictError('Pesanan ini sudah dinilai atau statusnya berubah.');
   // Pelanggan bisa langsung menerima konfirmasi meski model masih dimuat.
@@ -60,7 +61,7 @@ export const retryReviewAnalysis = async (orderId, attempt = 0) => {
   const order = await findOrderById(orderId);
   if (!order) throw new NotFoundError('Pesanan tidak ditemukan.');
   const review = await findReview(orderId);
-  if (order.status !== 'COMPLETED' || !review?.review_text) {
+  if (order.status !== 'COMPLETED' || !/[\p{L}\p{N}]/u.test(review?.review_text || '')) {
     throw new ConflictError('Tidak ada ulasan untuk dianalisis.');
   }
   if (review.analysis) return;

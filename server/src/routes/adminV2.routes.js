@@ -10,12 +10,15 @@ import {
   adminManualOrderV2Schema,
 } from '../validators/orderV2.validator.js';
 
+import { analyticsQuery, reviewQuery } from '../validators/dashboard.validator.js';
+
 const router = Router();
 
 const requireAdmin = [authenticate, authorizeRole('ADMIN')];
 
 router.get('/admin/stats', ...requireAdmin, adminV2Controller.getStats);
-router.get('/admin/analytics', ...requireAdmin, adminV2Controller.getAnalytics);
+router.get('/admin/analytics', ...requireAdmin, validate(analyticsQuery, 'query'), adminV2Controller.getAnalytics);
+router.get('/admin/reviews', ...requireAdmin, validate(reviewQuery, 'query'), adminV2Controller.listReviews);
 router.get('/admin/orders', ...requireAdmin, adminV2Controller.listOrders);
 
 router.post(

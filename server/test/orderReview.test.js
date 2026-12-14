@@ -116,7 +116,7 @@ test('Satu rating tanpa nomor WA per resi, hanya Admin bisa membaca ulasan, rata
   assert.doesNotMatch(JSON.stringify(list), /Tepat waktu/);
 
   const second = await order({ service_type: 'titip_beli' });
-  assert.equal((await rate(second, { rating: 2, text: '   ' })).status, 201);
+  assert.equal((await rate(second, { rating: 2, text: ' --- … ' })).status, 201);
   assert.equal(requests.length, 1);
   const { users } = await api('/admin/users', admin);
   assert.equal(users.find((u) => u.id === mitraId).rating, 3.5);

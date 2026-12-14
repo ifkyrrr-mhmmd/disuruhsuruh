@@ -1,3 +1,5 @@
+import * as dashboard from '../repositories/dashboard.repository.js';
+import { pool } from '../db/connection.js';
 import { customAlphabet } from 'nanoid';
 import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
@@ -324,7 +326,8 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
 };
 
 export const getAdminStatsV2 = async () => {
-  const all = await orderV2Repo.listOrdersV2({ limit: 5000 });
+  if (pool) return dashboard.operationalStats();
+  const all = await orderV2Repo.listOrdersV2({ limit: Infinity });
   return {
     total: all.length,
     pending_review: all.filter((o) => o.status === 'PENDING_REVIEW').length,
@@ -340,12 +343,14 @@ export const getAdminStatsV2 = async () => {
   };
 };
 
-export const getAdminAnalytics = async () => {
-  const [all, reviews] = await Promise.all([orderV2Repo.listOrdersV2({ limit: 5000 }), getReviewStats()]);
+export const getAdminAnalytics = async (filters = {}) => {
+  if (pool) return dashboard.analytics(filters);
+  const [all, reviews] = await Promise.all([orderV2Repo.listOrdersV2({ limit: Infinity }), getReviewStats()]);
 
   const byDistrict = {};
   const byService = {};
   const byHour = {};
+  let comparable = 0;
   let adjustedCount = 0;
   let totalAbsDiff = 0;
   const hourFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -367,6 +372,8 @@ export const getAdminAnalytics = async () => {
 
     const init = Number(order.initial_estimated_price) || 0;
     const fin = Number(order.final_price) || init;
+    if (order.status !== 'COMPLETED' || init <= 0) continue;
+    comparable++;
     if (fin !== init) {
       adjustedCount += 1;
       totalAbsDiff += Math.abs(fin - init);
@@ -387,7 +394,7 @@ export const getAdminAnalytics = async () => {
       .sort((a, b) => a.hour.localeCompare(b.hour)),
     pricing_accuracy: {
       adjusted_orders: adjustedCount,
-      adjustment_rate_pct: all.length > 0 ? Math.round((adjustedCount / all.length) * 10000) / 100 : 0,
+      adjustment_rate_pct: comparable > 0 ? Math.round((adjustedCount / comparable) * 10000) / 100 : 0,
       avg_abs_diff_idr: adjustedCount > 0 ? Math.round(totalAbsDiff / adjustedCount) : 0,
     },
   };
@@ -402,4 +409,5 @@ export default {
   createManualOrderV2,
   getAdminStatsV2,
   getAdminAnalytics,
+  listReviews: dashboard.reviews,
 };

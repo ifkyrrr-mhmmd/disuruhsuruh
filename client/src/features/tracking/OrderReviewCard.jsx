@@ -19,7 +19,7 @@ export default function OrderReviewCard({ order, onRefresh }) {
     setError('');
     try {
       const { data } = await api.post(`/orders/${order.nano_id}/review`, {
-        rating, text: text.trim(),
+        rating, text: /[\p{L}\p{N}]/u.test(text) ? text.trim() : null,
       });
       setSubmitted(data.data.rating);
       setText('');

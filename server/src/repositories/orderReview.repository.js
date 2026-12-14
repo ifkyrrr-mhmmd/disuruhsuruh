@@ -76,7 +76,11 @@ export const createReview = async (order, rating, text) => {
 export const findReview = async (orderId) => {
   if (!pool) return memoryReviews.get(orderId) || null;
   const { rows } = await query('SELECT * FROM order_reviews WHERE order_id = $1', [orderId]);
-  return rows[0] || null;
+  const review = rows[0];
+  if (review && !/[\p{L}\p{N}]/u.test(review.review_text || '')) {
+    return { ...review, review_text: null, analysis: null };
+  }
+  return review || null;
 };
 
 export const listPendingReviewIds = async () => {
@@ -87,7 +91,7 @@ export const listPendingReviewIds = async () => {
   }
   const { rows } = await query(
     `SELECT order_id FROM order_reviews
-     WHERE analysis IS NULL AND BTRIM(review_text) <> ''
+     WHERE analysis IS NULL AND review_text !~ '^[[:space:][:punct:]—–…]*$'
      ORDER BY created_at`
   );
   return rows.map((row) => row.order_id);
@@ -116,7 +120,7 @@ export const getReviewSummaries = async (orderIds) => {
     }]));
   }
   const { rows } = await query(
-    `SELECT order_id, rating, review_text IS NOT NULL AS has_text,
+    `SELECT order_id, rating, COALESCE(review_text,'') !~ '^[[:space:][:punct:]—–…]*$' AS has_text,
             analysis->>'sentiment' AS sentiment,
             COALESCE((analysis->>'needs_manual_review')::boolean, FALSE) AS needs_manual_review
      FROM order_reviews WHERE order_id = ANY($1::uuid[])`,

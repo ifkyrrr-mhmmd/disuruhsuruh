@@ -197,7 +197,7 @@ export const atomicUpdateOrder = async ({ id, expectedStatus, mitraId = null, up
   return res.rows[0] || null;
 };
 
-export const listOrdersV2 = async ({ status, district, serviceType, mitraId, scope, limit = 50, offset = 0 } = {}) => {
+export const listOrdersV2 = async ({ status, district, serviceType, mitraId, scope, search, limit = 50, offset = 0 } = {}) => {
   const statuses = Array.isArray(status) ? status : [status];
   const activeMitraStatuses = ['MITRA_ASSIGNED', 'IN_PROGRESS', 'AWAITING_FINAL_PRICE', 'AWAITING_PAYMENT'];
   const historyMitraStatuses = ['COMPLETED', 'CANCELLED_BY_ADMIN', 'REFUND_REQUESTED', 'REFUNDED'];
@@ -205,6 +205,7 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
   if (!pool) {
     let rows = Array.from(memoryOrdersV2.values());
     if (status) rows = rows.filter((o) => statuses.includes(o.status));
+    if (search) rows = rows.filter(o => [o.nano_id, o.customer_name].join(' ').toLowerCase().includes(search.toLowerCase()));
     if (district) rows = rows.filter((o) => o.dropoff_district === district);
     if (serviceType) rows = rows.filter((o) => o.service_type === serviceType);
     if (mitraId) rows = rows.filter((o) => o.mitra_id === mitraId);
@@ -217,6 +218,10 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
   const clauses = [];
   const params = [];
 
+  if (search) {
+    params.push(search);
+    clauses.push("strpos(lower(o.nano_id || ' ' || o.customer_name), lower($1)) > 0");
+  }
   if (status) {
     params.push(statuses);
     clauses.push(`o.status = ANY($${params.length}::order_status[])`);
@@ -226,8 +231,11 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
     clauses.push(`o.dropoff_district = $${params.length}`);
   }
   if (serviceType) {
-    params.push(serviceType);
-    clauses.push(`o.service_type = $${params.length}`);
+    if (serviceType === 'cleaning_rumah') clauses.push("o.service_type::text IN ('cleaning_rumah','bersih_rumah')");
+    else {
+      params.push(serviceType);
+      clauses.push(`o.service_type = $${params.length}`);
+    }
   }
   if (mitraId) {
     params.push(mitraId);

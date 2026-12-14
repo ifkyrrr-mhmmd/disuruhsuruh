@@ -14,12 +14,21 @@ export const getStats = async (req, res, next) => {
 
 export const getAnalytics = async (req, res, next) => {
   try {
-    const data = await orderAdminService.getAdminAnalytics();
+    const data = await orderAdminService.getAdminAnalytics(req.query);
     return res.status(200).json({ status: 'success', data });
   } catch (err) {
     return next(err);
   }
 };
+
+export async function listReviews(req, res, next) {
+  try {
+    const data = await orderAdminService.listReviews(req.query);
+    res.json({ status: 'success', data });
+  } catch (err) {
+    next(err);
+  }
+}
 
 export const listOrders = async (req, res, next) => {
   try {
@@ -27,6 +36,7 @@ export const listOrders = async (req, res, next) => {
     const offset = Math.max(0, Number.parseInt(req.query.offset, 10) || 0);
     const orders = await orderAdminService.listAdminOrders({
       status: req.query.status || undefined,
+      search: String(req.query.q || '').trim().slice(0, 100),
       district: req.query.district || undefined,
       serviceType: req.query.service || undefined,
       limit,
@@ -131,6 +141,7 @@ export const cancelOrder = async (req, res, next) => {
 export default {
   getStats,
   getAnalytics,
+  listReviews,
   listOrders,
   getOrderDetail,
   retryReviewAnalysis,
