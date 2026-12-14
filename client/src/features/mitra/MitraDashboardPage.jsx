@@ -1,6 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bike, ChevronDown, LogOut, Power, RefreshCw, Volume2, VolumeX } from 'lucide-react';
+import { Bike, ChevronDown, LogOut, Power,  Volume2, VolumeX } from 'lucide-react';
 import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
 import { useAuth } from '../../hooks/useAuth';
@@ -224,14 +224,7 @@ export default function MitraDashboardPage() {
               {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-brand-600" />}
             </button>
 
-            <button
-              type="button"
-              onClick={() => fetchOrders()}
-              aria-label="Muat ulang daftar tugas"
-              className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
+
 
             <button
               type="button"

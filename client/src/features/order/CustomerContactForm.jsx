@@ -198,24 +198,24 @@ export default function CustomerContactForm() {
         <button
           type="button"
           onClick={() => setStep(2)}
-          className="text-xs sm:text-sm font-semibold text-stone-600 hover:text-charcoal-900 bg-stone-100 hover:bg-stone-200 px-5 py-3 rounded-xl transition"
+          className="text-xs sm:text-sm font-semibold text-stone-600 hover:text-charcoal-900 bg-stone-100 hover:bg-stone-200 px-3 min-h-11 rounded-xl transition"
         >
-          &larr; Ubah Lokasi
+          &larr; Kembali
         </button>
 
         <button
           type="submit"
           disabled={isSubmitting}
-          className="inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm px-7 py-3.5 rounded-xl shadow-md transition active:scale-95 disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm px-4 min-h-11 rounded-xl shadow-md transition active:scale-95 disabled:opacity-50"
         >
           {isSubmitting ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Mengirim Pesanan...</span>
+              <span>Mengirim…</span>
             </>
           ) : (
             <>
-              <span>Konfirmasi & Buat Pesanan</span>
+              <span>Buat pesanan</span>
               <Send className="w-4 h-4" />
             </>
           )}

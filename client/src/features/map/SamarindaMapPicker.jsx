@@ -316,18 +316,18 @@ export default function SamarindaMapPicker() {
         <button
           type="button"
           onClick={() => setStep(1)}
-          className="text-xs sm:text-sm font-semibold text-stone-600 hover:text-charcoal-900 bg-stone-100 hover:bg-stone-200 px-5 py-3 rounded-xl transition"
+          className="text-xs sm:text-sm font-semibold text-stone-600 hover:text-charcoal-900 bg-stone-100 hover:bg-stone-200 px-4 min-h-11 whitespace-nowrap rounded-xl transition"
         >
-          &larr; Ganti Layanan
+          &larr; Kembali
         </button>
 
         <button
           type="button"
           disabled={!canProceed}
           onClick={() => setStep(3)}
-          className="inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm px-6 py-3 rounded-xl shadow transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm px-5 min-h-11 rounded-xl shadow transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <span>Lanjut ke Rincian</span>
+          <span>Lanjut</span>
           <span>&rarr;</span>
         </button>
       </div>

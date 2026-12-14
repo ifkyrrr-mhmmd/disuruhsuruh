@@ -6,7 +6,7 @@ import {
   Bike,
   Check,
   Copy,
-  RefreshCw,
+
   ShieldCheck,
 } from 'lucide-react';
 import api from '../../lib/api';
@@ -121,14 +121,7 @@ export default function TrackingPage() {
             <ArrowLeft className="w-4 h-4" />
             <span>Beranda</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => fetchOrder(true)}
-            className="flex items-center gap-1 text-xs text-stone-600 hover:text-charcoal-900 bg-stone-100 px-2.5 py-1.5 rounded-lg transition"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Refresh</span>
-          </button>
+
         </div>
       </header>
 

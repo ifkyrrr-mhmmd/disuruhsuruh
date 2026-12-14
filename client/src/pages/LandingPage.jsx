@@ -161,7 +161,7 @@ export default function LandingPage() {
                 Layanan antar barang (motor & pickup), titip beli, cleaning rumah & kos, serta cleaning tandon dengan tarif transparan di 10 kecamatan Kota Samarinda.
               </p>
               <p className="text-xs text-stone-500 font-medium">
-                Jam Layanan Reguler: 07.30 - 22.00 WITA (Order malam 22.00 - 06.00 tersedia dengan penyesuaian tarif malam)
+                Setiap hari · 08.00–22.00 WITA
               </p>
             </div>
 
@@ -211,10 +211,9 @@ export default function LandingPage() {
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-stone-400 gap-3">
             <p>&copy; {new Date().getFullYear()} disuruhsuruh Samarinda. Hak cipta dilindungi.</p>
-            <p className="text-[11px]">Cakupan 10 Kecamatan Samarinda · Pembayaran Tunai & QRIS</p>
           </div>
 
-          <div className="text-[12vw] font-black text-stone-900/[0.03] leading-none text-center select-none pointer-events-none tracking-tighter mt-4 -mb-4">
+          <div className="text-[min(11vw,9rem)] font-black text-stone-900/[0.03] leading-none text-center select-none pointer-events-none tracking-tighter mt-4 overflow-hidden pb-3">
             disuruhsuruh
           </div>
         </div>

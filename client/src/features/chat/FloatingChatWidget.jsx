@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Bot, Loader2, MessageSquare, Send, X } from 'lucide-react';
+import { Bot, Loader2, BotMessageSquare, Send, X } from 'lucide-react';
 import api from '../../lib/api';
 import ChatMessageBubble from './ChatMessageBubble';
 
@@ -48,6 +48,18 @@ export default function FloatingChatWidget() {
     }
   }, [messages, sending, isOpen]);
 
+  const compact = pathname.startsWith('/order') || pathname.startsWith('/track');
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    const focus = (event) => setEditing(event.target.matches('input, textarea, select'));
+    const blur = () => setEditing(false);
+    document.addEventListener('focusin', focus);
+    document.addEventListener('focusout', blur);
+    return () => {
+      document.removeEventListener('focusin', focus);
+      document.removeEventListener('focusout', blur);
+    };
+  }, []);
   if (isInternalPortal) return null;
 
   const sendMessage = async (rawText) => {
@@ -97,7 +109,9 @@ export default function FloatingChatWidget() {
   };
 
   return (
-    <div className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-40">
+    <div className={'fixed right-4 md:bottom-6 md:right-6 z-40 max-w-[calc(100vw-2rem)] ' +
+      (compact ? 'bottom-[max(1rem,env(safe-area-inset-bottom))] ' : 'bottom-20 ') +
+      (editing && !isOpen ? 'max-md:hidden' : '')}>
       {isOpen && (
         <section
           aria-label="Aidis, asisten disuruhsuruh"
@@ -184,14 +198,14 @@ export default function FloatingChatWidget() {
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-label={isOpen ? 'Tutup Aidis' : 'Tanya Aidis'} aria-expanded={isOpen}
-        className="ml-auto flex items-center gap-2 min-h-11 bg-white hover:bg-stone-50 text-stone-900 px-4 py-3 rounded-full shadow-md border border-stone-300 transition-colors focus-visible:ring-2 focus-visible:ring-brand-700"
+        className="ml-auto flex items-center justify-center gap-2 min-h-11 bg-white hover:bg-stone-50 text-stone-900 px-4 py-3 rounded-full shadow-md border border-stone-300 transition-colors focus-visible:ring-2 focus-visible:ring-brand-700"
       >
         {isOpen ? (
           <X className="w-4 h-4 text-brand-700" />
         ) : (
-          <MessageSquare className="w-4 h-4 text-brand-700" />
+          <BotMessageSquare className="w-5 h-5 text-brand-700" />
         )}
-        <span className="text-xs font-bold">{isOpen ? 'Tutup' : 'Tanya Aidis'}</span>
+        <span className={compact ? "hidden md:inline text-xs font-bold" : "text-xs font-bold"}>{isOpen ? 'Tutup' : 'Tanya Aidis'}</span>
       </button>
     </div>
   );

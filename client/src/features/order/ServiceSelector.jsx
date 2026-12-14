@@ -26,9 +26,9 @@ export default function ServiceSelector() {
               key={opt.id}
               aria-pressed={isSelected}
               onClick={() => setServiceType(opt.id)}
-              className={`w-full text-left cursor-pointer rounded-2xl border-2 p-4 sm:p-5 flex items-start justify-between gap-4 transition-all duration-150 active:scale-[0.99] select-none ${
+              className={`w-full text-left cursor-pointer rounded-2xl border p-4 sm:p-5 flex items-start justify-between gap-4 transition-all duration-150 active:scale-[0.99] select-none ${
                 isSelected
-                  ? 'border-brand-600 bg-brand-50/60 shadow-md ring-1 ring-brand-500'
+                  ? 'border-brand-600 bg-brand-50/60 ring-1 ring-brand-500'
                   : 'border-stone-200 bg-white hover:border-stone-300 hover:bg-stone-50/50'
               }`}
             >
@@ -45,9 +45,7 @@ export default function ServiceSelector() {
                     <span className="font-bold text-sm sm:text-base text-charcoal-900">
                       {opt.title}
                     </span>
-                    <span className="text-[11px] font-semibold bg-white border border-stone-200 text-stone-600 px-2 py-0.5 rounded-full">
-                      {opt.badge}
-                    </span>
+
                   </div>
                   <p className="text-xs text-stone-500 mt-1 leading-relaxed">{opt.description}</p>
                   <span className="text-xs font-bold text-brand-700 mt-2">
@@ -72,7 +70,7 @@ export default function ServiceSelector() {
         <button
           type="button"
           onClick={() => setStep(2)}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-6 py-3.5 rounded-xl shadow transition active:scale-95"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm px-5 min-h-11 rounded-xl shadow transition active:scale-95"
         >
           <span>Lanjut ke Lokasi & Peta</span>
           <span>&rarr;</span>

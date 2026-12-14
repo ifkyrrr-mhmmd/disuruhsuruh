@@ -12,11 +12,11 @@ export default function AddressFieldsGrid({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
       <div>
-        <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
           <label htmlFor="pickup-address" className="block text-xs font-bold text-stone-700">
             {isCleaningService
               ? 'Asal Keberangkatan Mitra (Titik A):'
-              : isTitipBeli ? 'Alamat toko (opsional)' : 'Alamat Jemput / Toko (Titik A):'}
+              : isTitipBeli ? 'Alamat toko (opsional)' : 'Alamat jemput (A)'}
           </label>
           {isCleaningService ? (
             <span className="text-[10px] font-bold text-brand-700 bg-brand-50 border border-brand-200/80 px-2 py-0.5 rounded">
@@ -45,11 +45,11 @@ export default function AddressFieldsGrid({
       </div>
 
       <div>
-        <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="flex flex-wrap items-center justify-between gap-1 mb-1.5">
           <label htmlFor="dropoff-address" className="block text-xs font-bold text-stone-700">
             {isCleaningService
-              ? 'Alamat Lokasi Pengerjaan (Titik B):'
-              : 'Alamat Tujuan Pengantaran (Titik B):'}
+              ? 'Lokasi pengerjaan'
+              : 'Alamat tujuan (B)'}
           </label>
           {locations.dropoffDistrict && (
             <span className="text-[10px] font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded">
