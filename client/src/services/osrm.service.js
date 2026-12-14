@@ -10,7 +10,7 @@ const PUBLIC_ROUTING_ENDPOINTS = [
 /**
  * Service pemanggil API rute OSRM publik dengan multi-mirror failover & backend proxy
  */
-export async function getRouteDetails(pickup, dropoff) {
+export async function getRouteDetails(pickup, dropoff, serviceType = 'antar_barang') {
   if (!pickup || !dropoff) {
     return {
       distanceKm: 0,
@@ -55,11 +55,17 @@ export async function getRouteDetails(pickup, dropoff) {
   // 2. Coba backend server proxy bila akses browser ke mirror OSRM publik terblokir/timeout
   try {
     const res = await api.get('/pricing/route', {
-      params: { pLng, pLat, dLng, dLat },
+      params: { pickup_lng: pLng, pickup_lat: pLat, dropoff_lng: dLng, dropoff_lat: dLat, service_type: serviceType },
       timeout: 5000,
     });
-    if (res.data?.data && Array.isArray(res.data.data.coordinates) && !res.data.data.isFallback) {
-      return res.data.data;
+    const route = res.data?.data;
+    if (Number.isFinite(route?.distance_km) && Array.isArray(route.geometry)) {
+      return {
+        distanceKm: route.distance_km,
+        durationMinutes: route.duration_minutes,
+        coordinates: route.geometry,
+        isFallback: route.is_fallback,
+      };
     }
   } catch {
     // Lanjut ke fallback heuristik

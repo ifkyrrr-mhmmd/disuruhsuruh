@@ -4,7 +4,7 @@ import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import { findReview } from '../repositories/orderReview.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 import { predictServicePrice } from './aePricing.service.js';
-import { cleaningRequiresSurvey, isCleaningService, SAMARINDA_SHOPPING_LOCATIONS, TITIP_BELI_INITIAL_DISTANCE_KM } from './sopPricing.service.js';
+import { customerCleaningPlan, cleaningRequiresSurvey, isCleaningService, SAMARINDA_SHOPPING_LOCATIONS, TITIP_BELI_INITIAL_DISTANCE_KM } from './sopPricing.service.js';
 import { fetchRouteGeometry } from './route.service.js';
 import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
 import {
@@ -83,8 +83,6 @@ export const calculateValidatedRoute = async ({ pickup_lat, pickup_lng, dropoff_
     is_fallback: isFallback,
   };
 };
-
-import { customerCleaningPlan } from './sopPricing.service.js';
 
 export const estimateServicePrice = async ({
   service_type,

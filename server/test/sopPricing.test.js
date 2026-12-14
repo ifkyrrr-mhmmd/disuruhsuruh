@@ -3,12 +3,25 @@ import assert from 'node:assert/strict';
 import {
   isNightInSamarinda,
   calculateCleaningTransport,
+  customerCleaningPlan,
   calculateHouseCleaningSop,
   calculateTankCleaningSop,
   calculateMotorFallbackSop,
   calculateMobilFallbackSop,
   calculateTitipBeliFallbackSop,
 } from '../src/services/sopPricing.service.js';
+
+test('Paket pelanggan menentukan estimasi awal meski klien mengirim jumlah petugas dan waktu', () => {
+  for (const [dirt_level, count, total] of [
+    ['light cleaning', 1, 135000], ['general cleaning', 2, 330000], ['heavy cleaning', 3, 585000],
+  ]) {
+    const plan = customerCleaningPlan({ dirt_level, duration_hours: 11, worker_count: 2, cleaning_notes: 'Tangga' });
+    assert.equal(plan.worker_count, count);
+    assert.equal(plan.duration_hours, 2);
+    assert.equal(plan.cleaning_notes, 'Tangga');
+    assert.equal(calculateHouseCleaningSop({ ...plan, distance_km: 3 }).recommended_price, total);
+  }
+});
 
 test('Master SOP Bab 1: Tarif Motor 0-3 km, >3 km, dan tambahan stop', () => {
   assert.equal(calculateMotorFallbackSop({ distance_km: 2.4 }).recommended_price, 15000);

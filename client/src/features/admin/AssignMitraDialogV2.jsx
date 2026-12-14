@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, Bike, Loader2, MessageCircle, UserCheck } from 'lucide-react';
+import { calculateHouseCleaningSop } from '../../../../server/src/utils/cleaningTariff';
 import api from '../../lib/api';
 import { createWaLink, formatRupiah } from '../../lib/utils';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../../components/ui/Dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
 
-export default function AssignMitraDialogV2({
-  order,
-  onClose,
-  onSuccess,
-  onGoToAccounts,
-}) {
+export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToAccounts }) {
   const [mitras, setMitras] = useState([]);
   const [loadingMitras, setLoadingMitras] = useState(true);
   const [selectedMitraId, setSelectedMitraId] = useState(order?.mitra_id || '');
@@ -48,21 +50,27 @@ export default function AssignMitraDialogV2({
   }, [order]);
 
   const initial = order?.dynamic_payload || {};
-  const [workers, setWorkers] = useState(initial.worker_count ?? 2);
-  const [hours, setHours] = useState(initial.duration_hours ?? 2);
+  const [workers, setWorkers] = useState(Number(initial.worker_count ?? 2));
+  const [hours, setHours] = useState(Number(initial.duration_hours ?? 2));
   if (!order) return null;
   const house = ['cleaning_rumah', 'bersih_rumah'].includes(order.service_type);
-  const changed = house && (workers !== Number(initial.worker_count ?? 2) || hours !== Number(initial.duration_hours ?? 2));
-  const rate = { 'light cleaning': 60000, 'heavy cleaning': 90000 }[initial.dirt_level] || 75000;
-  const transport = 15000 + Math.ceil(Math.max(0, Number(order.distance_km) - 3)) * 2000;
-  const amount = changed ? workers * (hours * rate + transport) : Number(order.final_price);
+  const changed =
+    house && (workers !== Number(initial.worker_count ?? 2) || hours !== Number(initial.duration_hours ?? 2));
+  const amount = changed
+    ? calculateHouseCleaningSop({
+        distance_km: order.distance_km,
+        dirt_level: initial.dirt_level,
+        worker_count: workers,
+        duration_hours: hours,
+      }).recommended_price
+    : Number(order.final_price);
 
   const selectedMitra = mitras.find((m) => m.id === selectedMitraId);
   const readyCount = mitras.filter((m) => m.is_available).length;
 
   const waPing = createWaLink(
     order.customer_phone,
-    `Halo ${order.customer_name}, kami dari Admin disuruhsuruh Samarinda untuk konfirmasi pesanan [${order.nano_id}].`
+    `Halo ${order.customer_name}, kami dari Admin disuruhsuruh Samarinda untuk konfirmasi pesanan [${order.nano_id}].`,
   );
 
   const executeAssign = async () => {
@@ -76,7 +84,7 @@ export default function AssignMitraDialogV2({
           ...(changed && { cleaning_plan: { worker_count: workers, duration_hours: hours } }),
           expected_status: order.status,
         },
-        { portal: 'admin' }
+        { portal: 'admin' },
       );
       setConfirmOpen(false);
       onSuccess();
@@ -95,29 +103,55 @@ export default function AssignMitraDialogV2({
           <DialogHeader className="pr-9">
             <DialogTitle>Tugaskan mitra</DialogTitle>
             <DialogDescription>
-              Resi {order.nano_id} · {order.service_type.replace(/_/g, ' ')} · Estimasi {formatRupiah(order.initial_estimated_price)}
+              Resi {order.nano_id} · {order.service_type.replace(/_/g, ' ')} · Estimasi{' '}
+              {formatRupiah(order.initial_estimated_price)}
             </DialogDescription>
           </DialogHeader>
           {house && (
-            <fieldset className="grid grid-cols-2 gap-3 text-xs font-semibold">
+            <fieldset
+              disabled={order.payment_status !== 'UNPAID'}
+              className="grid grid-cols-2 gap-3 text-xs font-semibold"
+            >
               <legend className="mb-2 capitalize">{initial.dirt_level || 'General cleaning'}</legend>
-              <label>Jumlah petugas
-                <select className="mt-1 w-full rounded-xl border bg-white p-3" value={workers} onChange={e => setWorkers(Number(e.target.value))}>
-                  {[1, 2, 3].map(n => <option key={n} value={n}>{n} orang</option>)}
+              <label>
+                Jumlah petugas
+                <select
+                  className="mt-1 w-full rounded-xl border bg-white p-3"
+                  value={workers}
+                  onChange={(e) => setWorkers(Number(e.target.value))}
+                >
+                  {[1, 2, 3].map((n) => (
+                    <option key={n} value={n}>
+                      {n} orang
+                    </option>
+                  ))}
                 </select>
               </label>
-              <label>Durasi per petugas
-                <select className="mt-1 w-full rounded-xl border bg-white p-3" value={hours} onChange={e => setHours(Number(e.target.value))}>
-                  {Array.from({ length: 21 }, (_, i) => 2 + i / 2).map(n => <option key={n} value={n}>{n.toLocaleString('id-ID')} jam</option>)}
+              <label>
+                Durasi per petugas
+                <select
+                  className="mt-1 w-full rounded-xl border bg-white p-3"
+                  value={hours}
+                  onChange={(e) => setHours(Number(e.target.value))}
+                >
+                  {Array.from({ length: 21 }, (_, i) => 2 + i / 2).map((n) => (
+                    <option key={n} value={n}>
+                      {n.toLocaleString('id-ID')} jam
+                    </option>
+                  ))}
                 </select>
               </label>
-              <p className="col-span-2">Jasa dan transport · {formatRupiah(amount)}</p>
+              <p className="col-span-2">
+                {changed ? 'Harga baru' : 'Harga tercatat'} · {formatRupiah(amount)}
+              </p>
             </fieldset>
           )}
 
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 text-xs">
             <div className="text-emerald-950">
-              <span className="font-bold block">{order.customer_name} ({order.customer_phone})</span>
+              <span className="font-bold block">
+                {order.customer_name} ({order.customer_phone})
+              </span>
               <span className="text-emerald-800 line-clamp-1">{order.dropoff_address}</span>
             </div>
             <a
@@ -134,7 +168,8 @@ export default function AssignMitraDialogV2({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-stone-700">
-                Pilih Mitra Siap Kerja ({readyCount} tersedia dari {mitras.length}):
+                {house || order.service_type === 'cleaning_tandon' ? 'Penanggung jawab' : 'Pilih mitra'} ·{' '}
+                {readyCount} tersedia
               </span>
             </div>
 
@@ -175,17 +210,23 @@ export default function AssignMitraDialogV2({
                         !isReady
                           ? 'opacity-50 cursor-not-allowed bg-stone-50 border-stone-200'
                           : isSelected
-                          ? 'border-brand-600 bg-brand-50/70 shadow-sm'
-                          : 'border-stone-200 bg-white hover:bg-stone-50'
+                            ? 'border-brand-600 bg-brand-50/70 shadow-sm'
+                            : 'border-stone-200 bg-white hover:bg-stone-50'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isSelected ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-600'}`}>
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isSelected ? 'bg-brand-600 text-white' : 'bg-stone-100 text-stone-600'}`}
+                        >
                           <Bike className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <span className="font-bold text-xs text-charcoal-900 block truncate">{mitra.name}</span>
-                          <span className="text-[11px] text-stone-500 font-mono">@{mitra.username} · {mitra.phone}</span>
+                          <span className="font-bold text-xs text-charcoal-900 block truncate">
+                            {mitra.name}
+                          </span>
+                          <span className="text-[11px] text-stone-500 font-mono">
+                            @{mitra.username} · {mitra.phone}
+                          </span>
                         </div>
                       </div>
                       <span
@@ -233,7 +274,7 @@ export default function AssignMitraDialogV2({
       <ModernConfirmDialog
         isOpen={confirmOpen}
         title="Konfirmasi Penugasan Mitra"
-        message={`Tugaskan ${selectedMitra?.name || 'Mitra'} untuk menangani pesanan ${order.nano_id}${house ? " · " + workers + " petugas × " + hours + " jam · " + formatRupiah(amount) : ""}?`}
+        message={`Tugaskan ${selectedMitra?.name || 'Mitra'} untuk menangani pesanan ${order.nano_id}${house ? ' · ' + workers + ' petugas × ' + hours + ' jam · ' + formatRupiah(amount) : ''}?`}
         confirmLabel="Ya, Tugaskan"
         cancelLabel="Batal"
         isLoading={submitting}

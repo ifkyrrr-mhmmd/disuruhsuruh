@@ -19,14 +19,14 @@ export const CUSTOMER_SERVICES = [
     id: 'cleaning_rumah',
     title: 'Bersih Rumah & Kos',
     description: 'Pilih tingkat pembersihan. Alat standar sudah termasuk.',
-    baseFare: 140000,
+    baseFare: 135000,
     icon: Sparkles,
   },
   {
     id: 'cleaning_tandon',
     title: 'Bersih Tandon',
     description: 'Kuras, bersihkan, dan bilas toren air.',
-    baseFare: 170000,
+    baseFare: 180000,
     icon: Droplets,
   },
 ];

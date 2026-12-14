@@ -22,13 +22,11 @@ export default function CleaningRumahFields({ details, onChange }) {
           <Sparkles className="w-4 h-4 text-brand-600" />
           <h3 className="text-sm font-bold text-charcoal-900">Rincian Cleaning Rumah & Kos</h3>
         </div>
-        <span className="text-[11px] font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded">
-          Minimal 2 jam per petugas
-        </span>
+
       </div>
 
       <p className="text-xs leading-relaxed text-stone-600">
-        Pilih paket sesuai kondisi ruangan. Admin akan mengonfirmasi jumlah petugas dan lama pengerjaan.
+        Admin akan mengatur jumlah petugas dan lama pengerjaan sesuai paket yang kamu pilih.
       </p>
 
       <div>

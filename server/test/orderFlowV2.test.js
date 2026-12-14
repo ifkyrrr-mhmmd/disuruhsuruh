@@ -310,8 +310,6 @@ test('Flow B: Cleaning Rumah dihitung ulang dengan SOP dan tagihan QRIS disetuju
       preferred_payment_method: 'QRIS_DIGITAL',
       service_details: {
         dirt_level: 'light cleaning',
-        worker_count: 1,
-        duration_hours: 2,
         property_type: 'rumah',
       },
     },
@@ -327,6 +325,9 @@ test('Flow B: Cleaning Rumah dihitung ulang dengan SOP dan tagihan QRIS disetuju
   });
   assert.equal(assignRes.status, 200);
   assert.equal(assignRes.body.data.dynamic_payload.worker_count, 2);
+  assert.equal(assignRes.body.data.dynamic_payload.duration_hours, 3);
+  assert.equal(assignRes.body.data.initial_estimated_price, createRes.body.data.initial_estimated_price);
+  assert.ok(assignRes.body.data.final_price > assignRes.body.data.initial_estimated_price);
 
   // 3. Mitra A mulai kerja
   await api(`/mitra/orders/${orderId}/start`, {

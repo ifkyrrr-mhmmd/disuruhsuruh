@@ -68,7 +68,7 @@ export default function SamarindaMapPicker() {
       }
 
       setIsCalculatingRoute(true);
-      const res = await getRouteDetails(locations.pickupCoords, locations.dropoffCoords);
+      const res = await getRouteDetails(locations.pickupCoords, locations.dropoffCoords, serviceType);
       if (!cancelled) {
         setLocations((prev) => ({
           ...prev,
@@ -86,7 +86,7 @@ export default function SamarindaMapPicker() {
     return () => {
       cancelled = true;
     };
-  }, [locations.pickupCoords, locations.dropoffCoords, setLocations]);
+  }, [locations.pickupCoords, locations.dropoffCoords, setLocations, serviceType]);
 
   const handleSetPin = async (lat, lng, presetName = null) => {
     const check = isInsideSamarindaGeofence(lat, lng);

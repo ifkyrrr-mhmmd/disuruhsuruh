@@ -126,7 +126,7 @@ function OrderWizardContent() {
                   Rincian Pesanan & Estimasi Tarif
                 </h2>
                 <p className="text-xs sm:text-sm text-stone-500 mt-1">
-                  Lengkapi rincian layanan dan periksa transparansi estimasi sebelum mengajukan pesanan.
+                  Cek rincian dan perkiraan biaya sebelum memesan.
                 </p>
               </div>
               <DynamicServiceFields />
