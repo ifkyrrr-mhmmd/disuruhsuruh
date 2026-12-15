@@ -1,5 +1,9 @@
 import orderAdminService from '../services/orderAdmin.service.js';
 import * as orderReviewService from '../services/orderReview.service.js';
+import { getActiveDatasets, saveDataset } from '../repositories/analyticsDataset.repository.js';
+import { monthLabel, preprocessDataset } from '../services/analyticsDataset.service.js';
+import { analyzeDatasets } from '../services/businessAnalytics.service.js';
+import { ClientError } from '../exceptions/index.js';
 
 const getAdminId = (req) => req.user?.userId || req.user?.sub || null;
 
@@ -18,6 +22,46 @@ export const getAnalytics = async (req, res, next) => {
     return res.status(200).json({ status: 'success', data });
   } catch (err) {
     return next(err);
+  }
+};
+
+const datasetInfo = (datasets) => ({
+  total_files: datasets.length,
+  files: datasets.map(({ filename, updated_at, bytes, records }) => ({
+    filename, updated_at, size_kb: Math.round(bytes / 1024 * 100) / 100,
+    total_valid_rows: records.length,
+    detected_periods: [...new Set(records.map((r) => r.period_key))].sort().map(monthLabel),
+  })),
+});
+
+export const uploadDataset = async (req, res, next) => {
+  try {
+    if (!req.file) throw new ClientError('Pilih file transaksi yang akan diunggah.');
+    const { originalname: filename, buffer } = req.file;
+    const records = preprocessDataset(filename, buffer);
+    await saveDataset(filename, buffer, records, req.query.replace_existing);
+    const { files } = datasetInfo([{ filename, bytes: buffer.length, records }]);
+    res.status(201).json({ status: 'success', data: files[0] });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listDatasets = async (req, res, next) => {
+  try {
+    res.json({ status: 'success', data: datasetInfo(await getActiveDatasets()) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getBusinessAnalytics = async (req, res, next) => {
+  try {
+    const files = await getActiveDatasets();
+    const data = { ...datasetInfo(files), ...analyzeDatasets(files, req.query) };
+    res.json({ status: 'success', data });
+  } catch (error) {
+    next(error);
   }
 };
 
@@ -130,6 +174,9 @@ export const cancelOrder = async (req, res, next) => {
 export default {
   getStats,
   getAnalytics,
+  getBusinessAnalytics,
+  uploadDataset,
+  listDatasets,
   listOrders,
   getOrderDetail,
   retryReviewAnalysis,
