@@ -30,7 +30,7 @@ router.get(
 
 router.post(
   '/pricing/estimate',
-  rateLimit({ max: 60 }),
+  rateLimit({ max: 20, windowMs: 60_000 }),
   validate(estimateV2Schema),
   orderV2Controller.estimatePrice
 );

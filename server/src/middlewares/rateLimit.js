@@ -17,8 +17,9 @@ export const rateLimit = ({ windowMs = 15 * 60 * 1000, max = 30, message = 'Terl
     }
     current.count += 1;
     if (current.count > max) {
-      res.setHeader('Retry-After', Math.ceil((current.resetAt - now) / 1000));
-      return res.status(429).json({ status: 'fail', message });
+      const retryAfter = Math.ceil((current.resetAt - now) / 1000);
+      res.setHeader('Retry-After', retryAfter);
+      return res.status(429).json({ status: 'fail', message, retry_after: retryAfter });
     }
     return next();
   };

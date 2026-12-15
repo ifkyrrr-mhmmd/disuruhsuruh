@@ -83,6 +83,7 @@ const buildApiError = (error) => {
   const responseData = error.response?.data;
   const message = responseData?.message || error.message || 'Terjadi gangguan jaringan.';
   const normalized = new Error(message);
+  normalized.retryAfter = Number(responseData?.retry_after) || 0;
   normalized.status = error.response?.status || 0;
   normalized.errorCode = responseData?.error_code || null;
   normalized.errors = responseData?.errors || null;
