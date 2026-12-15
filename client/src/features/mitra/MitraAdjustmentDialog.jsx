@@ -161,7 +161,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
           <DialogHeader className="pr-9">
             <DialogTitle>Penyesuaian pesanan</DialogTitle>
             <DialogDescription>
-              Resi {order.nano_id}: Perbarui kondisi aktual untuk menghitung tarif sebelum dikirim ke admin.
+              Resi {order.nano_id}
             </DialogDescription>
           </DialogHeader>
 
@@ -187,10 +187,10 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
               type="button"
               onClick={handleRepredict}
               disabled={predicting || submitting}
-              className="w-full py-2.5 px-4 rounded-xl border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
+              className="w-full min-h-11 py-2.5 px-4 rounded-xl border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50"
             >
               {predicting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
-              <span>{predicting ? 'Menghitung…' : isCleaning ? 'Hitung Harga' : 'Hitung Prediksi'}</span>
+              <span>{predicting ? 'Menghitung…' : isCleaning ? 'Hitung harga' : 'Hitung prediksi'}</span>
             </button>
 
             {prediction && (
@@ -273,7 +273,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-xs font-bold text-white shadow disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Kirim ke Admin</span>
+                <span>Kirim ke admin</span>
               </button>
             </div>
           </form>

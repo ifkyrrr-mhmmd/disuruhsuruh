@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Bike, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
 export default function MitraLoginPage() {
@@ -32,7 +32,7 @@ export default function MitraLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#f6f7f9] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <Link
           to="/"
@@ -42,19 +42,17 @@ export default function MitraLoginPage() {
           <span>Kembali ke Beranda disuruhsuruh</span>
         </Link>
 
-        <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto shadow-md">
-          <Bike className="w-6 h-6" />
+        <div className="mt-4 flex items-center justify-center gap-2 text-xl font-extrabold tracking-tight">
+          <span className="brand-mark size-9" />
+          <span>
+            disuruh<span className="text-brand-600">suruh</span>
+          </span>
         </div>
-        <h1 className="mt-4 text-center text-2xl font-extrabold text-charcoal-900 tracking-tight">
-          Portal Mitra Lapangan
-        </h1>
-        <p className="mt-1 text-center text-xs text-stone-500">
-          Masuk dengan akun Mitra yang diberikan oleh Admin disuruhsuruh
-        </p>
+        <h1 className="mt-6 text-center text-2xl font-extrabold tracking-tight">Masuk sebagai mitra</h1>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-6 shadow-xl rounded-2xl border border-stone-200 sm:px-10">
+        <div className="bg-white py-8 px-6 shadow-sm border border-stone-200 rounded-2xl border border-stone-200 sm:px-10">
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="mitra-username" className="block text-xs font-bold text-stone-700 mb-1.5">
@@ -90,7 +88,10 @@ export default function MitraLoginPage() {
             </div>
 
             {error && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs text-red-700 font-medium" role="alert">
+              <div
+                className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs text-red-700 font-medium"
+                role="alert"
+              >
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -107,15 +108,10 @@ export default function MitraLoginPage() {
                   <span>Memverifikasi...</span>
                 </>
               ) : (
-                <span>Masuk ke Portal Mitra</span>
+                <span>Masuk</span>
               )}
             </button>
           </form>
-
-          <div className="mt-6 pt-5 border-t border-stone-100 flex items-center justify-center gap-2 text-xs text-stone-400">
-            <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Akses aman khusus mitra terdaftar</span>
-          </div>
         </div>
       </div>
     </div>
