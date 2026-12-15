@@ -70,7 +70,7 @@ export default function OrderTableV2({ orders, onViewDetail, onAssignMitra, onFi
                 label: order.status,
                 cls: 'bg-stone-100 text-stone-600',
               };
-              const mitraLabel = order.mitra_user_name || order.assigned_mitra_name;
+              const mitraLabel = [order.mitra_user_name || order.assigned_mitra_name, ...(order.member_names || [])].filter(Boolean).join(', ');
               const canAssign = ['PENDING_REVIEW', 'CONFIRMED', 'MITRA_ASSIGNED'].includes(order.status);
               const needsFinalize = order.status === 'AWAITING_FINAL_PRICE';
               const canCancel = !TERMINAL_STATUSES.includes(order.status);

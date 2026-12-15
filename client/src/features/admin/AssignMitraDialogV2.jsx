@@ -29,7 +29,10 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
         setLoadingMitras(true);
         const res = await api.get('/admin/users?role=MITRA&active=true', { portal: 'admin' });
         if (!cancelled) {
-          const list = res.data?.data?.users || [];
+          const list = (res.data?.data?.users || []).map(m => {
+            const busy = m.busy_orders?.some(id => id !== order.id);
+            return { ...m, busy, is_available: m.is_available && !busy };
+          }).sort((a,b) => Number(b.is_available) - Number(a.is_available));
           setMitras(list);
           if (!selectedMitraId) {
             const firstReady = list.find((m) => m.is_available);
@@ -52,8 +55,14 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
   const initial = order?.dynamic_payload || {};
   const [workers, setWorkers] = useState(Number(initial.worker_count ?? 2));
   const [hours, setHours] = useState(Number(initial.duration_hours ?? 2));
+  const [members, setMembers] = useState(order?.member_ids || []);
   if (!order) return null;
   const house = ['cleaning_rumah', 'bersih_rumah'].includes(order.service_type);
+  const helper = initial.vehicle_type === 'mobil' && initial.needs_helper;
+  const extra = house ? workers - 1 : (order.service_type === 'cleaning_tandon' || helper) ? 1 : 0;
+  const memberIds = Array.from({ length: extra }, (_, i) => members[i] || '');
+  const eligible = mitras.filter(m => m.is_available && m.id !== selectedMitraId);
+  const complete = memberIds.every(id => eligible.some(m => m.id === id));
   const changed =
     house && (workers !== Number(initial.worker_count ?? 2) || hours !== Number(initial.duration_hours ?? 2));
   const amount = changed
@@ -81,6 +90,7 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
         `/admin/orders/${order.id}/assign`,
         {
           mitra_id: selectedMitraId,
+          member_ids: memberIds,
           ...(changed && { cleaning_plan: { worker_count: workers, duration_hours: hours } }),
           expected_status: order.status,
         },
@@ -134,7 +144,7 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
                   value={hours}
                   onChange={(e) => setHours(Number(e.target.value))}
                 >
-                  {Array.from({ length: 21 }, (_, i) => 2 + i / 2).map((n) => (
+                  {Array.from({ length: 23 }, (_, i) => 1 + i / 2).map((n) => (
                     <option key={n} value={n}>
                       {n.toLocaleString('id-ID')} jam
                     </option>
@@ -147,6 +157,23 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
             </fieldset>
           )}
 
+          {helper && <p className="text-sm">Perlu helper. Sesuaikan biayanya saat finalisasi harga.</p>}
+          {!loadingMitras && extra > 0 && readyCount < extra + 1 && (
+            <p role="status" className="text-sm text-amber-800">
+              Perlu {extra + 1} mitra. Saat ini {readyCount} tersedia.
+            </p>
+          )}
+          {memberIds.map((id, i) => (
+            <label key={i} className="block text-sm font-semibold">
+              {helper ? 'Helper' : 'Anggota tim ' + (i + 1)}
+              <select className="mt-1 w-full min-h-11 rounded-xl border bg-white px-3" value={eligible.some(m => m.id === id) ? id : ''}
+                onChange={e => setMembers(memberIds.map((v,j) => i === j ? e.target.value : v))}>
+                <option value="">Pilih anggota</option>
+                {eligible.filter(m => m.id === id || !memberIds.includes(m.id)).map(m =>
+                  <option key={m.id} value={m.id}>{m.name} (@{m.username})</option>)}
+              </select>
+            </label>
+          ))}
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-3 text-xs">
             <div className="text-emerald-950">
               <span className="font-bold block">
@@ -168,7 +195,7 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-stone-700">
-                {house || order.service_type === 'cleaning_tandon' ? 'Penanggung jawab' : 'Pilih mitra'} ·{' '}
+                {house || extra > 0 ? 'Penanggung jawab' : 'Pilih mitra'} ·{' '}
                 {readyCount} tersedia
               </span>
             </div>
@@ -205,7 +232,10 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
                       key={mitra.id}
                       type="button"
                       disabled={!isReady}
-                      onClick={() => setSelectedMitraId(mitra.id)}
+                      onClick={() => {
+                        setSelectedMitraId(mitra.id);
+                        setMembers(prev => prev.map(id => id === mitra.id ? '' : id));
+                      }}
                       className={`w-full text-left p-3 rounded-xl border-2 flex items-center justify-between gap-3 transition ${
                         !isReady
                           ? 'opacity-50 cursor-not-allowed bg-stone-50 border-stone-200'
@@ -234,7 +264,7 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
                           isReady ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'
                         }`}
                       >
-                        {isReady ? 'Siap Kerja' : 'Libur'}
+                        {isReady ? 'Siap Kerja' : mitra.busy ? 'Sedang bertugas' : 'Libur'}
                       </span>
                     </button>
                   );
@@ -260,7 +290,7 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
             </button>
             <button
               type="button"
-              disabled={!selectedMitraId || !selectedMitra?.is_available || submitting}
+              disabled={!complete || !selectedMitraId || !selectedMitra?.is_available || submitting}
               onClick={() => setConfirmOpen(true)}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow disabled:opacity-50"
             >
@@ -274,7 +304,7 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
       <ModernConfirmDialog
         isOpen={confirmOpen}
         title="Konfirmasi Penugasan Mitra"
-        message={`Tugaskan ${selectedMitra?.name || 'Mitra'} untuk menangani pesanan ${order.nano_id}${house ? ' · ' + workers + ' petugas × ' + hours + ' jam · ' + formatRupiah(amount) : ''}?`}
+        message={`Tugaskan ${[selectedMitra?.name, ...memberIds.map(id => eligible.find(m => m.id === id)?.name)].filter(Boolean).join(', ')} untuk menangani pesanan ${order.nano_id}${house ? ' · ' + workers + ' petugas × ' + hours + ' jam · ' + formatRupiah(amount) : ''}?`}
         confirmLabel="Ya, Tugaskan"
         cancelLabel="Batal"
         isLoading={submitting}

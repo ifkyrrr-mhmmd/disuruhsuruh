@@ -55,7 +55,28 @@ export const getAdminOrderDetail = async (orderId) => {
   };
 };
 
-export const assignMitraByAdmin = async ({ orderId, mitraId, expectedStatus, cleaningPlan }) => {
+// Lock in a stable order so concurrent admins cannot reserve the same worker.
+async function reserveTeam(client, ids, orderId = null) {
+  if (new Set(ids).size !== ids.length) throw new InvariantError('Pilih mitra yang berbeda.');
+  if (client) {
+    const users = await client.query(
+      "SELECT id FROM users WHERE id=ANY($1::uuid[]) AND role='MITRA' AND is_active AND is_available ORDER BY id FOR UPDATE", [ids]);
+    if (users.rowCount !== ids.length) throw new ConflictError('Ada mitra yang tidak tersedia.');
+    const busy = await client.query(
+      'SELECT 1 FROM busy_mitra WHERE mitra_id=ANY($1::uuid[]) AND order_id IS DISTINCT FROM $2 LIMIT 1', [ids, orderId]);
+    if (busy.rowCount) throw new ConflictError('Mitra sedang bertugas. Pilih mitra lain.');
+  } else {
+    for (const id of ids) {
+      const user = await userRepo.findById(id);
+      if (!user?.is_active || user.role !== 'MITRA' || !user.is_available) throw new ConflictError('Mitra tidak tersedia.');
+      const active = await orderV2Repo.listOrdersV2({ mitraId: id, scope: 'active' });
+      if (active.some(o => o.id !== orderId && !(o.status === 'AWAITING_PAYMENT' && o.payment_method !== 'COD')))
+        throw new ConflictError('Mitra sedang bertugas. Pilih mitra lain.');
+    }
+  }
+}
+
+export const assignMitraByAdmin = async ({ orderId, mitraId, memberIds = [], expectedStatus, cleaningPlan }) => {
   const order = await orderV2Repo.findOrderById(orderId);
   if (!order) {
     throw new NotFoundError('Pesanan tidak ditemukan.');
@@ -77,6 +98,12 @@ export const assignMitraByAdmin = async ({ orderId, mitraId, expectedStatus, cle
     throw new ConflictError(`Mitra ${mitra.name} sedang berstatus Libur (tidak siap kerja).`);
   }
 
+  const details = order.dynamic_payload || {};
+  const size = ['cleaning_rumah', 'bersih_rumah'].includes(order.service_type)
+    ? Number(cleaningPlan?.worker_count ?? details.worker_count ?? 2)
+    : order.service_type === 'cleaning_tandon' || (details.vehicle_type === 'mobil' && details.needs_helper) ? 2 : 1;
+  if (memberIds.length + 1 !== size) throw new InvariantError('Jumlah mitra harus sesuai kebutuhan petugas.');
+
   const fields = {
     mitra_id: mitra.id, assigned_mitra_name: mitra.name, assigned_mitra_phone: mitra.phone,
     status: 'MITRA_ASSIGNED',
@@ -92,10 +119,16 @@ export const assignMitraByAdmin = async ({ orderId, mitraId, expectedStatus, cle
     fields.price_override_reason = 'Penyesuaian jumlah petugas dan durasi oleh admin.';
   }
   return orderV2Repo.withTransaction(async (client) => {
+    await reserveTeam(client, [mitra.id, ...memberIds], order.id);
+    if (!client) fields.member_ids = memberIds;
     const updated = await orderV2Repo.atomicUpdateOrder({
       id: order.id, expectedStatus: order.status, updateFields: fields,
     }, client);
     if (!updated) throw new ConflictError('Status pesanan berubah. Periksa kembali penugasan.');
+    if (client) {
+      await client.query('DELETE FROM order_members WHERE order_id=$1', [order.id]);
+      await client.query('INSERT INTO order_members(order_id, mitra_id) SELECT $1, unnest($2::uuid[])', [order.id, memberIds]);
+    }
     if (cleaningPlan) {
       await orderDetailRepo.upsertDetail({
         orderId, serviceType: order.service_type, phase: 'actual', details: fields.dynamic_payload,
@@ -126,6 +159,9 @@ export const finalizePriceByAdmin = async ({
 
   const mitraPrice = Number(order.mitra_predicted_price);
   const isCleaning = isCleaningService(order.service_type);
+  if (order.dynamic_payload?.needs_helper && decision !== 'override') {
+    throw new InvariantError('Masukkan total jasa termasuk biaya helper.');
+  }
   if (isCleaning && decision !== 'override') {
     const details = await orderDetailRepo.findDetailsByOrderId({ orderId: order.id, serviceType: order.service_type });
     if (needsCleaningQuote(order, details) || mitraPrice <= 0) {
@@ -245,6 +281,10 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
     mitra_id = null,
   } = payload;
 
+  if (mitra_id && (service_type === 'cleaning_tandon' || service_details.needs_helper ||
+      (service_type === 'cleaning_rumah' && service_details.worker_count > 1))) {
+    throw new InvariantError('Buat pesanan dahulu, lalu tugaskan seluruh tim.');
+  }
   let assignedMitra = null;
   if (mitra_id) {
     const mitra = await userRepo.findById(mitra_id);
@@ -274,6 +314,7 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
   const initialStatus = assignedMitra ? 'MITRA_ASSIGNED' : 'CONFIRMED';
 
   const result = await orderV2Repo.withTransaction(async (client) => {
+    if (assignedMitra) await reserveTeam(client, [assignedMitra.id]);
     const order = await orderV2Repo.insertOrderV2(
       {
         nano_id: nanoId,

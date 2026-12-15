@@ -256,6 +256,7 @@ export const getPublicTracking = async (nanoId) => {
     dropoff_district: order.dropoff_district,
     distance_km: Number(order.distance_km) || 0,
     predicted_duration_minutes: order.predicted_duration_minutes,
+    member_names: order.member_names || [],
     mitra_name: order.mitra_user_name || order.assigned_mitra_name || null,
     rating: review?.rating ?? null,
     pricing: {

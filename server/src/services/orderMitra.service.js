@@ -28,11 +28,15 @@ export async function getProfileStats(mitraId) {
 
 export const listMitraOrders = async ({ mitraId, scope = 'active' }) => {
   const orders = await orderV2Repo.listOrdersV2({ mitraId, scope, limit: 100 });
-  return orders.map((order) => ({ ...order, requires_survey: requiresCleaningReview(order) }));
+  return orders.map((order) => ({ ...order, is_member: order.mitra_id !== mitraId, requires_survey: requiresCleaningReview(order) }));
 };
 
 export const getMitraOrderDetail = async ({ orderId, mitraId }) => {
-  const order = await requireOwnedOrder(orderId, mitraId);
+  const order = await orderV2Repo.findOrderById(orderId);
+  if (!order) throw new NotFoundError('Pesanan tidak ditemukan.');
+  if (order.mitra_id !== mitraId && !order.member_ids?.includes(mitraId)) {
+    throw new AuthorizationError('Anda bukan anggota tim pesanan ini.');
+  }
   const [details, payment] = await Promise.all([
     orderDetailRepo.findDetailsByOrderId({ orderId: order.id, serviceType: order.service_type }),
     paymentRepo.findLatestByOrderId(order.id),
@@ -110,6 +114,16 @@ export const completeMatchByMitra = async ({
   const servicePrice = Number(order.final_price ?? order.initial_estimated_price);
   if (expectedPrice !== undefined && Number(expectedPrice) !== servicePrice) {
     throw new ConflictError('Biaya jasa sudah berubah. Muat ulang halaman.');
+  }
+
+  if (order.dynamic_payload?.vehicle_type === 'mobil' && order.dynamic_payload.needs_helper) {
+    const updated = await orderV2Repo.atomicUpdateOrder({
+      id: order.id, expectedStatus: 'IN_PROGRESS', mitraId,
+      updateFields: { status: 'AWAITING_FINAL_PRICE', mitra_predicted_price: servicePrice,
+        mitra_adjustment_notes: 'Konfirmasi total jasa termasuk biaya helper.' },
+    });
+    if (!updated) throw new ConflictError('Status pesanan sudah berubah.');
+    return { order: updated, payment: null };
   }
 
   const reimbursement = order.service_type === 'titip_beli'

@@ -164,12 +164,12 @@ export default function ManualOrderFields({
           />
         </div>
         <div>
-          <label htmlFor="manual-duration" className="block text-[11px] font-bold text-stone-600 mb-1">Durasi per petugas (minimal 2 jam)</label>
+          <label htmlFor="manual-duration" className="block text-[11px] font-bold text-stone-600 mb-1">Durasi per petugas (minimal 1 jam)</label>
           <NumericInput
             id="manual-duration"
             required
             decimal
-            min="2"
+            min="1"
             max="12"
             value={details.duration_hours ?? 2}
             onValueChange={(value) => onChangeDetail('duration_hours', value)}

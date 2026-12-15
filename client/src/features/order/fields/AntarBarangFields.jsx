@@ -3,6 +3,7 @@ import { Bike, Package, Truck } from 'lucide-react';
 
 export default function AntarBarangFields({ details, onChange }) {
   const isMobil = details.vehicle_type === 'mobil';
+  const selectedCondition = isMobil ? (details.needs_helper ? 'helper' : 'standard') : details.item_condition || 'standard';
   const stops = Number(details.additional_stops) || 0;
 
   return (
@@ -99,19 +100,19 @@ export default function AntarBarangFields({ details, onChange }) {
         </div>
 
         <div>
-          <span className="block text-xs font-bold text-stone-700 mb-1.5">Ukuran / Berat Barang:</span>
+          <span className="block text-xs font-bold text-stone-700 mb-1.5">{isMobil ? 'Perlu bantuan angkat barang?' : 'Ukuran / Berat Barang:'}</span>
           <div className="grid grid-cols-2 gap-1.5">
             {[
-              { id: 'standard', label: 'Standar' },
-              { id: 'heavy', label: isMobil ? 'Butuh Helper' : 'Besar / Berat' },
+              { id: 'standard', label: isMobil ? 'Tidak perlu' : 'Standar' },
+              { id: isMobil ? 'helper' : 'heavy', label: isMobil ? 'Butuh Helper' : 'Besar / Berat' },
             ].map((opt) => (
               <button
                 key={opt.id}
                 type="button"
-                aria-pressed={(details.item_condition || 'standard') === opt.id}
-                onClick={() => onChange('item_condition', opt.id)}
+                aria-pressed={selectedCondition === opt.id}
+                onClick={() => isMobil ? onChange('needs_helper', opt.id === 'helper') : onChange('item_condition', opt.id)}
                 className={`py-2 rounded-lg border text-xs font-bold transition ${
-                  (details.item_condition || 'standard') === opt.id
+                  selectedCondition === opt.id
                     ? 'border-brand-600 bg-brand-50 text-brand-900'
                     : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                 }`}

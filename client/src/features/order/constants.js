@@ -19,14 +19,14 @@ export const CUSTOMER_SERVICES = [
     id: 'cleaning_rumah',
     title: 'Bersih Rumah & Kos',
     description: 'Pilih tingkat pembersihan. Alat standar sudah termasuk.',
-    baseFare: 135000,
+    baseFare: 60000,
     icon: Sparkles,
   },
   {
     id: 'cleaning_tandon',
     title: 'Bersih Tandon',
     description: 'Kuras, bersihkan, dan bilas toren air.',
-    baseFare: 180000,
+    baseFare: 150000,
     icon: Droplets,
   },
 ];
@@ -135,7 +135,8 @@ export const sanitizeServiceDetails = (serviceType, raw) => {
       additional_stops: Math.min(3, Math.max(0, Number(raw.additional_stops) || 0)),
       stop_notes: String(raw.stop_notes || '').trim(),
       urgency_level: raw.urgency_level === 'urgent' ? 'urgent' : 'normal',
-      item_condition: raw.item_condition === 'heavy' ? 'heavy' : 'standard',
+      needs_helper: raw.vehicle_type === 'mobil' && Boolean(raw.needs_helper),
+      item_condition: raw.vehicle_type !== 'mobil' && raw.item_condition === 'heavy' ? 'heavy' : 'standard',
       item_notes: String(raw.item_notes || '').trim(),
     };
   }
@@ -162,7 +163,7 @@ export const sanitizeServiceDetails = (serviceType, raw) => {
         ? raw.dirt_level
         : 'general cleaning',
       worker_count: Math.min(3, Math.max(1, Number(raw.worker_count) || 1)),
-      duration_hours: Math.min(12, Math.max(2, Number(raw.duration_hours) || 2)),
+      duration_hours: Math.min(12, Math.max(1, Number(raw.duration_hours) || 2)),
       property_type: raw.property_type || 'kos',
       cleaner_gender_preference: raw.cleaner_gender_preference || 'bebas',
       cleaning_notes: String(raw.cleaning_notes || '').trim(),

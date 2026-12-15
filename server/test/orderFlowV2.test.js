@@ -27,6 +27,17 @@ let adminToken;
 let mitraAToken;
 let mitraBToken;
 let mitraAId;
+let mitraBId;
+
+async function newWorker(username, phone) {
+  const password = 'FixtureTeam1!';
+  const created = await api('/admin/users', {
+    method: 'POST', token: adminToken, body: { username, phone, password, name: username, role: 'MITRA' },
+  });
+  assert.equal(created.status, 201);
+  const login = await api('/auth/login', { method: 'POST', body: { portal: 'mitra', username, password } });
+  return { id: created.body.data.user.id, token: login.body.data.access_token };
+}
 
 const api = async (path, { method = 'GET', token, body } = {}) => {
   const headers = { 'Content-Type': 'application/json' };
@@ -95,6 +106,7 @@ test.before(async () => {
     },
   });
   assert.equal(createMitraB.status, 201);
+  mitraBId = createMitraB.body.data.user.id;
 
   const loginA = await api('/auth/login', {
     method: 'POST',
@@ -321,10 +333,19 @@ test('Flow B: Cleaning Rumah dihitung ulang dengan SOP dan tagihan QRIS disetuju
   const assignRes = await api(`/admin/orders/${orderId}/assign`, {
     method: 'PATCH',
     token: adminToken,
-    body: { mitra_id: mitraAId, cleaning_plan: { worker_count: 2, duration_hours: 3 } },
+    body: { mitra_id: mitraAId, member_ids: [mitraBId], cleaning_plan: { worker_count: 2, duration_hours: 3 } },
   });
   assert.equal(assignRes.status, 200);
   assert.equal(assignRes.body.data.dynamic_payload.worker_count, 2);
+  const memberStart = await api('/mitra/orders/' + orderId + '/start', { method: 'PATCH', token: mitraBToken, body: {} });
+  assert.equal(memberStart.status, 403);
+  const duplicate = await api('/admin/orders/manual', {
+    method: 'POST', token: adminToken,
+    body: { service_type: 'cleaning_rumah', customer_name: 'Uji Sibuk', customer_phone: '081200000038',
+      dropoff_address: 'Jl. Mawar Samarinda', distance_km: 4, mitra_id: mitraBId,
+      service_details: { dirt_level: 'light cleaning', worker_count: 1, duration_hours: 1 }, custom_final_price: 75000 },
+  });
+  assert.equal(duplicate.status, 409);
   assert.equal(assignRes.body.data.dynamic_payload.duration_hours, 3);
   assert.equal(assignRes.body.data.initial_estimated_price, createRes.body.data.initial_estimated_price);
   assert.ok(assignRes.body.data.final_price > assignRes.body.data.initial_estimated_price);
@@ -612,6 +633,7 @@ test('Titip Beli tanpa toko memakai estimasi awal lalu menghitung titik aktual m
 });
 
 test('Tandon yang wajib survei menunggu harga manual sebelum tagihan diterbitkan', async () => {
+  const { id: mitraAId, token: mitraAToken } = await newWorker('tandonlead', '081200000080');
   const serviceDetails = { tank_capacity_label: '>3000 L', tank_count: 1, dirt_level: 'normal' };
   const created = await api('/orders', {
     method: 'POST',
@@ -631,7 +653,7 @@ test('Tandon yang wajib survei menunggu harga manual sebelum tagihan diterbitkan
   assert.equal(pending.body.data.payment, null);
 
   const assign = await api(`/admin/orders/${id}/assign`, {
-    method: 'PATCH', token: adminToken, body: { mitra_id: mitraAId },
+    method: 'PATCH', token: adminToken, body: { mitra_id: mitraAId, member_ids: [mitraBId] },
   });
   assert.equal(assign.status, 200);
   const started = await api(`/mitra/orders/${id}/start`, { method: 'PATCH', token: mitraAToken, body: {} });
@@ -664,6 +686,7 @@ test('Tandon yang wajib survei menunggu harga manual sebelum tagihan diterbitkan
 });
 
 test('Harga jasa manual Admin dipertahankan saat Mitra menerbitkan tagihan', async () => {
+  const { id: mitraAId, token: mitraAToken } = await newWorker('manuallead', '081200000081');
   const manual = await api('/admin/orders/manual', {
     method: 'POST', token: adminToken,
     body: {
@@ -729,4 +752,46 @@ test('Tautan konfirmasi memakai awalan 62 dan menyertakan resi pesanan', () => {
   assert.equal(url.pathname, '/62' + DEFAULT_ADMIN_PHONE.slice(1));
   assert.match(url.searchParams.get('text'), /\[ds_test123\]/);
   assert.equal(formatWaPhone('+62 812-3456-7890'), '6281234567890');
+});
+
+test('Pickup dengan helper: penugasan tim, harga admin, satu ulasan untuk kedua mitra', async () => {
+  const lead = await newWorker('pickuplead', '081200000082');
+  const helper = await newWorker('pickuphelper', '081200000083');
+  const created = await api('/orders', {
+    method: 'POST',
+    body: {
+      service_type: 'antar_barang', customer_name: 'Pelanggan Uji', customer_phone: '081255551111',
+      pickup_address: 'Pasar Segiri Samarinda', dropoff_address: 'Jl. Juanda No. 12 Samarinda',
+      pickup_lat: -0.4948, pickup_lng: 117.1492, dropoff_lat: -0.483, dropoff_lng: 117.136,
+      preferred_payment_method: 'COD',
+      service_details: { vehicle_type: 'mobil', needs_helper: true, item_notes: 'Lemari' },
+    },
+  });
+  assert.equal(created.status, 201);
+  const { id, nano_id } = created.body.data;
+  const assign = member_ids => api('/admin/orders/' + id + '/assign', {
+    method: 'PATCH', token: adminToken, body: { mitra_id: lead.id, member_ids },
+  });
+  assert.equal((await assign([])).status, 400);
+  assert.equal((await assign([lead.id])).status, 400);
+  assert.equal((await assign([helper.id])).status, 200);
+  const tasks = await api('/mitra/orders', { token: helper.token });
+  assert.ok(tasks.body.data.orders.some(o => o.id === id && o.is_member));
+  const act = (method, action, body = {}) => api('/mitra/orders/' + id + '/' + action, { method, token: lead.token, body });
+  assert.equal((await act('PATCH', 'start')).status, 200);
+  const finished = await act('POST', 'complete-match', { expected_price: created.body.data.initial_estimated_price });
+  assert.equal(finished.body.data.order.status, 'AWAITING_FINAL_PRICE');
+  assert.equal(finished.body.data.payment, null);
+  const final = await api('/admin/orders/' + id + '/finalize-price', {
+    method: 'PATCH', token: adminToken,
+    body: { decision: 'override', final_price: 250000, price_override_reason: 'Termasuk helper' },
+  });
+  assert.equal(final.body.data.payment.amount, 250000);
+  assert.equal((await act('POST', 'confirm-cod', { expected_amount: 250000 })).status, 200);
+  const review = await api('/orders/' + nano_id + '/review', { method: 'POST', body: { rating: 4 } });
+  assert.ok(review.status === 200 || review.status === 201);
+  for (const { token } of [lead, helper]) {
+    const profile = await api('/mitra/profile-stats', { token });
+    assert.deepEqual(profile.body.data, { completed: 1, rating: 4 });
+  }
 });

@@ -11,7 +11,7 @@ export const toSafeUser = (row) => {
     username: row.username,
     phone: row.phone,
     role: row.role,
-    ...(row.role === 'MITRA' && { rating: row.rating == null ? null : Number(row.rating) }),
+    ...(row.role === 'MITRA' && { busy_orders: row.busy_orders || [], rating: row.rating == null ? null : Number(row.rating) }),
     is_active: Boolean(row.is_active),
     is_available: Boolean(row.is_available),
     created_at: row.created_at,
@@ -90,7 +90,7 @@ export const listUsers = async ({ role, available, active } = {}) => {
   }
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
   const res = await query(
-    `SELECT id, name, username, phone, role, rating, is_active, is_available, created_at, updated_at
+    `SELECT id, name, username, phone, role, rating, is_active, is_available, created_at, updated_at, ARRAY(SELECT order_id FROM busy_mitra WHERE mitra_id=users.id) AS busy_orders
      FROM users ${where}
      ORDER BY created_at DESC`,
     params

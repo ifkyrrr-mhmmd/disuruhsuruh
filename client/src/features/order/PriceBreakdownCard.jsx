@@ -64,8 +64,8 @@ const getExtraFeeDescription = (serviceType, details) => {
   }
   const factors = [];
   if (details.urgency_level === 'urgent') factors.push('Prioritas');
-  if (details.item_condition === 'heavy') {
-    factors.push(details.vehicle_type === 'mobil' ? 'Helper / Muatan Berat' : 'Barang Besar / Berat');
+  if (details.needs_helper || details.item_condition === 'heavy') {
+    factors.push(details.vehicle_type === 'mobil' ? 'Biaya helper ditentukan admin' : 'Barang Besar / Berat');
   }
   return {
     label: 'Biaya Tambahan Kondisi',

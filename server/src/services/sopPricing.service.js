@@ -33,7 +33,7 @@ export const cleaningRequiresSurvey = ({ service_type, service_details = {} }) =
 
 export function customerCleaningPlan(details) {
   const workers = { 'light cleaning': 1, 'general cleaning': 2, 'heavy cleaning': 3 };
-  return { ...details, worker_count: workers[details.dirt_level] ?? 2, duration_hours: 2 };
+  return { ...details, worker_count: workers[details.dirt_level] ?? 2, duration_hours: details.dirt_level === 'light cleaning' ? 1 : 2 };
 }
 
 const roundToUnit = (amount, unit) => Math.round(amount / unit) * unit;

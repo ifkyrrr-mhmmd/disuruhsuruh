@@ -11,6 +11,7 @@ const deliveryDetailsSchema = Joi.object({
   additional_stops: Joi.number().integer().min(0).max(3).default(0),
   stop_notes: Joi.string().trim().max(500).allow('', null),
   urgency_level: Joi.string().valid('normal', 'reguler', 'urgent').default('normal'),
+  needs_helper: Joi.when('vehicle_type', { is: 'mobil', then: Joi.boolean(), otherwise: Joi.strip() }),
   item_condition: Joi.string().valid('standard', 'heavy').default('standard'),
   is_night_order: Joi.boolean(),
   item_notes: Joi.string().trim().max(500).allow('', null),
@@ -29,7 +30,7 @@ export const shoppingDetailsSchema = Joi.object({
 export const houseCleaningDetailsSchema = Joi.object({
   dirt_level: Joi.string().valid('light cleaning', 'general cleaning', 'heavy cleaning').default('general cleaning'),
   worker_count: Joi.number().integer().min(1).max(3).default(1),
-  duration_hours: Joi.number().min(2.0).max(12.0).default(2.0),
+  duration_hours: Joi.number().min(1).max(12.0).default(2.0),
   property_type: Joi.string().valid('kos', 'rumah', 'kantor').default('kos'),
   cleaner_gender_preference: Joi.string().valid('bebas', 'wanita', 'pria').default('bebas'),
   cleaning_notes: Joi.string().trim().max(500).allow('', null),
@@ -148,8 +149,9 @@ export const mitraConfirmCodSchema = Joi.object({
 export const adminAssignMitraSchema = Joi.object({
   cleaning_plan: Joi.object({
     worker_count: Joi.number().integer().min(1).max(3).required(),
-    duration_hours: Joi.number().min(2).max(12).multiple(0.5).required(),
+    duration_hours: Joi.number().min(1).max(12).multiple(0.5).required(),
   }),
+  member_ids: Joi.array().items(Joi.string().uuid().lowercase()).unique().max(2).default([]),
   mitra_id: Joi.string().uuid({ version: 'uuidv4' }).required(),
   expected_status: Joi.string().valid('PENDING_REVIEW', 'CONFIRMED', 'MITRA_ASSIGNED'),
 });

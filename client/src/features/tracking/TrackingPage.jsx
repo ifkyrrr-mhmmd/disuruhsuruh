@@ -107,7 +107,7 @@ export default function TrackingPage() {
   }
 
   const customerLabel = order.customer_name_masked || order.customer_name;
-  const mitraName = order.mitra_name || order.assigned_mitra?.name;
+  const mitraName = [order.mitra_name || order.assigned_mitra?.name, ...(order.member_names || [])].filter(Boolean).join(', ');
   const paymentStatus = order.payment?.status || order.payment_status;
 
   return (

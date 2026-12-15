@@ -1,6 +1,10 @@
 import crypto from 'crypto';
 import { query, pool } from '../db/connection.js';
 
+const teamColumns = `o.*, ARRAY(SELECT mitra_id FROM order_members WHERE order_id=o.id) AS member_ids,
+       ARRAY(SELECT name FROM order_members m JOIN users mu ON mu.id=m.mitra_id WHERE m.order_id=o.id) AS member_names,
+       u.name AS mitra_user_name, u.phone AS mitra_user_phone`;
+
 const memoryOrdersV2 = new Map();
 const memoryServices = [
   { id: 1, category: 'antar_barang', title: 'Antar Barang / Kurir Instan', base_fare: 15000, per_km_rate: 2000, hourly_rate: 0, is_active: true },
@@ -119,7 +123,7 @@ export const findOrderById = async (id, dbClient = null) => {
   if (!pool) return memoryOrdersV2.get(id) || null;
   const res = await exec(
     dbClient,
-    `SELECT o.*, u.name AS mitra_user_name, u.phone AS mitra_user_phone
+    `SELECT ${teamColumns}
      FROM orders o
      LEFT JOIN users u ON o.mitra_id = u.id
      WHERE o.id = $1 LIMIT 1`,
@@ -137,7 +141,7 @@ export const findOrderByNanoId = async (nanoId, dbClient = null) => {
   }
   const res = await exec(
     dbClient,
-    `SELECT o.*, u.name AS mitra_user_name, u.phone AS mitra_user_phone
+    `SELECT ${teamColumns}
      FROM orders o
      LEFT JOIN users u ON o.mitra_id = u.id
      WHERE o.nano_id = $1 LIMIT 1`,
@@ -208,7 +212,7 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
     if (search) rows = rows.filter(o => [o.nano_id, o.customer_name].join(' ').toLowerCase().includes(search.toLowerCase()));
     if (district) rows = rows.filter((o) => o.dropoff_district === district);
     if (serviceType) rows = rows.filter((o) => o.service_type === serviceType);
-    if (mitraId) rows = rows.filter((o) => o.mitra_id === mitraId);
+    if (mitraId) rows = rows.filter((o) => o.mitra_id === mitraId || o.member_ids?.includes(mitraId));
     if (scope === 'active') rows = rows.filter((o) => activeMitraStatuses.includes(o.status));
     if (scope === 'history') rows = rows.filter((o) => historyMitraStatuses.includes(o.status));
     rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at) || b.id.localeCompare(a.id));
@@ -239,7 +243,7 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
   }
   if (mitraId) {
     params.push(mitraId);
-    clauses.push(`o.mitra_id = $${params.length}`);
+    clauses.push(`o.id IN (SELECT order_id FROM order_team WHERE mitra_id = $${params.length})`);
   }
   if (scope === 'active') {
     params.push(activeMitraStatuses);
@@ -253,7 +257,7 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
   const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
   params.push(limit, offset);
   const res = await query(
-    `SELECT o.*, u.name AS mitra_user_name, u.phone AS mitra_user_phone
+    `SELECT ${teamColumns}
      FROM orders o
      LEFT JOIN users u ON o.mitra_id = u.id
      ${where}
@@ -266,10 +270,10 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
 
 export async function countCompletedByMitra(mitraId) {
   if (!pool) {
-    return [...memoryOrdersV2.values()].filter(o => o.mitra_id === mitraId && o.status === 'COMPLETED').length;
+    return [...memoryOrdersV2.values()].filter(o => (o.mitra_id === mitraId || o.member_ids?.includes(mitraId)) && o.status === 'COMPLETED').length;
   }
   const { rows } = await query(
-    "SELECT COUNT(*)::int AS completed FROM orders WHERE mitra_id = $1 AND status = 'COMPLETED'", [mitraId]
+    "SELECT COUNT(*)::int AS completed FROM orders o JOIN order_team t ON t.order_id=o.id WHERE t.mitra_id = $1 AND status = 'COMPLETED'", [mitraId]
   );
   return rows[0].completed;
 }

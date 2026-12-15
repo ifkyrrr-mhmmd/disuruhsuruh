@@ -19,7 +19,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
   const [error, setError] = useState(null);
 
   const mitraPrice = Number(detail?.mitra_predicted_price) || 0;
-  const manualOnly = detail?.requires_survey || !mitraPrice;
+  const manualOnly = detail?.dynamic_payload?.needs_helper || detail?.requires_survey || !mitraPrice;
 
   useEffect(() => {
     setConfirmOpen(false);
@@ -133,7 +133,7 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
 
               {manualOnly ? (
                 <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-                  {active.requires_survey
+                  {active.dynamic_payload?.needs_helper ? 'Masukkan total biaya jasa termasuk helper sesuai kesepakatan pelanggan.' : active.requires_survey
                     ? 'Masukkan harga yang sudah dikonfirmasi berdasarkan hasil survei.'
                     : 'Masukkan biaya jasa yang sudah dikonfirmasi dengan pelanggan.'}
                 </p>

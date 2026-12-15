@@ -90,7 +90,7 @@ export async function reviews({ from, to, service: category, mitra, rating, q, k
     WHERE ($1::date IS NULL OR ${localDate}::date >= $1)
       AND ($2::date IS NULL OR ${localDate}::date <= $2)
       AND ($3::text IS NULL OR ${service}=$3)
-      AND ($4::uuid IS NULL OR o.mitra_id=$4)
+      AND ($4::uuid IS NULL OR o.id IN (SELECT order_id FROM order_team WHERE mitra_id=$4))
       AND ($5::int IS NULL OR r.rating=$5)
       AND ($6::text IS NULL OR strpos(lower(concat_ws(' ',o.nano_id,r.review_text)),lower($6))>0)
   ), filtered AS (SELECT * FROM base WHERE $7::text IS NULL OR kind=$7)

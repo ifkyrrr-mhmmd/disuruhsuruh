@@ -160,10 +160,11 @@ export default function MitraDashboardPage() {
   const handleCompleteMatch = (order, reimbursementAmount) => {
     const servicePrice = Number(order.final_price ?? order.initial_estimated_price);
     const total = servicePrice + reimbursementAmount;
+    const helper = order.dynamic_payload?.needs_helper;
     setConfirmModal({
-      title: 'Terbitkan Tagihan Final?',
-      message: `Tagihan ${order.nano_id} sebesar ${formatRupiah(total)} (jasa ${formatRupiah(servicePrice)}${reimbursementAmount > 0 ? ` + belanja ${formatRupiah(reimbursementAmount)}` : ''}).`,
-      confirmLabel: 'Ya, Terbitkan Tagihan',
+      title: helper ? 'Kirim ke admin?' : 'Terbitkan Tagihan Final?',
+      message: helper ? "Admin akan memastikan biaya helper sebelum menerbitkan tagihan." : `Tagihan ${order.nano_id} sebesar ${formatRupiah(total)} (jasa ${formatRupiah(servicePrice)}${reimbursementAmount > 0 ? ` + belanja ${formatRupiah(reimbursementAmount)}` : ''}).`,
+      confirmLabel: helper ? 'Kirim' : 'Ya, Terbitkan Tagihan',
       onConfirm: () =>
         runConfirmedAction(
           () =>
@@ -176,7 +177,7 @@ export default function MitraDashboardPage() {
               },
               { portal: 'mitra' },
             ),
-          'Tagihan Diterbitkan',
+          helper ? 'Dikirim ke admin' : 'Tagihan Diterbitkan',
         ),
     });
   };

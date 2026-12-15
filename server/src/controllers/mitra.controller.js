@@ -69,7 +69,7 @@ export const completeMatch = async (req, res, next) => {
       expectedPrice: req.body.expected_price,
       itemsReimbursementAmount: req.body.items_reimbursement_amount,
     });
-    return res.status(200).json({ status: 'success', message: 'Tagihan final diterbitkan.', data });
+    return res.status(200).json({ status: 'success', message: data.payment ? 'Tagihan final diterbitkan.' : 'Menunggu finalisasi admin.', data });
   } catch (err) {
     return next(err);
   }

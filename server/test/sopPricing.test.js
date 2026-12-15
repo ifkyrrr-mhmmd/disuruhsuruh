@@ -13,11 +13,11 @@ import {
 
 test('Paket pelanggan menentukan estimasi awal meski klien mengirim jumlah petugas dan waktu', () => {
   for (const [dirt_level, count, total] of [
-    ['light cleaning', 1, 135000], ['general cleaning', 2, 330000], ['heavy cleaning', 3, 585000],
+    ['light cleaning', 1, 75000], ['general cleaning', 2, 330000], ['heavy cleaning', 3, 585000],
   ]) {
     const plan = customerCleaningPlan({ dirt_level, duration_hours: 11, worker_count: 2, cleaning_notes: 'Tangga' });
     assert.equal(plan.worker_count, count);
-    assert.equal(plan.duration_hours, 2);
+    assert.equal(plan.duration_hours, count === 1 ? 1 : 2);
     assert.equal(plan.cleaning_notes, 'Tangga');
     assert.equal(calculateHouseCleaningSop({ ...plan, distance_km: 3 }).recommended_price, total);
   }
@@ -64,10 +64,10 @@ test('Master SOP Bab 3: Tarif Cleaning Rumah + transport motor dari basecamp', (
     worker_count: 1,
     duration_hours: 1,
   });
-  assert.equal(light.layer1_breakdown.duration_hours, 2);
-  assert.equal(light.layer1_breakdown.cleaning_fee, 120000);
+  assert.equal(light.layer1_breakdown.duration_hours, 1);
+  assert.equal(light.layer1_breakdown.cleaning_fee, 60000);
   assert.equal(light.layer1_breakdown.transport_fee, 15000);
-  assert.equal(light.recommended_price, 135000);
+  assert.equal(light.recommended_price, 75000);
   assert.equal(light.requires_survey, false);
 
   const general = calculateHouseCleaningSop({

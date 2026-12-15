@@ -243,7 +243,9 @@ export default function MitraOrderCard({
             </span>
           </div>
 
-          {order.status === 'MITRA_ASSIGNED' && (
+          {order.is_member && <p className="text-sm font-semibold">Penanggung jawab · {order.mitra_user_name}</p>}
+          {!!order.member_names?.length && <p className="text-xs text-stone-600">Anggota tim · {order.member_names.join(', ')}</p>}
+          {!order.is_member && order.status === 'MITRA_ASSIGNED' && (
             <button
               type="button"
               onClick={() => onStart(order)}
@@ -254,7 +256,7 @@ export default function MitraOrderCard({
             </button>
           )}
 
-          {order.status === 'IN_PROGRESS' && (
+          {!order.is_member && order.status === 'IN_PROGRESS' && (
             <div className="space-y-3 pt-1">
               {isTitipBeli && !needsShoppingPoint && (
                 <form
@@ -291,7 +293,7 @@ export default function MitraOrderCard({
                     className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Terbitkan tagihan</span>
+                    <span>{details.needs_helper ? 'Kirim ke admin' : 'Terbitkan tagihan'}</span>
                   </button>
                 )}
 
@@ -319,14 +321,14 @@ export default function MitraOrderCard({
             </div>
           )}
 
-          {order.status === 'AWAITING_FINAL_PRICE' && (
+          {!order.is_member && order.status === 'AWAITING_FINAL_PRICE' && (
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-600 shrink-0" />
               <span>Pengajuan penyesuaian terkirim. Menunggu Admin menyetujui harga final.</span>
             </div>
           )}
 
-          {order.status === 'AWAITING_PAYMENT' &&
+          {!order.is_member && order.status === 'AWAITING_PAYMENT' &&
             (order.payment_method === 'QRIS_DIGITAL' ? (
               <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex items-center gap-2">
                 <QrCode className="w-4 h-4 text-blue-600 shrink-0" />

@@ -33,12 +33,13 @@ export const createReview = async (order, rating, text) => {
   if (!pool) {
     if (memoryReviews.has(order.id)) return false;
     memoryReviews.set(order.id, {
-      order_id: order.id, mitra_id: order.mitra_id, rating, review_text: text,
+      order_id: order.id, member_ids: order.member_ids, mitra_id: order.mitra_id, rating, review_text: text,
       analysis: null, created_at: new Date(),
     });
-    const mitra = await findById(order.mitra_id);
-    if (mitra?.role === 'MITRA') {
-      const rows = [...memoryReviews.values()].filter((r) => r.mitra_id === mitra.id);
+    for (const id of [order.mitra_id, ...(order.member_ids || [])]) {
+      const mitra = await findById(id);
+      if (mitra?.role !== 'MITRA') continue;
+      const rows = [...memoryReviews.values()].filter(r => r.mitra_id === id || r.member_ids?.includes(id));
       mitra.rating = Math.round(rows.reduce((sum, r) => sum + r.rating, 0) * 10 / rows.length) / 10;
     }
     return true;
@@ -57,14 +58,14 @@ export const createReview = async (order, rating, text) => {
     );
     if (!inserted.rowCount) return false;
 
-    const mitraId = rows[0].mitra_id;
-    if (mitraId) {
+    const team = await client.query('SELECT mitra_id FROM order_team WHERE order_id=$1 ORDER BY mitra_id', [order.id]);
+    for (const { mitra_id: mitraId } of team.rows) {
       // Serialkan perhitungan bila dua pesanan Mitra yang sama dinilai bersamaan.
       await client.query("SELECT id FROM users WHERE id = $1 AND role = 'MITRA' FOR UPDATE", [mitraId]);
       await client.query(
         `UPDATE users SET rating = (
            SELECT ROUND(AVG(r.rating), 1) FROM order_reviews r
-           JOIN orders o ON o.id = r.order_id WHERE o.mitra_id = $1
+           JOIN order_team t ON t.order_id = r.order_id WHERE t.mitra_id = $1
          ), updated_at = NOW() WHERE id = $1 AND role = 'MITRA'`,
         [mitraId]
       );

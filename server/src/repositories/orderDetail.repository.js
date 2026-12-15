@@ -99,7 +99,7 @@ export const upsertDetail = async ({ orderId, serviceType, phase = 'initial', de
       ? details.dirt_level
       : 'general cleaning';
     const workers = Math.min(3, Math.max(1, Number(details.worker_count) || 1));
-    const hours = Math.max(2.0, Number(details.duration_hours) || 2.0);
+    const hours = Math.max(1, Number(details.duration_hours) || 2.0);
 
     const res = await exec(
       dbClient,
