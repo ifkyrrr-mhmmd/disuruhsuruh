@@ -51,7 +51,7 @@ export default function HeroSection() {
       <div className="relative z-10 flex flex-col items-center text-center w-full max-w-4xl mx-auto pt-32 pb-12">
         {/* Tagline italic */}
         <p className="text-brand-600 font-extrabold italic uppercase tracking-widest mb-3 text-sm sm:text-base">
-          Apa Aja, Suruh Aja.
+          Apa Aja, Suruh Aja
         </p>
 
         {/* Headline utama */}
@@ -59,13 +59,13 @@ export default function HeroSection() {
           className="font-extrabold tracking-tight text-stone-900 leading-[1.05]"
           style={{ fontSize: "clamp(36px, 6vw, 80px)" }}
         >
-          Jangan ribet sendiri.
+          Jangan ribet sendiri
         </h1>
         <h2
           className="font-extrabold tracking-tight text-brand-600 leading-[1.05]"
           style={{ fontSize: "clamp(36px, 6vw, 80px)", marginTop: "-0.03em" }}
         >
-          Suruh kita aja.
+          Suruh kita aja
         </h2>
 
         {/* Subtext wilayah */}

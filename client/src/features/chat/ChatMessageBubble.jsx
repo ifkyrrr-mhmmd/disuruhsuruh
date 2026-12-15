@@ -1,3 +1,4 @@
+import Markdown from 'react-markdown';
 import React from 'react';
 import { MessageCircle } from 'lucide-react';
 import { createWaLink } from '../../lib/utils';
@@ -20,7 +21,13 @@ export default function ChatMessageBubble({ message }) {
             : 'bg-stone-100 text-charcoal-900 border border-stone-200 rounded-bl-sm'
         }`}
       >
-        {message.content}
+        {isUser ? message.content : (
+          <div className="whitespace-normal break-words [overflow-wrap:anywhere] [&_ol]:list-decimal [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:pl-4 [&_pre]:whitespace-pre-wrap [&_a]:underline [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&>*+*]:mt-2">
+            <Markdown skipHtml disallowedElements={['img']} components={{ a: ({ href, children }) =>
+              /^https?:\/\//i.test(href || '') ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : children
+            }}>{message.content}</Markdown>
+          </div>
+        )}
       </div>
 
       {!isUser && message.suggest_whatsapp && (

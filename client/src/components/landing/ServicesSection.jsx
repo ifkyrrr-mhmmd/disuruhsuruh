@@ -23,7 +23,7 @@ const services = [
   {
     id: 'cleaning_rumah',
     name: 'Bersih rumah & kos',
-    description: 'Bersih-bersih mulai 2 jam.',
+    description: 'Bersih-bersih dengan harga terjangkau.',
     rate: 'Mulai Rp60.000',
     image: rumahImage,
   },

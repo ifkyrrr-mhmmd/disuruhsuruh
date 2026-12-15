@@ -190,6 +190,12 @@ export default function LandingPage() {
                     Cleaning Tandon / Toren Air
                   </Link>
                 </li>
+                <li>
+                  <a href={createWaLink(adminPhone, 'Halo kak, saya ingin menanyakan layanan lainnya yang tersedia di disuruhsuruh Samarinda.')}
+                    target="_blank" rel="noopener noreferrer" className="hover:text-brand-600 transition">
+                    Jasa Lainnya
+                  </a>
+                </li>
               </ul>
             </div>
 
