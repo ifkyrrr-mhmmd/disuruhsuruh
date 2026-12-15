@@ -84,7 +84,6 @@ export default function TrackingPaymentSection({ order, onRefresh, onError }) {
           qrisUrl={payment.qris_qr_url || order.qris_qr_url}
           finalPrice={totalAmount}
           expiryAt={payment.expires_at || order.payment_expiry_at}
-          onPaymentSuccess={onRefresh}
         />
       ) : (
         <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-xs text-emerald-900">

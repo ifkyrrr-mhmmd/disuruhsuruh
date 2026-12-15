@@ -1,17 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { formatRupiah } from '../../lib/utils';
-import api from '../../lib/api';
-import { QrCode, Clock, Copy, Check, AlertCircle, Loader2, Download, ExternalLink } from 'lucide-react';
-import ModernAlertDialog from '../ui/ModernAlertDialog';
+import { QrCode, Clock, Copy, Check, AlertCircle, Download, ExternalLink } from 'lucide-react';
 
-export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, onPaymentSuccess }) {
+export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt }) {
   const [timeLeftSeconds, setTimeLeftSeconds] = useState(0);
   const [qrImageFailed, setQrImageFailed] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [isQrStringCopied, setIsQrStringCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [simulating, setSimulating] = useState(false);
-  const [simError, setSimError] = useState(null);
   const showPaymentMock = import.meta.env.DEV && import.meta.env.VITE_ENABLE_PAYMENT_MOCK === 'true';
 
   const qrImageUrl = qrisUrl || (nanoId ? `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=https://simulator.sandbox.midtrans.com/qris/${nanoId}` : '');
@@ -69,25 +65,6 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
       window.open(qrImageUrl, '_blank');
     } finally {
       setIsDownloading(false);
-    }
-  };
-
-  const handleSimulatePayment = async () => {
-    try {
-      setSimulating(true);
-      await api.post('/payments/notification', {
-        order_id: nanoId,
-        transaction_status: 'settlement',
-        gross_amount: String(finalPrice),
-        is_test_mock: true,
-      });
-      if (onPaymentSuccess) {
-        onPaymentSuccess();
-      }
-    } catch (err) {
-      setSimError(err.message || 'Gagal memproses simulasi pembayaran sandbox.');
-    } finally {
-      setSimulating(false);
     }
   };
 
@@ -183,16 +160,16 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
           </button>
         </div>
 
-        {showPaymentMock ? (
+        {(qrisUrl ? qrisUrl.startsWith('https://api.sandbox.midtrans.com/') : showPaymentMock) ? (
           <div className="space-y-1.5 mt-3">
             <span className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full font-bold inline-block">
               Mode Sandbox (Uji Coba Pembayaran)
             </span>
             <p className="text-[11px] text-slate-500 max-w-sm mx-auto leading-relaxed">
-              Aplikasi perbankan asli (SeaBank, BCA, GoPay) menolak scan QR sandbox karena belum terkoneksi ke BI-Switching resmi. Gunakan simulator resmi Midtrans atau tombol uji coba otomatis di bawah.
+              Salin kode QRIS, lalu tempel di simulator Midtrans untuk mencoba pembayaran.
             </p>
             <a
-              href="https://simulator.sandbox.midtrans.com/qris/index"
+              href="https://simulator.sandbox.midtrans.com/v2/qris/index"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-600 hover:text-brand-700 underline underline-offset-2"
@@ -208,43 +185,12 @@ export default function QRISContainer({ nanoId, qrisUrl, finalPrice, expiryAt, o
         )}
       </div>
 
-      {/* Sandbox Payment Simulation Button */}
-      {showPaymentMock && <div className="pt-2 border-t border-slate-100">
-        <button
-          type="button"
-          onClick={handleSimulatePayment}
-          disabled={simulating || isExpired || !hasExpiry}
-          className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition active:scale-95 disabled:opacity-50"
-        >
-          {simulating ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Memproses Simulasi Pembayaran...</span>
-            </>
-          ) : (
-            <span>Simulasi Pembayaran Lunas (1-Click Sandbox Test)</span>
-          )}
-        </button>
-        <span className="text-[10px] text-slate-400 mt-1 block">
-          Klik tombol di atas untuk menguji deteksi pembayaran otomatis tanpa memotong uang asli.
-        </span>
-      </div>}
-
       {isExpired && (
         <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center justify-center gap-2 text-xs text-red-700 font-bold">
           <AlertCircle className="w-4 h-4" />
           <span>Batas waktu pembayaran telah habis. Silakan hubungi admin via WhatsApp untuk perpanjangan.</span>
         </div>
       )}
-
-      {/* Modern Alert Dialog for Sandbox Errors */}
-      <ModernAlertDialog
-        isOpen={!!simError}
-        title="Kendala Pembayaran"
-        message={simError}
-        variant="error"
-        onClose={() => setSimError(null)}
-      />
     </div>
   );
 }

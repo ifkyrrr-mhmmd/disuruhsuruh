@@ -11,6 +11,7 @@ Authoritative guide for building and refactoring the disuruhsuruh Samarinda plat
 
 - Database schema (14 tables, enums, ERD, indexes): read `docs/database-v2.md` before writing migrations, repositories, or validators.
 - Visual tokens and brand identity: read `design.md` before creating or restyling UI components.
+- UI/UX audits, mobile layouts, accessibility, and design changes: use [disuruhsuruh-ui-ux](../disuruhsuruh-ui-ux/SKILL.md) alongside these engineering standards.
 - Cloud deployment setup (Neon, Render, Vercel): read `docs/deployment-guide.md` when updating env vars or deploy configs.
 
 ## 1. Repository & Folder Layout

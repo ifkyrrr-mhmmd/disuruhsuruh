@@ -9,7 +9,7 @@ const PROPERTY_OPTIONS = [
 ];
 
 const GENDER_OPTIONS = [
-  { id: 'bebas', label: 'Bebas (Tercepat)' },
+  { id: 'bebas', label: 'Bebas' },
   { id: 'wanita', label: 'Mitra Wanita' },
   { id: 'pria', label: 'Mitra Pria' },
 ];
