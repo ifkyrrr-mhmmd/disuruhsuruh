@@ -48,6 +48,10 @@ export const predictMitraConditions = async (order, actualDetails, shoppingPoint
     details = value;
   }
 
+  if (order.service_type === 'antar_barang' && order.dynamic_payload?.vehicle_type === 'mobil') {
+    details = { ...details, vehicle_type: 'mobil', needs_helper: Boolean(order.dynamic_payload.needs_helper) };
+  }
+
   const prediction = await predictServicePrice({
     service_type: order.service_type,
     distance_km: distance,

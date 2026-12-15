@@ -174,6 +174,7 @@ export default function MitraAdjustmentDialog({ order, isOpen, onClose, onSucces
                 <TitipBeliFields details={actualDetails} onChange={updateActualDetail} isMitra />
               ) : (
                 <ManualOrderFields
+                  assigned
                   serviceType={serviceType}
                   details={actualDetails}
                   customNotes=""

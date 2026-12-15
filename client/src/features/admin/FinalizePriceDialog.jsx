@@ -1,3 +1,4 @@
+import PickupCharges from './PickupCharges';
 import NumericInput from '../../components/ui/NumericInput';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, SlidersHorizontal } from 'lucide-react';
@@ -166,6 +167,12 @@ export default function FinalizePriceDialog({ order, onClose, onSuccess }) {
 
               {decision === 'override' && (
                 <div className="space-y-3 p-3.5 bg-stone-50 border border-stone-200 rounded-xl">
+                  {active.dynamic_payload?.vehicle_type === 'mobil' && (
+                    <PickupCharges key={active.id} order={active} onApply={(price, reason) => {
+                      setOverridePrice(String(price));
+                      setOverrideReason(reason);
+                    }} />
+                  )}
                   <div>
                     <label htmlFor="final-service-price" className="block text-xs font-bold text-stone-700 mb-1">
                       Harga jasa (Rp)

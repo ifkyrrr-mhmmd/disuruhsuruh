@@ -13,6 +13,7 @@ export default function ManualOrderFields({
   customNotes,
   onChangeDetail,
   onChangeCustomNotes,
+  assigned = false,
 }) {
   if (serviceType === 'layanan_lainnya') {
     return (
@@ -39,6 +40,7 @@ export default function ManualOrderFields({
         <div>
           <label className="block text-[11px] font-bold text-stone-600 mb-1">Armada:</label>
           <select
+            disabled={assigned}
             value={details.vehicle_type || 'motor'}
             onChange={(e) => onChangeDetail('vehicle_type', e.target.value)}
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
@@ -69,7 +71,16 @@ export default function ManualOrderFields({
             <option value="urgent">Urgent</option>
           </select>
         </div>
-        <div>
+        {details.vehicle_type === 'mobil' ? (
+          <label className="text-xs font-bold">Bantuan angkat
+            <select disabled={assigned} value={details.needs_helper ? 'yes' : 'no'}
+              onChange={e => onChangeDetail('needs_helper', e.target.value === 'yes')}
+              className="mt-1 w-full rounded-xl border bg-white p-2.5">
+              <option value="no">Tidak perlu</option>
+              <option value="yes">Helper · Rp60.000/jam</option>
+            </select>
+          </label>
+        ) : <div>
           <label className="block text-[11px] font-bold text-stone-600 mb-1">Muatan:</label>
           <select
             value={details.item_condition || 'standard'}
@@ -77,9 +88,9 @@ export default function ManualOrderFields({
             className="w-full text-xs bg-white border border-stone-300 rounded-xl p-2.5"
           >
             <option value="standard">Standar</option>
-            <option value="heavy">Berat / Helper</option>
+            <option value="heavy">Berat</option>
           </select>
-        </div>
+        </div>}
       </div>
     );
   }

@@ -64,8 +64,8 @@ const getExtraFeeDescription = (serviceType, details) => {
   }
   const factors = [];
   if (details.urgency_level === 'urgent') factors.push('Prioritas');
-  if (details.needs_helper || details.item_condition === 'heavy') {
-    factors.push(details.vehicle_type === 'mobil' ? 'Biaya helper ditentukan admin' : 'Barang Besar / Berat');
+  if (details.vehicle_type !== 'mobil' && details.item_condition === 'heavy') {
+    factors.push('Barang Besar / Berat');
   }
   return {
     label: 'Biaya Tambahan Kondisi',
@@ -107,15 +107,21 @@ export default function PriceBreakdownCard() {
               <span className="font-semibold text-stone-800 shrink-0">{formatRupiah(row.amount)}</span>
             </div>
           ))
-        ) : !pricing.requires_survey && (
+        ) : !pricing.error && !pricing.requires_survey && (
           <div className="flex justify-between items-center">
             <span>{isTitipBeli ? 'Ongkir awal' : 'Tarif Dasar'}</span>
             <span className="font-semibold text-stone-800">
-              {pricing.loading ? 'Menghitung...' : formatRupiah(pricing.layer1_base_price || 0)}
+              {pricing.layer1_base_price == null ? 'Menghitung...' : formatRupiah(pricing.layer1_base_price)}
             </span>
           </div>
         )}
 
+        {pricing.helper_fee > 0 && (
+          <div className="flex justify-between gap-2">
+            <span>Helper · 1 orang × 1 jam</span>
+            <strong>{formatRupiah(pricing.helper_fee)}</strong>
+          </div>
+        )}
         {extraDelta > 0 && (
           <div className="flex justify-between items-start gap-2 pt-2 border-t border-dashed border-stone-200">
             <div>

@@ -178,7 +178,7 @@ export const createCustomerOrder = async (payload) => {
         dropoff_lat,
         dropoff_lng,
         distance_km: routeInfo.distance_km,
-        dynamic_payload: service_details,
+        dynamic_payload: prediction.helper_fee ? { ...service_details, included_helper_fee: prediction.helper_fee } : service_details,
         initial_estimated_price: prediction.recommended_price ?? 0,
         final_price: prediction.recommended_price ?? 0,
         items_reimbursement_amount: 0,

@@ -1,3 +1,4 @@
+import { LIFT_RATE } from '../utils/pickupTariff.js';
 import axios from 'axios';
 import aiLogRepository from '../repositories/aiLog.repository.js';
 import {
@@ -195,6 +196,11 @@ export const predictServicePrice = async ({
     }
   }
 
+  if (serviceKey === 'antar_barang_mobil' && service_details.needs_helper) {
+    result.helper_fee = LIFT_RATE;
+    result.recommended_price += LIFT_RATE;
+  }
+
   const latency = Date.now() - startTime;
   if (process.env.NODE_ENV !== 'test') {
     console.log(
@@ -208,6 +214,7 @@ export const predictServicePrice = async ({
     input_payload: aePayload,
     recommended_price: result.recommended_price,
     breakdown: {
+      helper_fee: result.helper_fee,
       layer1_base_price: result.layer1_base_price,
       layer1_breakdown: result.layer1_breakdown,
       layer2_delta_rp: result.layer2_delta_rp,

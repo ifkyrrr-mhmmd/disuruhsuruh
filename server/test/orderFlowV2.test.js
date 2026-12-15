@@ -769,6 +769,7 @@ test('Pickup dengan helper: penugasan tim, harga admin, satu ulasan untuk kedua 
   });
   assert.equal(created.status, 201);
   const { id, nano_id } = created.body.data;
+  assert.equal(created.body.data.initial_estimated_price >= 235000, true);
   const assign = member_ids => api('/admin/orders/' + id + '/assign', {
     method: 'PATCH', token: adminToken, body: { mitra_id: lead.id, member_ids },
   });

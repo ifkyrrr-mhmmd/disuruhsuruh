@@ -333,7 +333,7 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
         dropoff_lat: SAMARINDA_CENTER.lat,
         dropoff_lng: SAMARINDA_CENTER.lng,
         distance_km: Number(distance_km) || 0,
-        dynamic_payload: service_details,
+        dynamic_payload: prediction.helper_fee ? { ...service_details, included_helper_fee: prediction.helper_fee } : service_details,
         initial_estimated_price: prediction.recommended_price || finalPrice,
         final_price: finalPrice,
         custom_service_notes: custom_service_notes || null,

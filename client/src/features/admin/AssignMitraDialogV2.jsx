@@ -157,7 +157,7 @@ export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToA
             </fieldset>
           )}
 
-          {helper && <p className="text-sm">Perlu helper. Sesuaikan biayanya saat finalisasi harga.</p>}
+          {helper && <p className="text-sm">Helper Rp60.000/orang/jam. Konfirmasi durasi saat finalisasi.</p>}
           {!loadingMitras && extra > 0 && readyCount < extra + 1 && (
             <p role="status" className="text-sm text-amber-800">
               Perlu {extra + 1} mitra. Saat ini {readyCount} tersedia.

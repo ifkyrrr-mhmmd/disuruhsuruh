@@ -211,6 +211,7 @@ export const submitAdjustmentByMitra = async ({
         expectedStatus: 'IN_PROGRESS',
         mitraId,
         updateFields: {
+          ...(prediction.helper_fee && { dynamic_payload: { ...order.dynamic_payload, included_helper_fee: prediction.helper_fee } }),
           mitra_predicted_price: prediction.recommended_price,
           items_reimbursement_amount: reimbursement,
           mitra_adjustment_notes: String(mitraAdjustmentNotes || '').trim(),
