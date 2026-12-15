@@ -349,6 +349,9 @@ Seluruh endpoint di bawah prefix `/api/v1/admin/*` wajib melewati `authenticate`
 | :--- | :--- | :--- |
 | `GET` | `/admin/stats` | Ringkasan metrik dashboard (termasuk jumlah `awaiting_final_price`) |
 | `GET` | `/admin/analytics` | Distribusi pesanan, selisih harga, rata-rata bintang, dan statistik sentimen dalam `data.reviews` |
+| `POST` | `/upload` | Validasi dan simpan satu file transaksi bulanan untuk Analisis bisnis |
+| `GET` | `/datasets` | Daftar file aktif, periode, jumlah baris, ukuran, dan waktu unggah |
+| `GET` | `/admin/analytics/business` | KPI, grafik, temuan bisnis, pilihan filter, dan pratinjau transaksi dari file aktif |
 | `GET` | `/admin/orders` | Daftar order (`?status=...&district=...&service=...&limit=50&offset=0`) |
 | `GET` | `/admin/orders/:id` | Detail pesanan, data awal dan aktual, pembayaran, log AI, info Mitra, ulasan, dan hasil sentimen di `data.review.analysis` |
 | `POST` | `/admin/orders/:id/review/analyze` | Endpoint cadangan untuk mengulang analisis yang belum memiliki hasil. Kirim `{}`. Dashboard memantau hasil otomatis tanpa memanggil endpoint ini |
@@ -382,6 +385,23 @@ Seluruh endpoint di bawah prefix `/api/v1/admin/*` wajib melewati `authenticate`
   }
   ```
   *Aturan:* `decision` bernilai `"approve_mitra"` (pakai `mitra_predicted_price`) atau `"override"` (wajib isi `final_price` dan `price_override_reason`). Server mencatat `approved_by = req.user.id`, mengubah status menjadi `AWAITING_PAYMENT`, menghitung `payments.amount = final_price + items_reimbursement_amount`, dan otomatis menerbitkan QRIS Midtrans jika metode aktif Customer adalah `'QRIS_DIGITAL'`.
+
+---
+
+### Analitik → Analisis bisnis
+
+Ketiga rute baru memakai awalan `/api/v1` dan token admin. Pasang dependensi server lalu jalankan migrasi `009_analytics_datasets` sebelum memakai PostgreSQL. Tabel ini menyimpan file asli, baris hasil validasi dan waktu pengarsipan. Mode uji tanpa database hanya menyimpan data aktif selama proses berjalan. Unggahan tidak membuat pesanan aplikasi atau mengubah statistik sentimen.
+
+Kirim `POST /api/v1/upload` sebagai `multipart/form-data` dengan satu kolom `file` (CSV atau XLSX, maksimal 5 MB dan 10.000 baris). Gunakan baris pertama untuk judul kolom. Untuk XLSX, aplikasi membaca lembar pertama. Contoh format dapat diunduh dari dashboard.
+
+- Kolom wajib meliputi Tanggal, ID Order, Petugas, Cash, Potongan Admin, Uang Freelence dan Jenis Jasa. Header Keterangan juga diterima untuk Jenis Jasa. ID pelanggan dapat memakai Cust atau ID Cust.
+- Secara bawaan file baru digabungkan dengan file aktif. Nama file yang sama menggantikan versi lama. Parameter `?replace_existing=true` mengarsipkan semua file aktif. File yang gagal validasi tidak mengubah data aktif.
+- Satu baris mewakili satu penugasan. Baris identik hanya dihitung sekali. Nomor pesanan dibedakan per bulan. Cancel masuk ke tingkat pembatalan dan jumlah seluruh pelanggan. Angka keuangan berasal dari penugasan selesai.
+- Tanggal kosong mengikuti bulan mayoritas file dan tidak masuk tren harian atau rentang tanggal. Koreksi tahun khusus Oktober berlaku jika file hanya berisi Oktober 2025 dan Oktober 2026 dengan mayoritas Oktober 2026.
+
+`GET /api/v1/admin/analytics/business` menerima parameter opsional `month` (YYYY-MM atau nama bulan dan tahun), `start_date`, `end_date` (YYYY-MM-DD, inklusif), `service_type`, `staff_name`, dan `area` (pengambilan, singgahan, atau pengantaran).
+
+Hasil berada di `data`. Nilai `kpi`, `charts`, dan `business_insights` dihitung dari semua baris yang lolos filter. Hanya `records` yang dibatasi hingga 100 baris. Saat `data.status` bernilai `empty`, pilihan pada `filter_options` tetap tersedia untuk mengganti filter.
 
 ---
 
@@ -487,6 +507,6 @@ Backend menyimpan `sentiment`, `label`, `confidence`, `probabilities`, `needs_ma
 
 Jika koneksi terputus, waktu permintaan habis, atau layanan merespons dengan HTTP 408, 429, atau 5xx, backend mencoba ulang secara otomatis dengan jeda 2 detik, 15 detik, 1 menit, lalu 5 menit. Saat server mulai, backend juga memproses kembali ulasan tertulis yang belum memiliki hasil. Rating tetap tersimpan selama menunggu.
 
-Saat dashboard aktif, daftar pesanan dan tab Analitik yang terbuka diperbarui setiap 7 detik. **Operasional Pesanan → Selesai → Rincian** menampilkan hasil, keyakinan model, dan penanda **Perlu ditinjau manual** bila `needs_manual_review` bernilai `true`. Statistik tersedia di **Analitik → Penilaian pelanggan**.
+Saat dashboard aktif, daftar pesanan dan panel Pesanan & ulasan yang terbuka diperbarui setiap 7 detik. **Operasional Pesanan → Selesai → Rincian** menampilkan hasil, keyakinan model, dan penanda **Perlu ditinjau manual** bila `needs_manual_review` bernilai `true`. Statistik tersedia di **Analitik → Pesanan & ulasan → Penilaian pelanggan**.
 
 Pengaturan opsional di `server/.env` adalah `SENTIMENT_API_URL` untuk alamat dasar tanpa `/predict` dan `SENTIMENT_TIMEOUT_MS` untuk batas waktu, dengan nilai bawaan 60000 ms. Gunakan ulasan fiktif tanpa informasi pribadi saat menguji aplikasi.
