@@ -3,6 +3,8 @@ import { BarChart3, Clock, MapPin, RefreshCw, Star, Target } from 'lucide-react'
 import { usePolling } from '../../hooks/usePolling';
 import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/Tabs';
+import BusinessAnalyticsPanel from './BusinessAnalyticsPanel';
 
 function HorizontalBarList({ items, labelKey, emptyText }) {
   if (!items || items.length === 0) {
@@ -36,6 +38,19 @@ function HorizontalBarList({ items, labelKey, emptyText }) {
 }
 
 export default function DsAnalyticsPanel() {
+  return (
+    <Tabs defaultValue="orders" className="space-y-4">
+      <TabsList aria-label="Sumber analitik">
+        <TabsTrigger value="orders">Pesanan &amp; ulasan</TabsTrigger>
+        <TabsTrigger value="business">Analisis bisnis</TabsTrigger>
+      </TabsList>
+      <TabsContent value="orders"><OrderAnalyticsPanel /></TabsContent>
+      <TabsContent value="business"><BusinessAnalyticsPanel /></TabsContent>
+    </Tabs>
+  );
+}
+
+function OrderAnalyticsPanel() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
