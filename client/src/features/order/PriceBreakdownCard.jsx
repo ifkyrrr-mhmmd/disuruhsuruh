@@ -118,7 +118,7 @@ export default function PriceBreakdownCard() {
 
         {pricing.helper_fee > 0 && (
           <div className="flex justify-between gap-2">
-            <span>Helper · 1 orang × 1 jam</span>
+            <span>Helper 1 orang × 1 jam</span>
             <strong>{formatRupiah(pricing.helper_fee)}</strong>
           </div>
         )}

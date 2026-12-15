@@ -121,9 +121,6 @@ export default function AntarBarangFields({ details, onChange }) {
               </button>
             ))}
           </div>
-          {isMobil && details.needs_helper && (
-            <p className="mt-2 text-xs text-stone-600">Rp60.000 per orang untuk 1 jam pertama, lalu Rp30.000 per 30 menit.</p>
-          )}
         </div>
       </div>
 
