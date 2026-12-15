@@ -1,6 +1,7 @@
 process.env.NODE_ENV = 'test';
 process.env.PAYMENT_MOCK_ENABLED = 'true';
 process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-xxxx';
+process.env.MIDTRANS_SIGNATURE_SECRET_KEY = 'test-signature-secret';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -25,12 +26,12 @@ test('Midtrans adapter mengenerate QRIS dinamis 15 menit', async () => {
 });
 
 test('Verifikasi SHA512 signature Midtrans', () => {
-  const serverKey = process.env.MIDTRANS_SERVER_KEY;
+  const secret = process.env.MIDTRANS_SIGNATURE_SECRET_KEY;
   const order_id = 'ds_123456';
   const status_code = '200';
   const gross_amount = '25000.00';
 
-  const raw = `${order_id}${status_code}${gross_amount}${serverKey}`;
+  const raw = `${order_id}${status_code}${gross_amount}${secret}`;
   const validSignature = crypto.createHash('sha512').update(raw).digest('hex');
 
   const isValid = verifyMidtransSignature({
@@ -41,6 +42,9 @@ test('Verifikasi SHA512 signature Midtrans', () => {
   });
 
   assert.equal(isValid, true);
+  const wrongKey = crypto.createHash('sha512')
+    .update(`${order_id}${status_code}${gross_amount}${process.env.MIDTRANS_SERVER_KEY}`).digest('hex');
+  assert.equal(verifyMidtransSignature({ order_id, status_code, gross_amount, signature_key: wrongKey }), false);
 
   const isInvalid = verifyMidtransSignature({
     order_id,

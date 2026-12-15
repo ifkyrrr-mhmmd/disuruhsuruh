@@ -76,11 +76,11 @@ export const generateDynamicQRIS = async (order) => {
 
 export const verifyMidtransSignature = (notification) => {
   const { order_id, status_code, gross_amount, signature_key } = notification;
-  const serverKey = process.env.MIDTRANS_SERVER_KEY;
+  const secret = process.env.MIDTRANS_SIGNATURE_SECRET_KEY;
+  if (!secret || typeof signature_key !== 'string' || !/^[a-f0-9]{128}$/i.test(signature_key)
+      || !order_id || !status_code || gross_amount === undefined) return false;
 
-  if (!serverKey || !signature_key || !order_id || !status_code || gross_amount === undefined) return false;
-
-  const rawString = `${order_id}${status_code}${gross_amount}${serverKey}`;
+  const rawString = `${order_id}${status_code}${gross_amount}${secret}`;
   const calculatedHash = crypto.createHash('sha512').update(rawString).digest('hex');
 
   const expected = Buffer.from(calculatedHash, 'hex');

@@ -9,6 +9,7 @@ process.env.JWT_ACCESS_SECRET = 'test_access_secret_minimum_32_characters_long_0
 process.env.JWT_REFRESH_SECRET = 'test_refresh_secret_minimum_32_characters_long_002';
 process.env.PAYMENT_MOCK_ENABLED = 'true';
 process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-xxxx';
+process.env.MIDTRANS_SIGNATURE_SECRET_KEY = 'test-signature-secret';
 process.env.REFUND_ENCRYPTION_KEY = 'a'.repeat(64);
 
 const { default: app } = await import('../src/app.js');
@@ -420,7 +421,7 @@ test('Flow B: Cleaning Rumah dihitung ulang dengan SOP dan tagihan QRIS disetuju
 
   // 8. Webhook Midtrans expire: tidak membatalkan pekerjaan mitra (tetap AWAITING_PAYMENT)
   const buildSig = (grossAmount, statusCode = '200') =>
-    crypto.createHash('sha512').update(`${nanoId}${statusCode}${grossAmount}${process.env.MIDTRANS_SERVER_KEY}`).digest('hex');
+    crypto.createHash('sha512').update(`${nanoId}${statusCode}${grossAmount}${process.env.MIDTRANS_SIGNATURE_SECRET_KEY}`).digest('hex');
 
   const expireHook = await api('/payments/notification', {
     method: 'POST',
