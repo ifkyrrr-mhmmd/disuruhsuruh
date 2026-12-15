@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { Choice, Filters, SearchBox, dateParams, services, useReport } from './Controls';
 
 const kinds = { all: 'Semua', positive: 'Positif', negative: 'Negatif', stars: 'Hanya bintang' };
@@ -19,30 +19,38 @@ export default function ReviewsPage({ onDetail }) {
     <div className="space-y-5">
       <div className="ds-title">
         <h1>Penilaian Pelanggan</h1>
-        <div className="min-h-11 text-sm" aria-live="polite">
-          {data && !data.total && <span className="leading-[44px]">0 penilaian</span>}
-          {data && data.total > 0 && (
-            <details className="group relative">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl border bg-white px-3 font-semibold hover:bg-stone-50 [&::-webkit-details-marker]:hidden">
-                <Star size={17} fill="#fbb654" stroke="#cf7510" />
-                {data.average.toLocaleString('id-ID', { minimumFractionDigits: 1 })}/5
-                <span className="border-l pl-2">{data.total} penilaian</span>
-                <ChevronDown size={16} className="group-open:rotate-180" />
-              </summary>
-              <div className="pt-1 pb-2">
-                {levels.map((n) => (
-                  <div className="ds-row" key={n}>
-                    {n}
-                    <div className="ds-track flex-1">
-                      <div style={{ width: (100 * (data.stars[n] || 0)) / data.total + '%' }} />
-                    </div>
-                    {data.stars[n] || 0}
-                  </div>
-                ))}
+        <section
+          aria-label="Ringkasan penilaian"
+          aria-live="polite"
+          className="flex min-h-[114px] w-full items-center gap-4 rounded-2xl border border-stone-200 bg-white px-4 py-3 sm:w-80"
+        >
+          {data && (
+            <>
+              <div className="text-center">
+                <div className="flex items-center justify-center gap-1.5 text-2xl font-bold">
+                  <Star size={20} fill="#fbb654" stroke="#cf7510" />
+                  {data.total ? data.average.toLocaleString('id-ID', { minimumFractionDigits: 1 }) : '—'}
+                  <small>/ 5</small>
+                </div>
+                <p className="mt-1 text-xs text-stone-600">{data.total} penilaian</p>
               </div>
-            </details>
+              <div className="flex-1 space-y-0.5">
+                {levels.map((level) => {
+                  const count = data.stars?.[level] || 0;
+                  return (
+                    <div key={level} className="flex items-center gap-2 text-xs tabular-nums">
+                      <span>{level}<span className="sr-only"> bintang</span></span>
+                      <div className="ds-track flex-1">
+                        <div style={{ width: (100 * count) / (data.total || 1) + '%' }} />
+                      </div>
+                      <span className="min-w-4 text-right">{count}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
-        </div>
+        </section>
       </div>
       <Filters fields={fields} change={change}>
         <Choice
