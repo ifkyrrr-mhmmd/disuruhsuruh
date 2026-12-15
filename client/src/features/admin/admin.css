@@ -204,7 +204,7 @@ html:has(.ds-analytics-tab[data-state='active']) {
   justify-content: space-between;
   gap: 14px;
 }
-.ds-stat span {
+.ds-stat > span {
   font-size: 13px;
   color: #595f6a;
   font-weight: 600;
@@ -220,6 +220,61 @@ html:has(.ds-analytics-tab[data-state='active']) {
   line-height: 1.2;
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
+}
+.ds-digit > span > span {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-digit {
+    display: inline-block;
+    height: 1.2em;
+    vertical-align: bottom;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  .ds-digit > span {
+    display: block;
+    transform: translateY(calc(1.2em - 100%));
+    animation: ds-roll 600ms cubic-bezier(0.22, 0.75, 0.25, 1);
+  }
+  .ds-digit > span > span {
+    display: block;
+    white-space: pre;
+    user-select: none;
+  }
+  .ds-analytics-tab .recharts-area {
+    animation: ds-reveal 700ms ease-out;
+  }
+  .ds-analytics-tab .recharts-pie {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ds-pie 550ms ease-out;
+  }
+  .ds-analytics-tab .recharts-bar-rectangles {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: ds-bars 550ms ease-out;
+  }
+  .ds-analytics-tab .ds-track {
+    transform-origin: left;
+    animation: ds-track-fill 550ms ease-out;
+  }
+}
+@keyframes ds-roll {
+  from { transform: translateY(0); }
+}
+@keyframes ds-reveal {
+  from { clip-path: inset(-4px 100% -4px -4px); }
+  to { clip-path: inset(-4px); }
+}
+@keyframes ds-pie {
+  from { opacity: 0; transform: rotate(-15deg) scale(0.9); }
+}
+@keyframes ds-bars {
+  from { transform: scaleY(0); }
+}
+@keyframes ds-track-fill {
+  from { transform: scaleX(0); }
 }
 .ds-stat[aria-pressed='true'],
 button.ds-stat:hover {
@@ -319,7 +374,7 @@ button.ds-stat:hover {
   .ds-stat strong {
     font-size: clamp(16px, 4.7vw, 21px);
   }
-  .ds-stat span {
+  .ds-stat > span {
     font-size: 12px;
   }
   .ds-admin .ds-choice,

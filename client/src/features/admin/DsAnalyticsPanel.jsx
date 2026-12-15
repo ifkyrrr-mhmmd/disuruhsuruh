@@ -131,6 +131,27 @@ function Trend({ rows, range }) {
   );
 }
 
+function RollingValue({ value }) {
+  const [amount, scale] = String(value).split(' / ');
+  return (
+    <strong>
+      <span>
+        {Array.from(amount, (char, index) =>
+          /[1-9]/.test(char) ? (
+            <span key={index} className="ds-digit">
+              <span>
+                <span aria-hidden="true">{Array.from({ length: Number(char) }, (_, n) => n).join('\n')}</span>
+                {char}
+              </span>
+            </span>
+          ) : char,
+        )}
+        {scale && ` / ${scale}`}
+      </span>
+    </strong>
+  );
+}
+
 function Charts({ data: d, range, onReviews }) {
   const r = d.reviews;
   const districts = d.by_district.filter((s) => s.district !== 'Belum tercatat');
@@ -155,7 +176,7 @@ function Charts({ data: d, range, onReviews }) {
         ].map(([label, value]) => (
           <div className="ds-stat" key={label}>
             <span>{label}</span>
-            <strong>{value}</strong>
+            <RollingValue value={value} />
           </div>
         ))}
       </div>
