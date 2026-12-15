@@ -1,6 +1,26 @@
 import axios from 'axios';
 import crypto from 'crypto';
 
+const midtransBase = () => process.env.MIDTRANS_IS_PRODUCTION === 'true'
+  ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com';
+
+export const verifyPaidTransaction = async ({ order_id, transaction_id, gross_amount }) => {
+  if (typeof transaction_id !== 'string' || !transaction_id || !process.env.MIDTRANS_SERVER_KEY) return false;
+  const auth = Buffer.from(process.env.MIDTRANS_SERVER_KEY + ':').toString('base64');
+  const url = midtransBase() + '/v2/' + encodeURIComponent(transaction_id) + '/status';
+  try {
+    const { data } = await axios.get(url, {
+      headers: { Authorization: 'Basic ' + auth, Accept: 'application/json' },
+      timeout: 5000, maxRedirects: 0,
+    });
+    return data.order_id === order_id && data.transaction_id === transaction_id &&
+      data.payment_type === 'qris' && Number(data.gross_amount) === Number(gross_amount) &&
+      data.transaction_status === 'settlement' && (!data.fraud_status || data.fraud_status === 'accept');
+  } catch {
+    throw Object.assign(new Error('Status Midtrans belum dapat diperiksa.'), { statusCode: 503 });
+  }
+};
+
 export const generateDynamicQRIS = async (order) => {
   const serverKey = process.env.MIDTRANS_SERVER_KEY;
   const mockEnabled = process.env.PAYMENT_MOCK_ENABLED === 'true' && process.env.NODE_ENV !== 'production';
@@ -23,8 +43,7 @@ export const generateDynamicQRIS = async (order) => {
   }
 
   const authHeader = Buffer.from(`${serverKey}:`).toString('base64');
-  const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true';
-  const apiBase = isProduction ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com';
+  const apiBase = midtransBase();
   const payload = {
     payment_type: 'qris',
     transaction_details: {
@@ -51,12 +70,13 @@ export const generateDynamicQRIS = async (order) => {
           Authorization: `Basic ${authHeader}`,
         },
         timeout: 5000,
+        maxRedirects: 0,
       }
     );
 
     const qrAction = res.data.actions?.find((a) => a.name === 'generate-qr-code');
     const qrUrl = qrAction?.url;
-    if (!qrUrl) {
+    if (!qrUrl || !res.data.transaction_id || !qrUrl.startsWith(apiBase + '/')) {
       const error = new Error('MIDTRANS_QRIS_ACTION_MISSING: Midtrans tidak mengembalikan URL QRIS.');
       error.statusCode = 502;
       throw error;
@@ -65,7 +85,7 @@ export const generateDynamicQRIS = async (order) => {
     return {
       qris_qr_url: qrUrl,
       payment_expiry_at: expiryDate.toISOString(),
-      transaction_id: res.data.transaction_id || `trx_${order.nano_id}`,
+      transaction_id: res.data.transaction_id,
       is_mock: false,
     };
   } catch (err) {

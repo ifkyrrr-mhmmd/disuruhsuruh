@@ -1,3 +1,4 @@
+import { databaseOptions } from '../config/security.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -99,8 +100,7 @@ async function seed() {
   }
 
   const pool = new Pool({
-    connectionString,
-    ssl: { rejectUnauthorized: true },
+    ...databaseOptions(connectionString),
   });
 
   try {

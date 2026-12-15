@@ -282,6 +282,7 @@ test('Flow A (Jalur Cepat): Titip Beli + Talangan + Anti-IDOR + Switch COD/QRIS 
   assert.equal(toQris.status, 200);
   assert.equal(toQris.body.data.payment.method, 'QRIS_DIGITAL');
   assert.ok(toQris.body.data.payment.qris_qr_url);
+  assert.equal(toQris.body.data.payment.midtrans_transaction_id, undefined);
 
   const backToCod = await api(`/orders/${nanoId}/payment-method`, {
     method: 'PATCH',
@@ -486,6 +487,7 @@ test('Flow C: Pembatalan Customer, Manual Order layanan_lainnya, Analytics DS, d
     body: { expected_status: 'PENDING_REVIEW' },
   });
   assert.equal(cancelOk.status, 200);
+  assert.deepEqual(Object.keys(cancelOk.body.data).sort(), ['nano_id', 'status']);
   assert.equal(cancelOk.body.data.status, 'CANCELLED_BY_USER');
 
   const cancelAgain = await api(`/orders/${cancelNanoId}/cancel`, {

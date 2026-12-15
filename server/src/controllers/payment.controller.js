@@ -1,4 +1,5 @@
-import { verifyMidtransSignature } from '../adapters/midtrans.adapter.js';
+import { ConflictError } from '../exceptions/index.js';
+import { verifyMidtransSignature, verifyPaidTransaction } from '../adapters/midtrans.adapter.js';
 import { findByNanoId as findLegacyByNanoId, updateOrder as updateLegacyOrder } from '../models/order.model.js';
 import orderV2Repo from '../repositories/orderV2.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
@@ -26,11 +27,21 @@ export const handleMidtransNotification = async (req, res, next) => {
   try {
     const notification = req.body;
     const { order_id, transaction_status, fraud_status, transaction_id, gross_amount } = notification;
-    if (!order_id) {
+    if (typeof order_id !== 'string' || !order_id) {
       return res.status(400).json({ status: 'fail', message: 'Parameter order_id wajib disertakan' });
     }
 
+    const localMock = process.env.PAYMENT_MOCK_ENABLED === 'true' && process.env.NODE_ENV !== 'production';
+    const mockAllowed = localMock && notification.is_test_mock === true;
+    if (!mockAllowed && !verifyMidtransSignature(notification)) {
+      return res.status(403).json({ status: 'fail', message: 'Signature Midtrans tidak valid' });
+    }
+
     const { order, isV2 } = await resolveOrderByNotificationId(String(order_id));
+    if (!order && !mockAllowed && process.env.MIDTRANS_IS_PRODUCTION === 'false'
+      && /^ds_sandbox_check_\d+$/.test(order_id) && transaction_status === 'expire') {
+      return res.status(200).json({ status: 'success', message: 'Pemeriksaan Sandbox selesai.' });
+    }
     if (!order) {
       return res.status(404).json({ status: 'fail', message: `Order ${order_id} tidak ditemukan` });
     }
@@ -44,18 +55,18 @@ export const handleMidtransNotification = async (req, res, next) => {
       });
     }
 
-    const mockAllowed = process.env.PAYMENT_MOCK_ENABLED === 'true'
-      && process.env.NODE_ENV !== 'production'
-      && notification.is_test_mock === true;
-    if (!mockAllowed && !verifyMidtransSignature(notification)) {
-      return res.status(403).json({ status: 'fail', message: 'Signature Midtrans tidak valid' });
+    const providerId = latestPayment?.midtrans_transaction_id;
+    const mockInvoice = localMock && providerId?.startsWith('trx_mock_');
+    if (mockAllowed && !mockInvoice) return res.status(403).json({ status: 'fail' });
+    if (providerId && !mockInvoice && providerId !== transaction_id) {
+      return res.status(409).json({ status: 'fail', message: 'Transaksi tidak sesuai dengan tagihan.' });
     }
 
     const expectedAmount = latestPayment
       ? Number(latestPayment.amount)
       : (Number(order.final_price) || 0) + (Number(order.items_reimbursement_amount) || 0);
     const notifiedAmount = Number(gross_amount);
-    if (!Number.isFinite(notifiedAmount) || Math.round(notifiedAmount) !== Math.round(expectedAmount)) {
+    if (!Number.isFinite(notifiedAmount) || notifiedAmount <= 0 || notifiedAmount !== Math.round(expectedAmount)) {
       return res.status(409).json({
         status: 'fail',
         message: 'Nominal notifikasi tidak sesuai dengan nominal pesanan.',
@@ -72,6 +83,9 @@ export const handleMidtransNotification = async (req, res, next) => {
     }
 
     const isPaid = (transaction_status === 'capture' && fraud_status === 'accept') || transaction_status === 'settlement';
+    if (isPaid && !mockInvoice && !(await verifyPaidTransaction(notification))) {
+      return res.status(503).json({ status: 'fail', message: 'Pembayaran belum terverifikasi.' });
+    }
     const closedStatuses = ['EXPIRED', 'CANCELLED_BY_USER', 'CANCELLED_BY_ADMIN', 'REFUNDED'];
 
     if (closedStatuses.includes(order.status)) {
@@ -111,7 +125,7 @@ export const handleMidtransNotification = async (req, res, next) => {
           : (order.mitra_id ? 'MITRA_ASSIGNED' : 'CONFIRMED');
 
         await orderV2Repo.withTransaction(async (client) => {
-          await orderV2Repo.atomicUpdateOrder(
+          const updated = await orderV2Repo.atomicUpdateOrder(
             {
               id: order.id,
               expectedStatus: order.status,
@@ -123,8 +137,9 @@ export const handleMidtransNotification = async (req, res, next) => {
             },
             client
           );
-          if (latestPayment) {
-            await paymentRepo.markPaymentPaid(latestPayment.id, order.id, client);
+          if (!updated) throw new ConflictError('Status tagihan telah berubah.');
+          if (latestPayment && !(await paymentRepo.markPaymentPaid(latestPayment.id, order.id, client))) {
+            throw new ConflictError('Tagihan ini tidak lagi aktif.');
           }
         });
 
@@ -138,7 +153,7 @@ export const handleMidtransNotification = async (req, res, next) => {
       if (transaction_status === 'expire' || transaction_status === 'cancel' || transaction_status === 'deny') {
         // Postpaid safety: pekerjaan mitra sudah selesai, jangan batalkan pesanan.
         // Cukup kedaluwarsakan tagihan QRIS agar customer bisa ganti COD atau buat QRIS baru.
-        await paymentRepo.expireUnpaidPayments(order.id);
+        if (latestPayment) await paymentRepo.expireUnpaidPayments(order.id, null, latestPayment.id);
         return res.status(200).json({
           status: 'success',
           message: 'Tagihan QRIS kedaluwarsa. Pelanggan dapat mengganti metode pembayaran atau memuat ulang QRIS.',

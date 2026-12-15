@@ -1,3 +1,4 @@
+import { redactContacts } from '../utils/privacy.js';
 import crypto from 'crypto';
 import axios from 'axios';
 import chatRepository from '../repositories/chat.repository.js';
@@ -31,6 +32,7 @@ export const warmupRagService = () => {
 };
 
 export const sendChatMessage = async ({ sessionToken, message, persistHistory = true, ipAddress = '' }) => {
+  message = redactContacts(message);
   let session;
   if (persistHistory) {
     const ipHash = ipAddress ? crypto.createHash('sha256').update(String(ipAddress)).digest('hex') : null;
@@ -54,6 +56,7 @@ export const sendChatMessage = async ({ sessionToken, message, persistHistory = 
         { query: message },
         {
           timeout,
+          maxRedirects: 0,
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,

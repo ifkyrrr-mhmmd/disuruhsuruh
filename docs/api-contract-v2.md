@@ -56,6 +56,10 @@ Kontrak resmi antarmuka RESTful API versi 2 untuk proyek **disuruhsuruh** (Real 
 | `DELETE` | `/auth/logout` | Publik / Auth | Hapus Refresh Token dari tabel `authentications` |
 | `GET` | `/auth/me` | Auth (`ADMIN` / `MITRA`) | Ambil profil & status akun user yang sedang login |
 
+**Sesi browser**. Frontend menghubungi `/api/session` di origin yang sama dengan header `X-DSS-Portal` bernilai `admin` atau `mitra`. Gunakan POST dengan username dan password, PUT untuk rotasi otomatis, DELETE untuk keluar. Fungsi sesi hanya mengembalikan access token dan profil saat login atau pembaruan. Cookie refresh bersifat HttpOnly dan dipisahkan per portal. Respons memuat `Cache-Control: private, no-store`.
+
+Kontrak login, refresh dan logout di bawah ini berlaku untuk komunikasi antarpeladen. Browser mengakses `/auth/me` dan API bisnis melalui Bearer token. Login PIN lama telah dihapus. Keluar mencabut sesi perangkat tersebut. Menonaktifkan akun atau mereset sandi mencabut semua sesi akun.
+
 ### `POST /api/v1/auth/login`
 - **Request Body:**
   ```json

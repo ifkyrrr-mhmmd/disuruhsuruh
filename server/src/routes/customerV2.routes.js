@@ -44,31 +44,35 @@ router.post(
 
 router.get(
   '/orders/:nanoId',
-  rateLimit({ max: 120 }),
+  rateLimit({ max: 120, windowMs: 60_000 }),
   validate(nanoIdParamSchema, 'params'),
+  rateLimit({ max: 45, windowMs: 60_000, perOrder: true }),
   orderV2Controller.trackOrder
 );
 
 router.post(
   '/orders/:nanoId/review',
-  rateLimit({ max: 10 }),
+  rateLimit({ max: 60 }),
   validate(nanoIdParamSchema, 'params'),
+  rateLimit({ max: 10, perOrder: true }),
   validate(customerReviewSchema),
   orderV2Controller.submitReview
 );
 
 router.patch(
   '/orders/:nanoId/cancel',
-  rateLimit({ max: 10 }),
+  rateLimit({ max: 60 }),
   validate(nanoIdParamSchema, 'params'),
+  rateLimit({ max: 10, perOrder: true }),
   validate(customerCancelSchema),
   orderV2Controller.cancelOrder
 );
 
 router.patch(
   '/orders/:nanoId/payment-method',
-  rateLimit({ max: 15 }),
+  rateLimit({ max: 60 }),
   validate(nanoIdParamSchema, 'params'),
+  rateLimit({ max: 15, perOrder: true }),
   validate(switchPaymentMethodSchema),
   orderV2Controller.switchPaymentMethod
 );

@@ -1,3 +1,4 @@
+import { databaseOptions } from '../config/security.js';
 import pg from 'pg';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -18,8 +19,7 @@ let pool = null;
 
 if (!isDummyUrl) {
   pool = new Pool({
-    connectionString,
-    ssl: { rejectUnauthorized: true },
+    ...databaseOptions(connectionString),
     max: 10,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 5000,

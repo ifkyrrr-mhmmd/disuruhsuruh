@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import {
-  adminLogin,
   getOrders,
   getOrderStats,
   approveOrder,
@@ -13,19 +12,16 @@ import {
   getRefunds,
   completeRefund,
 } from '../controllers/refund.controller.js';
-import { adminAuth } from '../middlewares/auth.js';
+import { authenticate, authorizeRole } from '../middlewares/auth.js';
 import { rateLimit } from '../middlewares/rateLimit.js';
 
 const router = Router();
-
-// Public Auth
-router.post('/admin/login', rateLimit({ max: 8, message: 'Terlalu banyak percobaan login. Coba lagi 15 menit.' }), adminLogin);
 
 // Customer Facing Refund Submission
 router.post('/orders/:nanoId/refund-request', rateLimit({ max: 5 }), requestRefund);
 
 // Protected Admin Routes
-router.use('/admin', adminAuth);
+router.use('/admin', authenticate, authorizeRole('ADMIN'));
 
 router.get('/admin/stats', getOrderStats);
 router.get('/admin/orders', getOrders);

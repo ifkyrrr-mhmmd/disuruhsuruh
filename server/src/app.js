@@ -18,6 +18,11 @@ import errorHandler from './middlewares/errorHandler.js';
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS || 0));
+app.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  next();
+});
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use((req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
@@ -48,7 +53,11 @@ app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 if (process.env.NODE_ENV !== 'test') {
-  app.use(morgan('dev'));
+  // Route templates omit receipt IDs, chat tokens, and raw query strings.
+  app.use(morgan((tokens, req, res) => [
+    tokens.method(req, res), req.route?.path || 'unmatched',
+    tokens.status(req, res), tokens['response-time'](req, res), 'ms',
+  ].join(' ')));
 }
 
 app.get('/healthz', (req, res) => res.status(200).json({ status: 'ok' }));
@@ -69,7 +78,7 @@ app.use((req, res) => {
   res.status(404).json({
     status: 'fail',
     error_code: 'NOT_FOUND',
-    message: `Rute ${req.method} ${req.originalUrl} tidak ditemukan`,
+    message: 'Rute tidak ditemukan.',
   });
 });
 

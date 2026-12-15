@@ -1,3 +1,4 @@
+import { databaseOptions } from '../config/security.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -67,8 +68,7 @@ async function run() {
   }
 
   const pool = new Pool({
-    connectionString,
-    ssl: { rejectUnauthorized: true },
+    ...databaseOptions(connectionString),
     connectionTimeoutMillis: 10000,
   });
 

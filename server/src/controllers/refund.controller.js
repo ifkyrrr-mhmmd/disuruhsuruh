@@ -82,7 +82,7 @@ export const completeRefund = async (req, res, next) => {
         return res.status(400).json({ status: 'fail', message: 'URL bukti transfer tidak valid. Gunakan tautan HTTPS.' });
       }
     }
-    const adminUser = req.admin?.username || 'Admin';
+    const adminUser = req.user?.username || 'Admin';
 
     const existing = await findRefundById(id);
     if (!existing) {

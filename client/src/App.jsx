@@ -30,8 +30,8 @@ function ScrollToTop() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Router>
+    <Router>
+      <AuthProvider>
         <ScrollToTop />
         <svg style={{ position: 'absolute', width: 0, height: 0, pointerEvents: 'none' }} aria-hidden="true">
           <defs>
@@ -103,7 +103,7 @@ export default function App() {
           </Suspense>
           <FloatingChatWidget />
         </div>
-      </Router>
-    </AuthProvider>
+      </AuthProvider>
+    </Router>
   );
 }

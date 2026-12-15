@@ -1,7 +1,11 @@
-const STORAGE_PREFIX = 'disuruhsuruh_session_';
-const LEGACY_ADMIN_KEY = 'disuruhsuruh_admin_token';
+const sessions = new Map();
+export const marker = (portal) => 'dss_signed_in_' + portal;
+export const hasSession = (portal) => Boolean(localStorage.getItem(marker(portal)));
 
-const getStorageKey = (portal) => `${STORAGE_PREFIX}${portal}`;
+// Remove credentials left by the previous browser session format.
+for (const key of ['disuruhsuruh_session_admin', 'disuruhsuruh_session_mitra', 'disuruhsuruh_admin_token']) {
+  localStorage.removeItem(key);
+}
 
 export const getPortalFromPath = (pathname = '') => {
   if (pathname.startsWith('/mitra')) return 'mitra';
@@ -9,37 +13,14 @@ export const getPortalFromPath = (pathname = '') => {
   return null;
 };
 
-export const readPortalSession = (portal) => {
-  if (!portal) return null;
-  try {
-    const raw = localStorage.getItem(getStorageKey(portal));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || !parsed.accessToken) return null;
-    return parsed;
-  } catch {
-    localStorage.removeItem(getStorageKey(portal));
-    return null;
-  }
-};
+export const readPortalSession = (portal) => sessions.get(portal) || null;
 
 export const writePortalSession = (portal, session) => {
-  if (!portal || !session?.accessToken) return;
-  const safeSession = {
-    accessToken: session.accessToken,
-    refreshToken: session.refreshToken || null,
-    user: session.user || null,
-  };
-  localStorage.setItem(getStorageKey(portal), JSON.stringify(safeSession));
-  if (portal === 'admin') {
-    localStorage.removeItem(LEGACY_ADMIN_KEY);
-  }
+  sessions.set(portal, session);
+  window.dispatchEvent(new CustomEvent('disuruhsuruh:session', { detail: { portal } }));
 };
 
 export const clearPortalSession = (portal) => {
-  if (!portal) return;
-  localStorage.removeItem(getStorageKey(portal));
-  if (portal === 'admin') {
-    localStorage.removeItem(LEGACY_ADMIN_KEY);
-  }
+  localStorage.removeItem(marker(portal));
+  writePortalSession(portal, null);
 };

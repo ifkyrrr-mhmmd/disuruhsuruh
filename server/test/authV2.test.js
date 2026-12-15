@@ -184,3 +184,21 @@ test('Auth v2: Admin tidak boleh menonaktifkan akun sendiri dan reset password m
   });
   assert.equal(reloginRes.status, 200);
 });
+
+test('A session rotates once, stays active across tabs and ends on logout', async () => {
+  const credentials = { username: 'demoportal', password: 'OnlyForUnitTests!', portal: 'admin' };
+  await userService.createUser({ ...credentials, name: 'Akun Tes', phone: '081200000009', role: 'ADMIN' });
+  const { json } = await request('/auth/login', { method: 'POST', body: credentials });
+  const { access_token: token, refresh_token } = json.data;
+  const responses = await Promise.all([1, 2].map(() =>
+    request('/auth/refresh', { method: 'PUT', body: { refresh_token } })));
+  assert.deepEqual(responses.map(r => r.status).sort(), [200, 401]);
+  assert.equal((await request('/auth/me', { token })).status, 200);
+  const rotated = responses.find(r => r.status === 200).json.data;
+  const logout = await request('/auth/logout', {
+    method: 'DELETE', body: { refresh_token: rotated.refresh_token },
+  });
+  assert.equal(logout.status, 200);
+  assert.equal((await request('/auth/me', { token })).status, 401);
+  assert.equal((await request('/auth/me', { token: rotated.access_token })).status, 401);
+});

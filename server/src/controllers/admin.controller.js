@@ -1,5 +1,3 @@
-import jwt from 'jsonwebtoken';
-import crypto from 'crypto';
 import { customAlphabet } from 'nanoid';
 import { listAllOrders, findById, updateOrder, insertOrder } from '../models/order.model.js';
 import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
@@ -7,49 +5,6 @@ import { calculatePricing } from '../services/pricing.service.js';
 import { predictOrderWithFallback } from '../adapters/aiProxy.adapter.js';
 
 const generateNanoId = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz', 8);
-
-export const adminLogin = async (req, res, next) => {
-  try {
-    const { pin, username, password } = req.body;
-    const configuredPin = process.env.ADMIN_PIN;
-    const secret = process.env.JWT_SECRET;
-
-    if (!configuredPin || configuredPin.length < 8 || !secret || secret.length < 32) {
-      return res.status(503).json({ status: 'error', message: 'Login admin belum dikonfigurasi oleh pengelola.' });
-    }
-
-    const suppliedPin = typeof pin === 'string' ? pin : (typeof password === 'string' ? password : '');
-    const suppliedBuffer = Buffer.from(suppliedPin);
-    const configuredBuffer = Buffer.from(configuredPin);
-    const isValid = suppliedBuffer.length === configuredBuffer.length
-      && crypto.timingSafeEqual(suppliedBuffer, configuredBuffer);
-
-    if (!isValid) {
-      return res.status(401).json({
-        status: 'fail',
-        message: 'PIN atau kredensial admin salah',
-      });
-    }
-
-    const token = jwt.sign(
-      { username: 'admin', role: 'admin' },
-      secret,
-      { expiresIn: '8h', algorithm: 'HS256' }
-    );
-
-    res.status(200).json({
-      status: 'success',
-      message: 'Login admin berhasil',
-      data: {
-        token,
-        role: 'admin',
-        username: username || 'Admin disuruhsuruh',
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
 
 export const getOrders = async (req, res, next) => {
   try {
@@ -397,7 +352,6 @@ export const createManualOrder = async (req, res, next) => {
 };
 
 export default {
-  adminLogin,
   getOrders,
   getOrderStats,
   approveOrder,

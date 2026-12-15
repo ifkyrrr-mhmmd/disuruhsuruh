@@ -1,10 +1,10 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import api from '../lib/api';
+import api, { loginPortal, logoutPortal, requestTokenRefresh } from '../lib/api';
 import {
   readPortalSession,
   writePortalSession,
-  clearPortalSession,
+  marker, hasSession, getPortalFromPath,
 } from '../lib/storage';
 
 export const AuthContext = createContext(null);
@@ -15,55 +15,36 @@ export function AuthProvider({ children }) {
     mitra: readPortalSession('mitra'),
   }));
 
+  const { pathname } = useLocation();
+  const portal = getPortalFromPath(pathname);
+  const [offline, setOffline] = useState(false);
+  const restoring = portal && !sessions[portal] && hasSession(portal);
+
   useEffect(() => {
-    const handleExpired = (event) => {
-      const portal = event.detail?.portal;
-      if (!portal) return;
-      clearPortalSession(portal);
-      setSessions((prev) => ({ ...prev, [portal]: null }));
+    const sync = ({ detail }) => {
+      const key = detail.portal;
+      setSessions(prev => ({ ...prev, [key]: readPortalSession(key) }));
     };
-
-    window.addEventListener('disuruhsuruh:auth-expired', handleExpired);
-    return () => window.removeEventListener('disuruhsuruh:auth-expired', handleExpired);
-  }, []);
-
-  const login = useCallback(async ({ portal, username, password }) => {
-    const res = await api.post(
-      '/auth/login',
-      { portal, username: username.trim(), password },
-      { skipAuth: true }
-    );
-    const data = res.data?.data;
-    if (!data?.access_token || !data?.user) {
-      throw new Error('Respons login tidak valid dari server.');
-    }
-
-    const nextSession = {
-      accessToken: data.access_token,
-      refreshToken: data.refresh_token || null,
-      user: data.user,
-    };
-    writePortalSession(portal, nextSession);
-    setSessions((prev) => ({ ...prev, [portal]: nextSession }));
-    return nextSession;
-  }, []);
-
-  const logout = useCallback(async (portal) => {
-    const current = readPortalSession(portal);
-    try {
-      if (current?.refreshToken) {
-        await api.delete('/auth/logout', {
-          data: { refresh_token: current.refreshToken },
-          portal,
-        });
+    const syncTabs = ({ key }) => {
+      for (const name of ['admin', 'mitra']) {
+        if (key === marker(name) || key === null) writePortalSession(name, null);
       }
-    } catch {
-      // Tetap bersihkan sesi lokal walau server sedang tidak terjangkau
-    } finally {
-      clearPortalSession(portal);
-      setSessions((prev) => ({ ...prev, [portal]: null }));
-    }
+    };
+    window.addEventListener('disuruhsuruh:session', sync);
+    window.addEventListener('storage', syncTabs);
+    return () => {
+      window.removeEventListener('disuruhsuruh:session', sync);
+      window.removeEventListener('storage', syncTabs);
+    };
   }, []);
+
+  useEffect(() => {
+    if (restoring && !offline) requestTokenRefresh(portal).catch(() => setOffline(true));
+  }, [portal, restoring, offline]);
+
+  const login = useCallback(({ portal, username, password }) =>
+    loginPortal(portal, { username: username.trim(), password }), []);
+  const logout = logoutPortal;
 
   const refreshProfile = useCallback(async (portal) => {
     const current = readPortalSession(portal);
@@ -72,9 +53,10 @@ export function AuthProvider({ children }) {
     const freshUser = res.data?.data?.user;
     if (!freshUser) return null;
 
-    const updated = { ...current, user: freshUser };
+    const latest = readPortalSession(portal);
+    if (!latest || latest.user.id !== freshUser.id) return null;
+    const updated = { ...latest, user: freshUser };
     writePortalSession(portal, updated);
-    setSessions((prev) => ({ ...prev, [portal]: updated }));
     return freshUser;
   }, []);
 
@@ -89,7 +71,6 @@ export function AuthProvider({ children }) {
     if (current && updatedUser) {
       const nextSession = { ...current, user: updatedUser };
       writePortalSession('mitra', nextSession);
-      setSessions((prev) => ({ ...prev, mitra: nextSession }));
     }
     return updatedUser;
   }, []);
@@ -106,6 +87,12 @@ export function AuthProvider({ children }) {
     }),
     [sessions, login, logout, refreshProfile, updateMitraAvailability]
   );
+
+  if (restoring) {
+    return offline
+      ? <div className="page-loader">Sesi belum bisa dimuat. <button onClick={() => setOffline(false)}>Coba lagi</button></div>
+      : <div className="page-loader" role="status">Memuat sesi…</div>;
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

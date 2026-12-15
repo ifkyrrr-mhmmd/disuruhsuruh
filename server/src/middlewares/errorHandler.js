@@ -11,7 +11,7 @@ export const errorHandler = (err, req, res, next) => {
 
   const statusCode = err.statusCode || err.status || 500;
   const isDev = process.env.NODE_ENV === 'development';
-  if (isDev) console.error('[SERVER ERROR]', err);
+  if (isDev) console.error('[SERVER ERROR]', err.code || err.name, statusCode);
 
   const message = statusCode >= 500 && !isDev
     ? 'Terjadi kendala pada server. Silakan coba lagi.'
@@ -21,7 +21,6 @@ export const errorHandler = (err, req, res, next) => {
     status: statusCode >= 500 ? 'error' : 'fail',
     error_code: err.errorCode || (statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : 'CLIENT_ERROR'),
     message,
-    ...(isDev && { stack: err.stack }),
   });
 };
 

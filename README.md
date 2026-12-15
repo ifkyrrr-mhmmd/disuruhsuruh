@@ -21,7 +21,7 @@ disuruhsuruh/
 cd server
 npm install
 cp .env.example .env
-# Isi DATABASE_URL, JWT_SECRET, ADMIN_PIN, REFUND_ENCRYPTION_KEY, dan kredensial layanan yang digunakan.
+# Isi DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, REFUND_ENCRYPTION_KEY, dan kredensial layanan yang digunakan.
 npm run migrate
 npm run dev
 ```
@@ -36,8 +36,9 @@ npm run dev
 ## Konfigurasi keamanan
 
 - Jangan membagikan `server/.env` atau memasukkan secret ke Git.
-- `JWT_SECRET` harus acak dan minimal 32 karakter.
-- `ADMIN_PIN` wajib diganti dengan PIN unik minimal 8 karakter. Tidak ada PIN default.
+- Gunakan `JWT_ACCESS_SECRET` dan `JWT_REFRESH_SECRET` acak yang berbeda, masing-masing minimal 32 karakter. Login admin dan mitra memakai akun tabel `users`.
+- Browser memakai `/api/session` di Vite dan Vercel. Jalankan Vite dari direktori `client`. Hosting statis saja tidak menjalankan fungsi sesi.
+- Baca [panduan deployment](docs/deployment-guide.md) sebelum menghubungkan Render dan Vercel.
 - `REFUND_ENCRYPTION_KEY` wajib diisi dengan 32 byte acak dalam format hex (`openssl rand -hex 32`) untuk mengenkripsi nomor rekening dan nama pemilik rekening refund.
 - `PAYMENT_MOCK_ENABLED=true` hanya untuk simulasi lokal dengan `NODE_ENV` selain `production`. Jangan aktifkan di deployment publik.
 - Pembayaran QRIS nyata memerlukan kredensial Midtrans dan URL callback yang terkonfigurasi.

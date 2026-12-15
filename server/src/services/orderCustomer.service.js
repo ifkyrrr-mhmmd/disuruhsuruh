@@ -1,3 +1,4 @@
+import { publicDetails, redactContacts } from '../utils/privacy.js';
 import { customAlphabet } from 'nanoid';
 import orderV2Repo from '../repositories/orderV2.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
@@ -19,6 +20,15 @@ const generateNanoId = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz', 12
 
 const PRICE_DISCLAIMER =
   'Tarif ini adalah estimasi awal dan dapat berubah sewaktu-waktu menyesuaikan kondisi aktual di lapangan atas persetujuan Admin.';
+
+const publicPayment = (payment, showQr = false) => payment && ({
+  method: payment.method,
+  status: payment.status,
+  amount: Number(payment.amount),
+  qris_qr_url: showQr && payment.status === 'UNPAID' ? payment.qris_qr_url : null,
+  expires_at: payment.expires_at || null,
+  paid_at: payment.paid_at || null,
+});
 
 export const getCatalogMetadata = async () => {
   const services = await orderV2Repo.listActiveServices();
@@ -218,7 +228,7 @@ export const createCustomerOrder = async (payload) => {
     distance_km: Number(created.order.distance_km),
     initial_estimated_price: prediction.requires_survey ? null : Number(created.order.initial_estimated_price),
     prediction,
-    payment: created.payment,
+    payment: publicPayment(created.payment),
     tracking_url: `/track/${created.order.nano_id}`,
     disclaimer: PRICE_DISCLAIMER,
   };
@@ -250,8 +260,8 @@ export const getPublicTracking = async (nanoId) => {
     status: order.status,
     customer_name_masked: maskName(order.customer_name),
     customer_phone_masked: maskPhone(order.customer_phone),
-    pickup_address: order.pickup_address,
-    dropoff_address: order.dropoff_address,
+    pickup_address: order.pickup_address ? redactContacts(order.pickup_address) : null,
+    dropoff_address: order.dropoff_address ? redactContacts(order.dropoff_address) : null,
     pickup_district: order.pickup_district,
     dropoff_district: order.dropoff_district,
     distance_km: Number(order.distance_km) || 0,
@@ -269,28 +279,17 @@ export const getPublicTracking = async (nanoId) => {
       total_payable: surveyPending ? null : totalPayable,
       has_price_change: !surveyPending && (finalPrice !== initialPrice || reimbursement > 0),
       survey_pending: surveyPending,
-      mitra_adjustment_notes: order.mitra_adjustment_notes || null,
-      price_override_reason: order.price_override_reason || null,
+      mitra_adjustment_notes: order.mitra_adjustment_notes ? redactContacts(order.mitra_adjustment_notes) : null,
+      price_override_reason: order.price_override_reason ? redactContacts(order.price_override_reason) : null,
     },
-    details,
-    payment: surveyPending ? null : payment
-      ? {
-          id: payment.id,
-          method: payment.method,
-          status: payment.status,
-          amount: Number(payment.amount),
-          qris_qr_url: payment.qris_qr_url || null,
-          expires_at: payment.expires_at || null,
-          paid_at: payment.paid_at || null,
-        }
-      : {
-          method: order.payment_method,
-          status: order.payment_status,
-          amount: totalPayable,
-          qris_qr_url: order.qris_qr_url || null,
-          expires_at: order.payment_expiry_at || null,
-          paid_at: null,
-        },
+    details: { initial: publicDetails(details.initial), actual: publicDetails(details.actual) },
+    payment: surveyPending ? null : publicPayment(payment || {
+      method: order.payment_method,
+      status: order.payment_status,
+      amount: totalPayable,
+      qris_qr_url: order.qris_qr_url,
+      expires_at: order.payment_expiry_at,
+    }, order.status === 'AWAITING_PAYMENT'),
     can_cancel: order.status === 'PENDING_REVIEW',
     can_switch_payment: order.status === 'AWAITING_PAYMENT' && (payment ? payment.status === 'UNPAID' : order.payment_status === 'UNPAID'),
     created_at: order.created_at,
@@ -315,7 +314,7 @@ export const cancelByCustomer = async ({ nanoId, expectedStatus = 'PENDING_REVIE
   if (!updated) {
     throw new ConflictError('Status pesanan sudah berubah. Muat ulang halaman.');
   }
-  return updated;
+  return { nano_id: updated.nano_id, status: updated.status };
 };
 
 export const switchPaymentMethodByCustomer = async ({ nanoId, paymentMethod, expectedStatus = 'AWAITING_PAYMENT' }) => {
@@ -343,6 +342,21 @@ export const switchPaymentMethodByCustomer = async ({ nanoId, paymentMethod, exp
   }
 
   const payment = await orderV2Repo.withTransaction(async (client) => {
+    const updated = await orderV2Repo.atomicUpdateOrder(
+      {
+        id: order.id,
+        expectedStatus: 'AWAITING_PAYMENT',
+        updateFields: {
+          payment_method: paymentMethod,
+          qris_qr_url: qrisData?.qris_qr_url || null,
+          payment_expiry_at: qrisData?.payment_expiry_at || null,
+          payment_transaction_id: qrisData?.transaction_id || null,
+        },
+      },
+      client
+    );
+
+    if (!updated) throw new ConflictError('Tagihan telah berubah. Muat ulang halaman.');
     await paymentRepo.expireUnpaidPayments(order.id, client);
     const createdPayment = await paymentRepo.createPayment(
       {
@@ -357,26 +371,12 @@ export const switchPaymentMethodByCustomer = async ({ nanoId, paymentMethod, exp
       client
     );
 
-    await orderV2Repo.atomicUpdateOrder(
-      {
-        id: order.id,
-        expectedStatus: 'AWAITING_PAYMENT',
-        updateFields: {
-          payment_method: paymentMethod,
-          qris_qr_url: qrisData?.qris_qr_url || null,
-          payment_expiry_at: qrisData?.payment_expiry_at || null,
-          payment_transaction_id: qrisData?.transaction_id || null,
-        },
-      },
-      client
-    );
-
     return createdPayment;
   });
 
   return {
     nano_id: order.nano_id,
-    payment,
+    payment: publicPayment(payment, true),
   };
 };
 

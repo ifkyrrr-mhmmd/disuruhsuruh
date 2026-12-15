@@ -1,3 +1,4 @@
+import { redactContacts } from '../utils/privacy.js';
 import axios from 'axios';
 import Joi from 'joi';
 
@@ -18,10 +19,10 @@ const predictionSchema = Joi.object({
 export const predictSentiment = async ({ text, serviceCategory, orderId }) => {
   const base = process.env.SENTIMENT_API_URL?.trim() || 'https://disuruhsuruh-sentiment-api.onrender.com';
   const { data } = await axios.post(base.replace(/\/+$/, '') + '/predict', {
-    text,
+    text: redactContacts(text),
     service_category: serviceCategory,
     order_id: orderId,
-  }, { timeout: Number(process.env.SENTIMENT_TIMEOUT_MS) || 60000 });
+  }, { maxRedirects: 0, timeout: Number(process.env.SENTIMENT_TIMEOUT_MS) || 60000 });
 
   const { value, error } = predictionSchema.validate(data, { stripUnknown: true, convert: false });
   if (error || value.label !== Number(value.sentiment === 'positive')) {

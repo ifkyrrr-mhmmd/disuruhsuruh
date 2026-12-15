@@ -64,11 +64,11 @@ export const findLatestByOrderId = async (orderId, dbClient = null) => {
   return res.rows[0] || null;
 };
 
-export const expireUnpaidPayments = async (orderId, dbClient = null) => {
+export const expireUnpaidPayments = async (orderId, dbClient = null, paymentId = null) => {
   if (!pool) {
     const list = memoryPayments.get(orderId) || [];
     list.forEach((p) => {
-      if (p.status === 'UNPAID') {
+      if (p.status === 'UNPAID' && (!paymentId || p.id === paymentId)) {
         p.status = 'EXPIRED';
         p.updated_at = new Date();
       }
@@ -78,8 +78,8 @@ export const expireUnpaidPayments = async (orderId, dbClient = null) => {
   await exec(
     dbClient,
     `UPDATE payments SET status = 'EXPIRED', updated_at = NOW()
-     WHERE order_id = $1 AND status = 'UNPAID'`,
-    [orderId]
+     WHERE order_id = $1 AND status = 'UNPAID' AND ($2::uuid IS NULL OR id = $2)`,
+    [orderId, paymentId]
   );
 };
 
@@ -87,7 +87,7 @@ export const markPaymentPaid = async (paymentId, orderId, dbClient = null) => {
   if (!pool) {
     const list = memoryPayments.get(orderId) || [];
     const target = list.find((p) => p.id === paymentId);
-    if (!target) return null;
+    if (!target || target.status !== 'UNPAID') return null;
     target.status = 'PAID';
     target.paid_at = new Date();
     target.updated_at = new Date();

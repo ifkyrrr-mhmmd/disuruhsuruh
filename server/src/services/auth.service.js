@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import userRepository from '../repositories/user.repository.js';
-import authRepository from '../repositories/auth.repository.js';
+import authRepository, { rotateRefreshToken } from '../repositories/auth.repository.js';
 import { AuthenticationError, AuthorizationError, InvariantError } from '../exceptions/index.js';
 
 const TOKEN_ISSUER = 'disuruhsuruh-api';
@@ -10,7 +10,7 @@ const ACCESS_TOKEN_TTL = '15m';
 const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export const getAccessSecret = () => {
-  const secret = process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET;
+  const secret = process.env.JWT_ACCESS_SECRET;
   if (!secret || secret.length < 32) {
     const err = new Error('JWT_ACCESS_SECRET belum dikonfigurasi (minimal 32 karakter).');
     err.statusCode = 503;
@@ -20,7 +20,7 @@ export const getAccessSecret = () => {
 };
 
 export const getRefreshSecret = () => {
-  const secret = process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET;
+  const secret = process.env.JWT_REFRESH_SECRET;
   if (!secret || secret.length < 32) {
     const err = new Error('JWT_REFRESH_SECRET belum dikonfigurasi (minimal 32 karakter).');
     err.statusCode = 503;
@@ -29,8 +29,9 @@ export const getRefreshSecret = () => {
   return secret;
 };
 
-const signTokens = (user) => {
+const signTokens = (user, sid) => {
   const payload = {
+    sid,
     sub: user.id,
     userId: user.id,
     username: user.username,
@@ -82,8 +83,9 @@ export const login = async ({ portal, username, password }) => {
     throw new AuthorizationError(`Akun ini tidak memiliki akses ke portal ${portal}.`);
   }
 
-  const { accessToken, refreshToken, expiresAt } = signTokens(user);
-  await authRepository.saveRefreshToken({ userId: user.id, token: refreshToken, expiresAt });
+  const id = crypto.randomUUID();
+  const { accessToken, refreshToken, expiresAt } = signTokens(user, id);
+  await authRepository.saveRefreshToken({ id, userId: user.id, token: refreshToken, expiresAt });
 
   return {
     access_token: accessToken,
@@ -104,7 +106,7 @@ export const refreshSession = async (refreshToken) => {
   }
 
   const stored = await authRepository.findRefreshToken(refreshToken);
-  if (!stored || new Date(stored.expires_at).getTime() <= Date.now()) {
+  if (!stored || stored.user_id !== decoded.sub || new Date(stored.expires_at).getTime() <= Date.now()) {
     throw new AuthenticationError('Sesi sudah berakhir. Silakan login kembali.');
   }
 
@@ -114,10 +116,10 @@ export const refreshSession = async (refreshToken) => {
     throw new AuthorizationError('Akun dinonaktifkan atau tidak ditemukan.');
   }
 
-  // Rotate refresh token so stolen tokens cannot be reused
-  await authRepository.deleteRefreshToken(refreshToken);
-  const next = signTokens(user);
-  await authRepository.saveRefreshToken({ userId: user.id, token: next.refreshToken, expiresAt: next.expiresAt });
+  const next = signTokens(user, stored.id);
+  if (!(await rotateRefreshToken(refreshToken, next.refreshToken, next.expiresAt))) {
+    throw new AuthenticationError('Sesi sudah diperbarui atau berakhir.');
+  }
 
   return {
     access_token: next.accessToken,
