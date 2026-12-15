@@ -1,3 +1,4 @@
+import LogoutDialog from '../../components/LogoutDialog';
 import React, { useState } from 'react';
 import { ChartNoAxesCombined, ClipboardList, LogOut, Menu, Star, Users, Volume2, VolumeX } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '../../components/ui/Dialog';
@@ -51,15 +52,11 @@ export default function AdminHeader({ adminName, isMuted, onToggleMute, onLogout
           <strong className="flex-1 truncate text-xs" title={adminName}>
             {adminName}
           </strong>
-          <button
-            type="button"
-            className="ds-icon"
-            onClick={onLogout}
-            title="Keluar"
-            aria-label="Keluar dari portal admin"
-          >
-            <LogOut size={17} />
-          </button>
+          <LogoutDialog portal="admin" onConfirm={onLogout}>
+            <button type="button" className="ds-icon" title="Keluar" aria-label="Keluar dari portal admin">
+              <LogOut size={17} />
+            </button>
+          </LogoutDialog>
         </div>
       </div>
     </div>

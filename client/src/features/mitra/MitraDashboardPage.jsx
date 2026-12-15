@@ -1,3 +1,4 @@
+import LogoutDialog from '../../components/LogoutDialog';
 import React, { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -230,18 +231,23 @@ export default function MitraDashboardPage() {
             >
               {isMuted ? <VolumeX size={19} /> : <Volume2 size={19} />}
             </button>
-            <button
-              onClick={async () => {
+            <LogoutDialog
+              portal="mitra"
+              onConfirm={async () => {
                 await logout();
                 navigate('/mitra/login', { replace: true });
               }}
-              aria-label="Keluar dari portal mitra"
-              title="Keluar"
-              className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold hover:bg-red-50 hover:text-red-700"
             >
-              <LogOut size={18} />
-              <span className="hidden sm:inline">Keluar</span>
-            </button>
+              <button
+                type="button"
+                aria-label="Keluar dari portal mitra"
+                title="Keluar"
+                className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold hover:bg-red-50 hover:text-red-700"
+              >
+                <LogOut size={18} />
+                <span className="hidden sm:inline">Keluar</span>
+              </button>
+            </LogoutDialog>
           </div>
         </div>
       </header>

@@ -6,9 +6,8 @@ import FloatingChatWidget from './features/chat/FloatingChatWidget';
 
 const OrderPage = lazy(() => import('./features/order/OrderPage'));
 const TrackingPage = lazy(() => import('./features/tracking/TrackingPage'));
-const AdminLoginPage = lazy(() => import('./features/admin/AdminLoginPage'));
+const PortalLoginPage = lazy(() => import('./features/PortalLoginPage'));
 const AdminDashboardPage = lazy(() => import('./features/admin/AdminDashboardPage'));
-const MitraLoginPage = lazy(() => import('./features/mitra/MitraLoginPage'));
 const MitraDashboardPage = lazy(() => import('./features/mitra/MitraDashboardPage'));
 
 function ScrollToTop() {
@@ -79,8 +78,8 @@ export default function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/order" element={<OrderPage />} />
               <Route path="/track/:nanoId" element={<TrackingPage />} />
-              <Route path="/mitra" element={<MitraLoginPage />} />
-              <Route path="/mitra/login" element={<MitraLoginPage />} />
+              <Route path="/mitra" element={<PortalLoginPage portal="mitra" />} />
+              <Route path="/mitra/login" element={<PortalLoginPage portal="mitra" />} />
               <Route
                 path="/mitra/dashboard"
                 element={
@@ -89,8 +88,8 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/admin" element={<AdminLoginPage />} />
-              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin" element={<PortalLoginPage portal="admin" />} />
+              <Route path="/admin/login" element={<PortalLoginPage portal="admin" />} />
               <Route
                 path="/admin/dashboard"
                 element={

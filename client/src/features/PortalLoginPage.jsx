@@ -1,21 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 
-export default function MitraLoginPage() {
+export default function PortalLoginPage({ portal }) {
+  const dashboard = '/' + portal + '/dashboard';
+  const isAdmin = portal === 'admin';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const { isAuthenticated, login } = useAuth('mitra');
+  const { isAuthenticated, login } = useAuth(portal);
   const navigate = useNavigate();
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/mitra/dashboard', { replace: true });
+      navigate(dashboard, { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [dashboard, isAuthenticated, navigate]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -23,9 +25,9 @@ export default function MitraLoginPage() {
     setLoading(true);
     try {
       await login({ username, password });
-      navigate('/mitra/dashboard', { replace: true });
+      navigate(dashboard, { replace: true });
     } catch (err) {
-      setError(err.message || 'Username atau kata sandi mitra tidak valid.');
+      setError(err.message || 'Username atau kata sandi tidak valid.');
     } finally {
       setLoading(false);
     }
@@ -34,55 +36,47 @@ export default function MitraLoginPage() {
   return (
     <div className="min-h-screen bg-[#f6f7f9] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-charcoal-900 mb-6"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Kembali ke Beranda disuruhsuruh</span>
-        </Link>
-
-        <div className="mt-4 flex items-center justify-center gap-2 text-xl font-extrabold tracking-tight">
+        <div className="flex items-center justify-center gap-2 text-xl font-extrabold tracking-tight">
           <span className="brand-mark size-9" />
           <span>
             disuruh<span className="text-brand-600">suruh</span>
           </span>
         </div>
-        <h1 className="mt-6 text-center text-2xl font-extrabold tracking-tight">Masuk sebagai mitra</h1>
+        <h1 className="mt-6 text-center text-2xl font-extrabold tracking-tight">Masuk sebagai {portal}</h1>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-6 shadow-sm border border-stone-200 rounded-2xl border border-stone-200 sm:px-10">
+        <div className="bg-white py-8 px-6 shadow-sm border border-stone-200 rounded-2xl sm:px-10">
           <form className="space-y-4" onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="mitra-username" className="block text-xs font-bold text-stone-700 mb-1.5">
-                Username Mitra:
+              <label htmlFor={portal + '-username'} className="block text-xs font-bold text-stone-700 mb-1.5">
+                Username {isAdmin ? 'Admin' : 'Mitra'}:
               </label>
               <input
-                id="mitra-username"
+                id={portal + '-username'}
                 type="text"
                 autoComplete="username"
-                placeholder="Contoh: mitrabudi"
+                placeholder={isAdmin ? 'Contoh: superadmin' : 'Contoh: mitrabudi'}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full text-sm py-3 px-4 bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
+                className="w-full text-base sm:text-sm py-3 px-4 bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
                 autoFocus
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="mitra-password" className="block text-xs font-bold text-stone-700 mb-1.5">
+              <label htmlFor={portal + '-password'} className="block text-xs font-bold text-stone-700 mb-1.5">
                 Kata Sandi:
               </label>
               <input
-                id="mitra-password"
+                id={portal + '-password'}
                 type="password"
                 autoComplete="current-password"
                 placeholder="Masukkan kata sandi"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full text-sm py-3 px-4 bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
+                className="w-full text-base sm:text-sm py-3 px-4 bg-stone-50 border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 font-medium"
                 required
               />
             </div>
