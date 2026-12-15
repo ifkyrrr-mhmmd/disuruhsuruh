@@ -412,3 +412,17 @@ button.ds-stat:hover {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ds-business-bar {
+    transform-origin: bottom;
+    animation: ds-rise 480ms ease-out;
+    transition: height 300ms ease;
+  }
+  .ds-business-share {
+    transform-origin: left;
+    animation: ds-fill 480ms ease-out;
+  }
+  @keyframes ds-rise { from { transform: scaleY(0); } }
+  @keyframes ds-fill { from { transform: scaleX(0); } }
+}

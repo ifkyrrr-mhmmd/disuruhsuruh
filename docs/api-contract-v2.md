@@ -355,6 +355,9 @@ Seluruh endpoint di bawah prefix `/api/v1/admin/*` wajib melewati `authenticate`
 | `GET` | `/admin/reviews` | Daftar penilaian, jumlah, rata-rata dan distribusi rating. Filter `from`, `to`, `service`, `mitra`, `rating`, `q`, `kind` (positive, negative, stars), `sort` (newest, oldest), `page` mulai 1. Sepuluh ulasan per halaman. |
 | `GET` | `/admin/analytics` | Filter from, to, service, method. Tren per jam, omzet jasa lunas, sebaran pesanan, selisih harga, rata-rata bintang dan statistik sentimen dalam `data.reviews` |
 | `GET` | `/admin/orders` | Pencarian nama atau resi lewat parameter q. Daftar order (`?status=...&district=...&service=...&limit=50&offset=0`) |
+| `POST` | `/upload` | Validasi dan simpan satu file transaksi bulanan untuk Analisis bisnis |
+| `GET` | `/datasets` | Daftar file aktif, periode, jumlah baris, ukuran, dan waktu unggah |
+| `GET` | `/admin/analytics/business` | KPI, grafik, temuan bisnis, pilihan filter, dan pratinjau transaksi dari file aktif |
 | `GET` | `/admin/orders/:id` | Detail pesanan, data awal dan aktual, pembayaran, log AI, info Mitra, ulasan, dan hasil sentimen di `data.review.analysis` |
 | `POST` | `/admin/orders/:id/review/analyze` | Endpoint cadangan untuk mengulang analisis yang belum memiliki hasil. Kirim `{}`. Admin bisa memilih Coba analisis lagi pada rincian ulasan tertulis tanpa hasil |
 | `POST` | `/admin/orders/manual` | Input Pesanan Manual (4 layanan + `layanan_lainnya`), opsional langsung pilih `mitra_id` |
@@ -387,6 +390,23 @@ Seluruh endpoint di bawah prefix `/api/v1/admin/*` wajib melewati `authenticate`
   }
   ```
   *Aturan:* `decision` bernilai `"approve_mitra"` (pakai `mitra_predicted_price`) atau `"override"` (wajib isi `final_price` dan `price_override_reason`). Server mencatat `approved_by = req.user.id`, mengubah status menjadi `AWAITING_PAYMENT`, menghitung `payments.amount = final_price + items_reimbursement_amount`, dan otomatis menerbitkan QRIS Midtrans jika metode aktif Customer adalah `'QRIS_DIGITAL'`.
+
+---
+
+### Analitik → Analisis bisnis
+
+Ketiga rute baru memakai awalan `/api/v1` dan sesi admin. Pasang dependensi server lalu jalankan migrasi `010_analytics_datasets` sebelum memakai PostgreSQL. Tabel ini menyimpan file asli, baris hasil validasi dan waktu pengarsipan. Mode uji tanpa database hanya menyimpan data aktif selama proses berjalan. Unggahan tidak membuat pesanan aplikasi atau mengubah statistik sentimen.
+
+Kirim `POST /api/v1/upload` sebagai `multipart/form-data` dengan satu kolom `file` (CSV atau XLSX, maksimal 5 MB dan 10.000 baris). Gunakan baris pertama untuk judul kolom. Untuk XLSX, aplikasi membaca lembar pertama. Contoh format dapat diunduh dari dashboard.
+
+- Kolom wajib meliputi Tanggal, ID Order, Petugas, Cash, Potongan Admin, Uang Freelence dan Jenis Jasa. Header Keterangan juga diterima untuk Jenis Jasa. ID pelanggan dapat memakai Cust atau ID Cust.
+- Secara bawaan file baru digabungkan dengan file aktif. Nama file yang sama menggantikan versi lama. Parameter `?replace_existing=true` mengarsipkan semua file aktif. File yang gagal validasi tidak mengubah data aktif.
+- Satu baris mewakili satu penugasan. Baris identik hanya dihitung sekali. Nomor pesanan dibedakan per bulan. Cancel masuk ke tingkat pembatalan dan jumlah seluruh pelanggan. Angka keuangan berasal dari penugasan selesai.
+- Tanggal kosong mengikuti bulan mayoritas file dan tidak masuk tren harian atau rentang tanggal. Tanggal yang terisi mengikuti tahun pada file.
+
+`GET /api/v1/admin/analytics/business` menerima parameter opsional `month` (YYYY-MM atau nama bulan dan tahun), `start_date`, `end_date` (YYYY-MM-DD, inklusif), `service_type`, `staff_name`, dan `area` (pengambilan, singgahan, atau pengantaran).
+
+Hasil berada di `data`. Nilai `kpi`, `charts`, dan `business_insights` dihitung dari semua baris yang lolos filter. Hanya `records` yang dibatasi hingga 100 baris. Saat `data.status` bernilai `empty`, pilihan pada `filter_options` tetap tersedia untuk mengganti filter.
 
 ---
 

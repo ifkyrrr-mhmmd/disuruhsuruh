@@ -1,3 +1,4 @@
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../components/ui/Tabs';
 import React, { useState } from 'react';
 import {
   Area,
@@ -16,6 +17,8 @@ import {
 import { ArrowUpRight, Star } from 'lucide-react';
 import { formatRupiah } from '../../lib/utils';
 import { Choice, Filters, dateParams, services, useReport } from './Controls';
+
+const BusinessAnalyticsPanel = React.lazy(() => import('./BusinessAnalyticsPanel'));
 
 const colors = ['#f36519', '#293953', '#fbb654', '#61aaa6', '#a3a9b4'];
 const short = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
@@ -304,6 +307,26 @@ function Charts({ data: d, range, onReviews }) {
 }
 
 export default function DsAnalyticsPanel({ onReviews }) {
+  return (
+    <Tabs defaultValue="website" className="min-w-0 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1>Analitik</h1>
+        <TabsList aria-label="Sumber analitik" className="grid w-full grid-cols-2 gap-1 rounded-2xl border bg-white p-1 sm:w-auto">
+          <TabsTrigger className="min-h-10 border-transparent px-1 sm:px-4" value="website">Analitik Website</TabsTrigger>
+          <TabsTrigger className="min-h-10 border-transparent px-1 sm:px-4" value="business">Analisis Bisnis</TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="website"><WebsiteAnalytics onReviews={onReviews} /></TabsContent>
+      <TabsContent value="business">
+        <React.Suspense fallback={<p role="status">Memuat analisis bisnis…</p>}>
+          <BusinessAnalyticsPanel />
+        </React.Suspense>
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function WebsiteAnalytics({ onReviews }) {
   const [fields, set] = useState({});
   const range = dateParams(fields);
   const { data, fallback } = useReport('analytics', {
@@ -314,7 +337,6 @@ export default function DsAnalyticsPanel({ onReviews }) {
   const change = (key, v) => set((f) => ({ ...f, [key]: v }));
   return (
     <div className="space-y-5">
-      <h1>Analitik</h1>
       <Filters fields={fields} change={change}>
         <Choice
           label="Pembayaran"
