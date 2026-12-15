@@ -347,3 +347,13 @@ button.ds-stat:hover {
     font-size: 11px;
   }
 }
+
+.ds-admin .review-tools .ds-tools:has([aria-label="Mitra"]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1200px) {
+  .ds-admin .review-tools .ds-tools:has([aria-label="Mitra"]) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

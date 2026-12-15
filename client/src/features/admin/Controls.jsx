@@ -33,7 +33,7 @@ export function SearchBox({ label, value, change }) {
     <label className="ds-search">
       <Search size={16} />
       <input
-        type="search"
+        type="search" className="border-none"
         aria-label={label}
         placeholder={label}
         maxLength={100}
