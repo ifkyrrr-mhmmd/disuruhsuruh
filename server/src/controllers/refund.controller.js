@@ -34,7 +34,7 @@ export const requestRefund = async (req, res, next) => {
     if (order.payment_status !== 'PAID' || !['CONFIRMED', 'PAYMENT_CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS'].includes(order.status)) {
       return res.status(409).json({ status: 'fail', message: 'Pesanan belum memenuhi syarat pengajuan refund.' });
     }
-    if (!/^\d{6,30}$/.test(String(account_number)) || String(bank_name).trim().length > 50 || String(account_holder_name).trim().length > 100) {
+    if (!/^\d{6,30}$/.test(String(account_number)) || String(bank_name).trim().length > 50) {
       return res.status(400).json({ status: 'fail', message: 'Format data rekening tidak valid.' });
     }
     // Insert refund dan ubah status order dilakukan dalam satu transaksi database.

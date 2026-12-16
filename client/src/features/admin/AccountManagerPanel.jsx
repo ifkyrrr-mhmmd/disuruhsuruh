@@ -1,3 +1,4 @@
+import { validatePersonName } from '../../lib/personName';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Loader2, UserPlus } from 'lucide-react';
 import { Actions, Choice, SearchBox } from './Controls';
@@ -55,15 +56,20 @@ export default function AccountManagerPanel({ currentAdminId }) {
   const handleCreateUser = async (event) => {
     event.preventDefault();
     setFormError(null);
+    const { name, error: nameError } = validatePersonName(form.name);
+    if (nameError) {
+      setFormError(nameError);
+      return;
+    }
     setBusy(true);
     try {
-      await api.post('/admin/users', form, { portal: 'admin' });
+      await api.post('/admin/users', { ...form, name }, { portal: 'admin' });
       setShowCreate(false);
       setForm({ name: '', username: '', phone: '', role: 'MITRA', password: '' });
       await loadUsers();
       setAlertModal({
         title: 'Akun Berhasil Dibuat',
-        message: `Akun ${form.role} "${form.name}" sudah aktif dan siap digunakan.`,
+        message: `Akun ${form.role} "${name}" sudah aktif dan siap digunakan.`,
         variant: 'success',
       });
     } catch (err) {

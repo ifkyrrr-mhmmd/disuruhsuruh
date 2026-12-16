@@ -1,3 +1,4 @@
+import { validatePersonName } from '../../lib/personName';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Banknote, Loader2, QrCode, Send } from 'lucide-react';
@@ -26,13 +27,13 @@ export default function CustomerContactForm() {
     event.preventDefault();
     setErrorMessage(null);
 
-    const name = customerInfo.customer_name.trim();
-    const phone = customerInfo.customer_phone.trim();
-
-    if (name.length < 2) {
-      setErrorMessage('Nama lengkap minimal 2 karakter.');
+    const { name, error: nameError } = validatePersonName(customerInfo.customer_name);
+    if (nameError) {
+      setErrorMessage(nameError);
       return;
     }
+    const phone = customerInfo.customer_phone.trim();
+
     if (!PHONE_REGEX.test(phone)) {
       setErrorMessage('Nomor WhatsApp tidak valid (gunakan awalan 08 atau +628).');
       return;

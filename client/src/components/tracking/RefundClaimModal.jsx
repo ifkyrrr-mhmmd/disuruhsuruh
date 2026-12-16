@@ -1,3 +1,4 @@
+import { validatePersonName } from '../../lib/personName';
 import React, { useState } from 'react';
 import api from '../../lib/api';
 import { formatRupiah } from '../../lib/utils';
@@ -32,12 +33,18 @@ export default function RefundClaimModal({ nanoId, finalPrice, onClose, onSucces
       return;
     }
 
+    const { name, error: nameError } = validatePersonName(accountHolderName);
+    if (nameError) {
+      setError(nameError);
+      return;
+    }
+
     try {
       setLoading(true);
       await api.post(`/orders/${nanoId}/refund-request`, {
         bank_name: bankName,
         account_number: accountNumber.trim(),
-        account_holder_name: accountHolderName.trim(),
+        account_holder_name: name,
         reason,
       });
       onSuccess();

@@ -82,9 +82,6 @@ export const approveOrder = async (req, res, next) => {
     if (String(price_override_reason || '').trim().length > 500) {
       return res.status(400).json({ status: 'fail', message: 'Alasan penyesuaian harga maksimal 500 karakter.' });
     }
-    if (assigned_mitra_name && (String(assigned_mitra_name).trim().length < 2 || String(assigned_mitra_name).trim().length > 100)) {
-      return res.status(400).json({ status: 'fail', message: 'Nama mitra harus terdiri dari 2 sampai 100 karakter.' });
-    }
     if (assigned_mitra_phone && !/^(\+62|62|0)8[1-9][0-9]{7,11}$/.test(String(assigned_mitra_phone))) {
       return res.status(400).json({ status: 'fail', message: 'Nomor WhatsApp mitra tidak valid.' });
     }

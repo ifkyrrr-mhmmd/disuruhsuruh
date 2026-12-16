@@ -1,3 +1,4 @@
+import { validatePersonName } from '../../lib/personName';
 import NumericInput from '../../components/ui/NumericInput';
 import React, { useState } from 'react';
 import { AlertCircle, Check, CheckCircle2, Copy, Loader2, Send } from 'lucide-react';
@@ -58,11 +59,17 @@ export default function ManualOrderModal({ isOpen, onClose, onSuccess }) {
     event.preventDefault();
     setError(null);
 
+    const { name, error: nameError } = validatePersonName(customerName);
+    if (nameError) {
+      setError(nameError);
+      return;
+    }
+
     try {
       setSubmitting(true);
       const payload = {
         service_type: serviceType,
-        customer_name: customerName.trim(),
+        customer_name: name,
         customer_phone: customerPhone.trim(),
         pickup_address: pickupAddress.trim() || null,
         dropoff_address: dropoffAddress.trim(),

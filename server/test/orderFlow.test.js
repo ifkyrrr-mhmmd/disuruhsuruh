@@ -799,3 +799,37 @@ test('Pickup dengan helper: penugasan tim, harga admin, satu ulasan untuk kedua 
     assert.deepEqual(profile.body.data, { completed: 1, rating: 4 });
   }
 });
+
+test('Nama orang hanya menerima huruf dan spasi, username tetap alfanumerik', async () => {
+  const { personName } = await import('../src/validators/personName.js');
+  const { createUserSchema } = await import('../src/validators/user.validator.js');
+  const { createOrderSchema } = await import('../src/schemas/order.schema.js');
+  for (const input of ['Siti2', 'Ayu\u{1F600}', 'Budi!', 'A.B', 'A-B', "O'Neil", 'A\u200BB', 'A\tB', 'A\u3164B', '  ', 'A', 'B'.repeat(101), null, 123]) {
+    assert.ok(personName.required().validate(input).error);
+    assert.ok(createOrderSchema.extract('customer_name').validate(input).error);
+  }
+  assert.equal(personName.validate('  Jose\u0301   Putra ').value, 'Jos\u00e9 Putra');
+  assert.ifError(personName.validate('Ab').error);
+  assert.ifError(personName.validate('A'.repeat(100)).error);
+  assert.ifError(createUserSchema.extract('username').validate('mitra01').error);
+});
+
+test('API menolak nama tidak valid pada pesanan, akun, penugasan dan refund', async () => {
+  for (const [path, field, method = 'POST'] of [
+    ['/orders', 'customer_name'],
+    ['/admin/orders/manual', 'customer_name'],
+    ['/admin/users', 'name'],
+    ['/admin/orders', 'customer_name'],
+    ['/admin/orders/tes/approve', 'assigned_mitra_name', 'PATCH'],
+    ['/admin/orders/tes/status', 'assigned_mitra_name', 'PATCH'],
+    ['/orders/tes/refund-request', 'account_holder_name'],
+  ]) {
+    const result = await api(path, {
+      method,
+      token: path.startsWith('/admin/') ? adminToken : undefined,
+      body: { [field]: 'Budi12!' },
+    });
+    assert.equal(result.status, 400, path);
+    assert.ok(result.body.errors?.some((e) => e.field === field && e.message.includes('huruf dan spasi')), path);
+  }
+});

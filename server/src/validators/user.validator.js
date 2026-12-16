@@ -1,3 +1,4 @@
+import { personName } from './personName.js';
 import Joi from 'joi';
 
 const phonePattern = /^(\+62|62|0)8[1-9][0-9]{7,11}$/;
@@ -13,7 +14,7 @@ export const listUsersQuerySchema = Joi.object({
 });
 
 export const createUserSchema = Joi.object({
-  name: Joi.string().trim().min(2).max(100).required(),
+  name: personName.required(),
   username: Joi.string().trim().alphanum().min(3).max(50).required(),
   phone: Joi.string().trim().pattern(phonePattern).required().messages({
     'string.pattern.base': 'Nomor WhatsApp harus berformat Indonesia (08... atau +628...)',

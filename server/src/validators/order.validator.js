@@ -1,3 +1,4 @@
+import { personName } from './personName.js';
 import Joi from 'joi';
 import { SAMARINDA_DISTRICTS } from '../utils/geo.js';
 import { SAMARINDA_SHOPPING_LOCATIONS } from '../services/sopPricing.service.js';
@@ -81,7 +82,7 @@ export const estimateSchema = Joi.object({
 
 export const createCustomerOrderSchema = Joi.object({
   service_type: Joi.string().valid(...customerServiceTypes).required(),
-  customer_name: Joi.string().trim().min(2).max(100).required(),
+  customer_name: personName.required(),
   customer_phone: Joi.string().trim().pattern(phonePattern).required(),
   pickup_address: Joi.string().trim().max(300).allow('', null),
   dropoff_address: Joi.string().trim().min(3).max(300).required(),
@@ -171,7 +172,7 @@ export const adminCancelOrderSchema = Joi.object({
 
 export const adminManualOrderSchema = Joi.object({
   service_type: Joi.string().valid(...serviceTypes).required(),
-  customer_name: Joi.string().trim().min(2).max(100).required(),
+  customer_name: personName.required(),
   customer_phone: Joi.string().trim().pattern(phonePattern).required(),
   pickup_address: Joi.string().trim().max(300).allow('', null),
   dropoff_address: Joi.string().trim().min(3).max(300).required(),

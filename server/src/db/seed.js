@@ -1,3 +1,4 @@
+import { personName } from '../validators/personName.js';
 import { databaseOptions } from '../config/security.js';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -64,13 +65,15 @@ async function seedAdminUser(pool) {
   const username = (process.env.SEED_ADMIN_USERNAME || '').trim();
   const password = process.env.SEED_ADMIN_PASSWORD || '';
   const phone = (process.env.SEED_ADMIN_PHONE || '085200000001').trim();
-  const name = (process.env.SEED_ADMIN_NAME || 'Admin Utama disuruhsuruh').trim();
+  const adminName = process.env.SEED_ADMIN_NAME || 'Admin Utama disuruhsuruh';
 
   if (!username || password.length < 8) {
     console.log('[SEED] Lewati pembuatan Super Admin (isi SEED_ADMIN_USERNAME & SEED_ADMIN_PASSWORD >= 8 char di server/.env jika ingin seed admin awal).');
     return;
   }
 
+  const { error, value: name } = personName.required().validate(adminName);
+  if (error) throw new Error('SEED_ADMIN_NAME tidak valid. ' + error.message);
   const passwordHash = await bcrypt.hash(password, 10);
   await pool.query(
     `INSERT INTO users (name, username, phone, password_hash, role, is_active, is_available)

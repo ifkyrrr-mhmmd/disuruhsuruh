@@ -1,3 +1,4 @@
+import { personName } from '../validators/personName.js';
 import Joi from 'joi';
 import { dynamicPayloadSchema } from './dynamicPayload.schema.js';
 
@@ -11,14 +12,7 @@ export const createOrderSchema = Joi.object({
       'any.only': 'Tipe layanan harus antara antar_barang, titip_beli, bersih_rumah, atau layanan_lainnya',
       'any.required': 'Tipe layanan wajib diisi',
     }),
-  customer_name: Joi.string()
-    .min(2)
-    .max(100)
-    .required()
-    .messages({
-      'string.min': 'Nama pelanggan minimal 2 karakter',
-      'any.required': 'Nama pelanggan wajib diisi',
-    }),
+  customer_name: personName.required(),
   customer_phone: Joi.string()
     .pattern(indonesianPhoneRegex)
     .required()
