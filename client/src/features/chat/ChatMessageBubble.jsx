@@ -1,8 +1,9 @@
-import Markdown from 'react-markdown';
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { createWaLink } from '../../lib/utils';
 import { useAdminPhone } from '../../context/AdminContact';
+
+const Markdown = lazy(() => import('react-markdown'));
 
 export default function ChatMessageBubble({ message }) {
   const adminPhone = useAdminPhone();
@@ -23,9 +24,11 @@ export default function ChatMessageBubble({ message }) {
       >
         {isUser ? message.content : (
           <div className="whitespace-normal break-words [overflow-wrap:anywhere] [&_ol]:list-decimal [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:pl-4 [&_pre]:whitespace-pre-wrap [&_a]:underline [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&>*+*]:mt-2">
-            <Markdown skipHtml disallowedElements={['img']} components={{ a: ({ href, children }) =>
-              /^https?:\/\//i.test(href || '') ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : children
-            }}>{message.content}</Markdown>
+            <Suspense fallback={message.content}>
+              <Markdown skipHtml disallowedElements={['img']} components={{ a: ({ href, children }) =>
+                /^https?:\/\//i.test(href || '') ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : children
+              }}>{message.content}</Markdown>
+            </Suspense>
           </div>
         )}
       </div>

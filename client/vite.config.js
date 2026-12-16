@@ -15,6 +15,10 @@ export default defineConfig({
     configureServer: installSession,
     configurePreviewServer: installSession,
   }],
+  build: {
+    // Keep lazy service thumbnails out of the initial JavaScript bundle.
+    assetsInlineLimit: (file) => file.endsWith('.webp') ? false : undefined,
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

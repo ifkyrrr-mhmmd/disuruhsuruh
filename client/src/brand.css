@@ -1,11 +1,7 @@
-:root {
-  --brand-logo: url('./assets/disuruhsuruh.webp');
-}
-
 /* Navbar hanya menampilkan area simbol 960 × 960 dari logo 2160 × 2700. */
 .brand-mark {
   flex-shrink: 0;
-  background: var(--brand-logo) 41.75% 42.5% / 225% auto no-repeat;
+  background: url('./assets/brand-mark.webp') 41.75% 42.5% / 225% auto no-repeat;
 }
 
 .page-loader {
@@ -18,7 +14,7 @@
   width: min(88vw, 24rem, 70vh);
   aspect-ratio: 6 / 5;
   background: linear-gradient(#ff7900 80%, #1c1917 80%);
-  mask: var(--brand-logo) 36.5% center / 150% auto no-repeat;
+  mask: url('./assets/brand-loader.webp') 36.5% center / 150% auto no-repeat;
   margin-bottom: 0.75rem;
 }
 

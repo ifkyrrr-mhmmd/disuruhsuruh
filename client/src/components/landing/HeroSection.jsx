@@ -97,6 +97,7 @@ export default function HeroSection() {
               />
               <input
                 type="text"
+                aria-label="Masukkan No. Pesanan"
                 placeholder="Masukkan No. Pesanan"
                 value={trackId}
                 onChange={(e) => setTrackId(e.target.value)}

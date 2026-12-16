@@ -11,14 +11,20 @@ export function AdminContactProvider({ children }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    api.get('/contact', { skipAuth: true, signal: controller.signal })
+    const loadContact = () => api.get('/contact', { skipAuth: true, signal: controller.signal })
       .then(({ data }) => {
         if (data?.data?.whatsapp) setPhone(data.data.whatsapp);
       })
       .catch(() => {
         // Tautan bantuan tetap tersedia jika API tidak terjangkau.
       });
-    return () => controller.abort();
+    // The initial UI already has a working WhatsApp link.
+    if (document.readyState === 'complete') loadContact();
+    else window.addEventListener('load', loadContact, { once: true });
+    return () => {
+      window.removeEventListener('load', loadContact);
+      controller.abort();
+    };
   }, []);
 
   return <AdminContact.Provider value={phone}>{children}</AdminContact.Provider>;

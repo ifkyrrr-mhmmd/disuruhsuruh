@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import Navbar from '../components/landing/Navbar';
 import HeroSection from '../components/landing/HeroSection';
@@ -21,16 +20,24 @@ export default function LandingPage() {
     const root = document.documentElement;
     root.classList.add('landing-scroll');
 
-    const lenis = new Lenis({
-      autoRaf: true,
-      anchors: true,
-      duration: 1.05,
-      easing: (progress) => 1 - (1 - progress) ** 3,
-      wheelMultiplier: 0.95,
-    });
+    let lenis;
+    let disposed = false;
+    if (window.matchMedia('(any-pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+      import('lenis').then(({ default: Lenis }) => {
+        if (disposed) return;
+        lenis = new Lenis({
+          autoRaf: true,
+          anchors: true,
+          duration: 1.05,
+          easing: (progress) => 1 - (1 - progress) ** 3,
+          wheelMultiplier: 0.95,
+        });
+      }).catch(() => { /* Native scrolling remains available. */ });
+    }
 
     return () => {
-      lenis.destroy();
+      disposed = true;
+      lenis?.destroy();
       root.classList.remove('landing-scroll');
     };
   }, []);
@@ -68,81 +75,85 @@ export default function LandingPage() {
     <div className="min-h-screen bg-cream text-stone-900 pb-20 md:pb-0 font-sans selection:bg-orange-100 selection:text-orange-900">
       <Navbar />
 
-      <HeroSection />
+      <main>
+        <HeroSection />
 
-      <ServicesSection />
+        <ServicesSection />
 
-      <OrderStepsSection />
+        <OrderStepsSection />
 
-      {/* FAQ */}
-      <section className="py-16 md:py-24 bg-white scroll-mt-24" id="faq">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-            <div className="md:col-span-4 space-y-5">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-brand-600">
-                  FAQ
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight mt-1">
-                  Pertanyaan yang Sering Diajukan
-                </h2>
-                <p className="text-sm text-stone-600 mt-2 leading-relaxed">
-                  Informasi transparan seputar 10 kecamatan Samarinda, rincian tarif, dan pembayaran setelah selesai.
-                </p>
-              </div>
+        {/* FAQ */}
+        <section className="py-16 md:py-24 bg-white scroll-mt-24" id="faq">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+              <div className="md:col-span-4 space-y-5">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand-600">
+                    FAQ
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight mt-1">
+                    Pertanyaan yang Sering Diajukan
+                  </h2>
+                  <p className="text-sm text-stone-600 mt-2 leading-relaxed">
+                    Informasi transparan seputar 10 kecamatan Samarinda, rincian tarif, dan pembayaran setelah selesai.
+                  </p>
+                </div>
 
-              <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm space-y-3">
-                <h4 className="text-sm font-bold text-stone-900">
-                  Punya kebutuhan khusus atau layanan di luar daftar?
-                </h4>
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  Admin kami siap membantu penawaran khusus dan penugasan mitra secara langsung via WhatsApp.
-                </p>
-                <a
-                  href={createWaLink(adminPhone, 'Halo Admin disuruhsuruh, saya mau tanya layanan')}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition"
-                >
-                  <RiWhatsappLine className="w-4 h-4 text-emerald-600" />
-                  <span>Tanya Admin via WhatsApp</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="md:col-span-8 space-y-3">
-              {faqs.map((faq, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div
-                    key={idx}
-                    className="bg-white rounded-xl border border-stone-200/90 overflow-hidden shadow-sm transition"
+                <div className="bg-white p-5 rounded-2xl border border-stone-200/90 shadow-sm space-y-3">
+                  <h3 className="text-sm font-bold text-stone-900">
+                    Punya kebutuhan khusus atau layanan di luar daftar?
+                  </h3>
+                  <p className="text-xs text-stone-600 leading-relaxed">
+                    Admin kami siap membantu penawaran khusus dan penugasan mitra secara langsung via WhatsApp.
+                  </p>
+                  <a
+                    href={createWaLink(adminPhone, 'Halo Admin disuruhsuruh, saya mau tanya layanan')}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition"
                   >
-                    <button
-                      type="button"
-                      onClick={() => toggleFaq(idx)}
-                      className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm text-stone-900 hover:text-brand-600 transition"
-                    >
-                      <span>{faq.q}</span>
-                      <RiArrowDownSLine
-                        className={`w-5 h-5 text-stone-400 shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180 text-brand-600' : ''
-                        }`}
-                      />
-                    </button>
+                    <RiWhatsappLine className="w-4 h-4 text-emerald-600" />
+                    <span>Tanya Admin via WhatsApp</span>
+                  </a>
+                </div>
+              </div>
 
-                    {isOpen && (
-                      <div className="px-5 pb-5 text-xs sm:text-sm text-stone-600 leading-relaxed border-t border-stone-100 pt-3">
-                        {faq.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+              <div className="md:col-span-8 space-y-3">
+                {faqs.map((faq, idx) => {
+                  const isOpen = openFaq === idx;
+                  return (
+                    <div
+                      key={idx}
+                      className="bg-white rounded-xl border border-stone-200/90 overflow-hidden shadow-sm transition"
+                    >
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => toggleFaq(idx)}
+                        className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm text-stone-900 hover:text-brand-600 transition"
+                      >
+                        <span>{faq.q}</span>
+                        <RiArrowDownSLine
+                          className={`w-5 h-5 text-stone-400 shrink-0 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180 text-brand-600' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {isOpen && (
+                        <div className="px-5 pb-5 text-xs sm:text-sm text-stone-600 leading-relaxed border-t border-stone-100 pt-3">
+                          {faq.a}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+      </main>
 
       {/* Footer */}
       <footer className="bg-white text-stone-600 pt-12 pb-8 overflow-hidden relative">
@@ -219,7 +230,7 @@ export default function LandingPage() {
             <p>&copy; {new Date().getFullYear()} disuruhsuruh Samarinda. Hak cipta dilindungi.</p>
           </div>
 
-          <div className="text-[min(11vw,9rem)] font-black text-stone-900/[0.03] leading-none text-center select-none pointer-events-none tracking-tighter mt-4 overflow-hidden pb-3">
+          <div aria-hidden="true" className="text-[min(11vw,9rem)] font-black text-stone-900/[0.03] leading-none text-center select-none pointer-events-none tracking-tighter mt-4 overflow-hidden pb-3">
             disuruhsuruh
           </div>
         </div>

@@ -1,0 +1,11 @@
+# disuruhsuruh Samarinda
+
+> Layanan antar barang, titip beli, bersih rumah dan kos, serta bersih tandon di Samarinda.
+
+## Informasi pelanggan
+
+- [Layanan dan harga awal](https://disuruhsuruh.vercel.app/#layanan)
+- [Cara memesan](https://disuruhsuruh.vercel.app/#alur)
+- [Pertanyaan umum](https://disuruhsuruh.vercel.app/#faq)
+- [Formulir pemesanan](https://disuruhsuruh.vercel.app/order)
+- [Lacak pesanan dengan nomor resi](https://disuruhsuruh.vercel.app/)
