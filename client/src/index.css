@@ -64,8 +64,14 @@ button, a, input, select, textarea {
   outline-offset: 2px;
 }
 
-:where(input:not(.hero-search-input):not(.border-none), select, textarea):focus,
-:where(input:not(.hero-search-input):not(.border-none), select, textarea):focus-visible {
+select:focus {
+  outline: none;
+  border-color: #c34c0a;
+  box-shadow: none;
+}
+
+:where(input:not(.hero-search-input):not(.border-none), textarea):focus,
+:where(input:not(.hero-search-input):not(.border-none), textarea):focus-visible {
   outline: none !important;
   border-color: #ea580c !important;
   box-shadow: 0 0 0 1px #ea580c !important;

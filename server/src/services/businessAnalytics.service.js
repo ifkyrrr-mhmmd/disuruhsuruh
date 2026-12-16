@@ -104,6 +104,10 @@ export function analyzeDatasets(files, filters = {}) {
     (!area || areas(r).includes(area))
   );
   const summary = summarize(rows);
+  const pageSize = filters.page_size ?? 100;
+  const pages = Math.ceil(rows.length / pageSize);
+  const page = Math.min(filters.page ?? 1, pages || 1);
+  const start = (page - 1) * pageSize;
   return {
     status: rows.length ? 'success' : 'empty',
     message: rows.length ? null : 'Tidak ada transaksi yang sesuai dengan filter.',
@@ -116,6 +120,7 @@ export function analyzeDatasets(files, filters = {}) {
       staff_names: unique(all.map((r) => r.staff_name)), areas: unique(all.flatMap(areas)),
       date_range: { min_date: dates[0] ?? null, max_date: dates.at(-1) ?? null },
     },
-    records: rows.slice(0, 100).map((r) => ({ ...r, month: months.get(r.period_key) })),
+    page, page_size: pageSize, total_pages: pages,
+    records: rows.slice(start, start + pageSize).map((r) => ({ ...r, month: months.get(r.period_key) })),
   };
 }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CalendarDays, Lightbulb, MapPin } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { formatRupiah } from '../../lib/utils';
 import { Choice } from './Controls';
 
@@ -111,16 +111,13 @@ const moneyColumns = [
 ];
 const counts = [['orders', 'Pesanan', number], ['assignments', 'Penugasan', number]];
 
-export default function Results({ data }) {
-  const { charts, records, kpi, total_records, missing_dates, business_insights } = data;
+export default function Results({ data, busy, onPage }) {
+  const { charts, records, kpi, total_records, missing_dates, page, page_size, total_pages } = data;
   const services = charts.service_distribution;
   const serviceTotal = services.reduce((total, item) => total + item.orders, 0);
   return (
     <>
-      <div className="text-xs leading-relaxed text-stone-600" role="status">
-        {number(total_records)} baris transaksi. Setiap pesanan dihitung sekali per bulan meski melibatkan beberapa petugas.
-        {!!missing_dates && <p>{number(missing_dates)} baris tanpa tanggal masuk rekap bulanan dan dikecualikan dari tren serta filter tanggal.</p>}
-      </div>
+      {!!missing_dates && <p role="status" className="text-xs text-stone-600">{number(missing_dates)} baris tanpa tanggal masuk rekap bulanan dan dikecualikan dari tren serta filter tanggal.</p>}
       <Metrics kpi={kpi} />
       <div className="grid gap-4 lg:grid-cols-2">
         <DailyTrend days={charts.daily_trend} />
@@ -146,12 +143,6 @@ export default function Results({ data }) {
           {!services.length && <p className="mt-4 text-xs text-stone-500">Belum ada pesanan selesai.</p>}
         </section>
       </div>
-      <section className="rounded-2xl border border-orange-100 bg-brand-50 p-5">
-        <h3 className={heading + ' flex items-center gap-2'}><Lightbulb size={17} className="text-brand-700" /> Temuan bisnis</h3>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-stone-700 marker:text-brand-600">
-          {business_insights.map((insight) => <li key={insight}>{insight}</li>)}
-        </ul>
-      </section>
       {services.length > 0 && (
         <section className={panel}>
           <h3 className={heading}>Perbandingan bulanan</h3>
@@ -182,13 +173,48 @@ export default function Results({ data }) {
         ))}
       </div>
       <section className={panel}>
-        <h3 className={heading}>Pratinjau transaksi</h3>
-        <p className="mt-1 text-xs text-stone-500">Menampilkan {records.length} dari {number(total_records)} baris, termasuk pembatalan. Geser tabel untuk melihat kolom lainnya.</p>
-        <DataTable label="Pratinjau transaksi" rows={records} columns={[
-          ['order_date', 'Tanggal'], ['month', 'Periode'], ['order_id', 'ID order'], ['customer_id', 'Pelanggan'],
-          ['staff_name', 'Petugas'], ['service_type', 'Layanan'], ...moneyColumns,
-          ['pickup_area', 'Pengambilan'], ['delivery_area', 'Pengantaran'],
-        ]} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className={heading}>Pratinjau transaksi</h3>
+          <nav aria-label="Halaman transaksi" className="flex items-center gap-2 text-xs">
+            <span aria-live="polite" className="mr-1 tabular-nums text-stone-600">
+              {number((page - 1) * page_size + 1)}-{number((page - 1) * page_size + records.length)} dari {number(total_records)}
+            </span>
+            {[-1, 1].map(step => (
+              <button key={step} type="button" className="ds-icon disabled:opacity-35"
+                aria-label={step < 0 ? 'Halaman sebelumnya' : 'Halaman berikutnya'}
+                disabled={busy || page + step < 1 || page + step > total_pages}
+                onClick={() => onPage(page + step)}>
+                {step < 0 ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+              </button>
+            ))}
+          </nav>
+        </div>
+        <div key={page} className="mt-3 divide-y divide-stone-100 text-xs">
+          {records.map((row, index) => (
+            <details key={index} className="group">
+              <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-1 py-3 sm:grid-cols-[1fr_1fr_1fr_auto] lg:grid-cols-[1fr_1.2fr_1fr_1fr_auto]">
+                <span className="min-w-0 break-words font-bold">{row.order_id}
+                  <span className="mt-1 block font-normal text-stone-500">{row.order_date || row.month}</span>
+                </span>
+                <span className="col-start-1 row-start-2 break-words sm:col-auto sm:row-auto">{row.service_type === 'Cancel' ? 'Dibatalkan' : row.service_type}</span>
+                <span className="hidden break-words text-stone-600 lg:block">{row.staff_name || '-'}</span>
+                <b className="text-right tabular-nums">{formatRupiah(row.cash)}</b>
+                <ChevronRight className="text-stone-400 group-open:rotate-90" size={16} />
+              </summary>
+              <dl className="mb-3 grid gap-3 rounded-xl bg-stone-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  ['month', 'Periode'], ['customer_id', 'Pelanggan'], ['staff_name', 'Petugas'],
+                  ...moneyColumns.slice(1), ['pickup_area', 'Pengambilan'], ['delivery_area', 'Pengantaran'],
+                ].map(([key, title, format]) => (
+                  <div key={key} className="min-w-0 break-words">
+                    <dt className="text-stone-500">{title}</dt>
+                    <dd className="mt-1 font-semibold">{format ? format(row[key]) : row[key] || '-'}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          ))}
+        </div>
       </section>
     </>
   );

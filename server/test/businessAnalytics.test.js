@@ -93,6 +93,11 @@ test('Pratinjau dibatasi 100 baris tanpa memotong KPI', () => {
   const data = analyzeDatasets([dataset([header, ...rows].join('\n'))]);
   assert.equal(data.records.length, 100);
   assert.equal(data.kpi.operational.total_completed_orders, 105);
+  const last = analyzeDatasets([dataset([header, ...rows].join('\n'))], { page: 11, page_size: 10 });
+  assert.equal(last.total_pages, 11);
+  assert.equal(last.records.length, 5);
+  assert.equal(last.records[0].order_id, 'id100');
+  assert.deepEqual(last.kpi, data.kpi);
 });
 
 test('Hanya admin bisa menggabungkan atau mengganti file. Unggahan gagal mempertahankan data aktif', async (t) => {
@@ -127,6 +132,8 @@ test('Hanya admin bisa menggabungkan atau mengganti file. Unggahan gagal mempert
   assert.equal((await upload('okt.csv', october)).status, 201);
   assert.equal((await upload('nov.csv', november)).status, 201);
   assert.equal((await read(route)).total_records, 7);
+  assert.equal((await read(route + '?page=2&page_size=5')).records.length, 2);
+  assert.equal((await fetch(url + route + '?page_size=101', { headers })).status, 400);
   assert.equal((await upload('salah.csv', 'Tanggal,Cash\n1,2', true)).status, 400);
   assert.equal((await read('/datasets')).total_files, 2);
   assert.equal((await upload('okt.csv', october.replace('Rp 25.000', '35000'))).status, 201);

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Download, FileSpreadsheet, Upload } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, RotateCcw, Upload } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '../../components/ui/Dialog';
 import api from '../../lib/api';
 import { Choice } from './Controls';
@@ -82,60 +82,87 @@ function DatasetUpload({ files, onSaved, disabled }) {
   );
 }
 
-function Filters({ options, onApply, loading }) {
-  const [selected, setSelected] = useState({});
+function Filters({ options, selected, change, dateError }) {
   const { months, staff_names, service_types, areas, date_range } = options;
   return (
-    <form className={panel} onSubmit={(event) => {
-      event.preventDefault();
-      onApply(Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value)));
-    }}>
+    <section className={panel} aria-label="Filter analisis bisnis">
       <div className="grid sm:grid-cols-2 gap-3 text-xs font-semibold text-stone-600 md:grid-cols-3 xl:grid-cols-6">
         {[['start_date', 'Dari tanggal'], ['end_date', 'Sampai tanggal']].map(([name, label]) => (
           <label key={name} className="min-w-0">{label}
-            <input type="date" name={name} className={field} min={date_range.min_date} max={date_range.max_date} />
+            <input type="date" name={name} value={selected[name] || ''} onChange={event => change(name, event.target.value)} className={field} min={date_range.min_date} max={date_range.max_date} />
           </label>
         ))}
         {[['month', 'Bulan', months], ['service_type', 'Layanan', service_types], ['staff_name', 'Petugas', staff_names], ['area', 'Wilayah', areas]].map(([name, label, items]) => (
           <div key={name} className="min-w-0 grid gap-1">
             {label}
-            <input type="hidden" name={name} value={selected[name] || ''} />
             <Choice label={label} value={selected[name]} options={{ all: 'Semua', ...Object.fromEntries(items.map(item => [item, item])) }}
-              onChange={v => setSelected(prev => ({ ...prev, [name]: v }))} />
+              onChange={v => change(name, v)} />
           </div>
         ))}
       </div>
-      <div className="mt-3 flex items-center gap-2">
-        <button className={primary} disabled={loading}>{loading ? 'Memuat…' : 'Terapkan filter'}</button>
-        <button type="reset" className="rounded-xl px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-100"
-          disabled={loading} onClick={() => { setSelected({}); onApply({}); }}>Reset</button>
-      </div>
-    </form>
+      {dateError && <p role="status" className="mt-2 text-xs text-stone-600">{dateError}</p>}
+    </section>
   );
 }
 
 export default function BusinessAnalyticsPanel() {
   const [data, setData] = useState(null);
-  const [filters, setFilters] = useState({});
+  const [{ filters, delay }, setQuery] = useState({ filters: {}, delay: 0 });
+  const { start_date: start, end_date: end } = filters;
+  const range = data?.filter_options.date_range;
+  const active = Object.keys(filters).some(key => key !== 'page');
+  let dateError = '';
+  if (start || end) {
+    if (!start || !end) dateError = 'Lengkapi kedua tanggal untuk memperbarui hasil.';
+    else if (start > end) dateError = 'Tanggal akhir harus sama atau setelah tanggal awal.';
+    else if (start < range?.min_date || end > range?.max_date) dateError = 'Pilih tanggal dalam rentang data yang tersedia.';
+  }
+
+  const change = (name, value) => {
+    setNotice('');
+    setQuery(prev => {
+      const next = { ...prev.filters };
+      delete next.page;
+      if (value) next[name] = value;
+      else delete next[name];
+      return { filters: next, delay: 300 };
+    });
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
     setError('');
-    api.get('/admin/analytics/business', { params: filters, portal: 'admin', signal: controller.signal })
-      .then((res) => { if (!controller.signal.aborted) setData(res.data.data); })
-      .catch((err) => { if (!controller.signal.aborted) setError(err.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
-  }, [filters]);
+    if (dateError) {
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.get('/admin/analytics/business', {
+          params: { ...filters, page_size: 10 }, portal: 'admin', signal,
+        });
+        if (!signal.aborted) setData(res.data.data);
+      } catch (err) {
+        if (!signal.aborted) setError(err.message);
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [filters, delay, dateError]);
 
   const uploaded = (file) => {
     setNotice(file.filename + ' berhasil disimpan. ' + number(file.total_valid_rows) + ' baris dari ' + file.detected_periods.join(', ') + '.');
     setData(null);
-    setFilters({});
+    setQuery({ filters: {}, delay: 0 });
   };
 
   return (
@@ -150,14 +177,23 @@ export default function BusinessAnalyticsPanel() {
             </p>
           </div>
         </div>
-        {data && <DatasetUpload files={data.files} onSaved={uploaded} disabled={loading} />}
+        <div className="flex items-center gap-2">
+          {active && (
+            <button type="button" aria-label="Reset filter" title="Reset filter"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-50"
+              onClick={() => setQuery({ filters: {}, delay: 0 })}>
+              <RotateCcw size={16} />
+            </button>
+          )}
+          {data && <DatasetUpload files={data.files} onSaved={uploaded} disabled={loading} />}
+        </div>
       </section>
       {notice && <p role="status" className="flex items-center gap-2 break-all rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">
         <CheckCircle2 size={16} className="shrink-0" />{notice}
       </p>}
       {error && <div role="alert" className="rounded-xl bg-rose-50 p-4 text-xs text-rose-800">
         {error} {data && 'Hasil sebelumnya masih ditampilkan.'}
-        <button className="ml-2 font-bold underline" onClick={() => setFilters({ ...filters })}>Coba lagi</button>
+        <button className="ml-2 font-bold underline" onClick={() => setQuery({ filters: { ...filters }, delay: 0 })}>Coba lagi</button>
       </div>}
       {loading && !data && <p role="status" className="py-8 text-center text-xs">Memuat transaksi…</p>}
       {data?.total_files === 0 && (
@@ -174,9 +210,9 @@ export default function BusinessAnalyticsPanel() {
       )}
       {data?.total_files > 0 && (
         <>
-          <Filters options={data.filter_options} loading={loading} onApply={(values) => { setNotice(''); setFilters(values); }} />
-          {data.status === 'empty' ? <p role="status" className={panel + ' py-10 text-center text-xs text-stone-600'}>{data.message} Coba ubah pilihan atau tekan Reset.</p>
-            : <Results data={data} />}
+          <Filters options={data.filter_options} selected={filters} change={change} dateError={dateError} />
+          {data.status === 'empty' ? <p role="status" className={panel + ' py-10 text-center text-xs text-stone-600'}>{data.message}</p>
+            : <Results data={data} busy={loading || !!error || !!dateError} onPage={page => setQuery({ filters: { ...filters, page }, delay: 0 })} />}
         </>
       )}
     </div>

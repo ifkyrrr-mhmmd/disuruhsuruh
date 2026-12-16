@@ -24,6 +24,7 @@ const date = Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).custom((value, helpers)
   return Number.isFinite(+day) && day.toISOString().startsWith(value) ? value : helpers.error('any.invalid');
 });
 const filters = Joi.object({
+  page: Joi.number().integer().min(1), page_size: Joi.number().integer().min(1).max(100),
   start_date: date, end_date: date, month: Joi.string().max(30),
   staff_name: Joi.string().max(200), service_type: Joi.string().max(200), area: Joi.string().max(200),
 });

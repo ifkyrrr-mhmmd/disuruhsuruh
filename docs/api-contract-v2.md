@@ -406,7 +406,7 @@ Kirim `POST /api/v1/upload` sebagai `multipart/form-data` dengan satu kolom `fil
 
 `GET /api/v1/admin/analytics/business` menerima parameter opsional `month` (YYYY-MM atau nama bulan dan tahun), `start_date`, `end_date` (YYYY-MM-DD, inklusif), `service_type`, `staff_name`, dan `area` (pengambilan, singgahan, atau pengantaran).
 
-Hasil berada di `data`. Nilai `kpi`, `charts`, dan `business_insights` dihitung dari semua baris yang lolos filter. Hanya `records` yang dibatasi hingga 100 baris. Saat `data.status` bernilai `empty`, pilihan pada `filter_options` tetap tersedia untuk mengganti filter.
+Hasil berada di `data`. Nilai `kpi`, `charts`, dan `business_insights` dihitung dari semua baris yang lolos filter. Parameter `page` (mulai 1) dan `page_size` (1-100, bawaan 100) hanya memengaruhi `records`. Respons menyertakan `page`, `page_size`, dan `total_pages`. Saat `data.status` bernilai `empty`, pilihan pada `filter_options` tetap tersedia untuk mengganti filter.
 
 ---
 

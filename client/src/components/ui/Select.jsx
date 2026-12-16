@@ -11,7 +11,7 @@ export const SelectTrigger = React.forwardRef(({ className, children, ...props }
     ref={ref}
     className={cn(
       'flex w-full items-center justify-between gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-xs sm:text-sm font-medium text-charcoal-900',
-      'focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-50',
+      'focus:outline-none focus:border-brand-700 data-[state=open]:border-brand-700 disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     {...props}

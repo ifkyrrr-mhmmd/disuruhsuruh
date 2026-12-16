@@ -1,5 +1,11 @@
-html:has(.ds-analytics-tab[data-state='active']) {
-  overflow-x: clip;
+@supports (scrollbar-gutter: stable) {
+  html:has(.ds-admin) {
+    scrollbar-gutter: stable;
+  }
+  /* The root already reserves the scrollbar space when Radix locks scrolling. */
+  html body[data-scroll-locked]:has(.ds-admin) {
+    margin-right: 0 !important;
+  }
 }
 
 .ds-admin {
@@ -136,6 +142,19 @@ html:has(.ds-analytics-tab[data-state='active']) {
 .ds-admin :is(button, input[type='date']):focus-visible {
   outline: 2px solid #ec641e;
   outline-offset: 2px;
+}
+.ds-admin button[role='combobox']:is(:focus, [data-state='open']) {
+  outline: none;
+  box-shadow: none;
+  border-color: #c34c0a;
+}
+.ds-admin .ds-analytics-tab [role='tab']:focus {
+  outline: none;
+  box-shadow: none;
+}
+.ds-admin .ds-analytics-tab [role='tab']:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .ds-avatar {
   display: inline-grid;
