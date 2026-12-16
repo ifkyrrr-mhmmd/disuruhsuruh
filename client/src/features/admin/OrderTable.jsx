@@ -113,7 +113,7 @@ export default function OrderTable({ orders, onViewDetail, onAssignMitra, onFina
 
                   <td className="xl:py-3.5 xl:px-4 xl:max-w-[170px] max-xl:row-start-3 max-xl:col-start-1">
                     <span className="font-bold text-stone-800 block">{order.customer_name}</span>
-                    <span className="text-[11px] text-stone-500 font-mono block">{order.customer_phone}</span>
+                    <span className="text-[11px] text-stone-500 font-mono block xl:whitespace-nowrap">{order.customer_phone}</span>
                   </td>
 
                   <td className="col-span-2 xl:py-3.5 xl:px-4 xl:max-w-[210px]">
