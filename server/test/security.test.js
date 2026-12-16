@@ -85,9 +85,9 @@ test('A signed QRIS invoice settles only after the provider confirms and duplica
   process.env.MIDTRANS_IS_PRODUCTION = 'false';
   process.env.PAYMENT_MOCK_ENABLED = 'false';
   const { handleMidtransNotification } = await import('../src/controllers/payment.controller.js');
-  const orders = await import('../src/repositories/orderV2.repository.js');
+  const orders = await import('../src/repositories/order.repository.js');
   const payments = await import('../src/repositories/payment.repository.js');
-  const order = await orders.insertOrderV2({
+  const order = await orders.insertOrder({
     nano_id: 'ds_sandboxdemo', service_type: 'antar_barang', status: 'AWAITING_PAYMENT',
     payment_status: 'UNPAID', final_price: 15000, payment_method: 'QRIS_DIGITAL',
   });

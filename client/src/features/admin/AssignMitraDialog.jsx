@@ -12,7 +12,7 @@ import {
 } from '../../components/ui/Dialog';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
 
-export default function AssignMitraDialogV2({ order, onClose, onSuccess, onGoToAccounts }) {
+export default function AssignMitraDialog({ order, onClose, onSuccess, onGoToAccounts }) {
   const [mitras, setMitras] = useState([]);
   const [loadingMitras, setLoadingMitras] = useState(true);
   const [selectedMitraId, setSelectedMitraId] = useState(order?.mitra_id || '');

@@ -1,6 +1,6 @@
 import { publicDetails, redactContacts } from '../utils/privacy.js';
 import { customAlphabet } from 'nanoid';
-import orderV2Repo from '../repositories/orderV2.repository.js';
+import orderRepo from '../repositories/order.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import { findReview } from '../repositories/orderReview.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
@@ -31,7 +31,7 @@ const publicPayment = (payment, showQr = false) => payment && ({
 });
 
 export const getCatalogMetadata = async () => {
-  const services = await orderV2Repo.listActiveServices();
+  const services = await orderRepo.listActiveServices();
   return {
     services,
     districts: SAMARINDA_DISTRICTS,
@@ -153,7 +153,7 @@ export const createCustomerOrder = async (payload) => {
     service_type,
   });
 
-  const serviceRecord = await orderV2Repo.findServiceByCode(service_type);
+  const serviceRecord = await orderRepo.findServiceByCode(service_type);
   const prediction = await predictServicePrice({
     service_type,
     distance_km: routeInfo.distance_km,
@@ -171,8 +171,8 @@ export const createCustomerOrder = async (payload) => {
   const effectivePickupLat = isCleaningService(service_type) ? BASECAMP_SAMARINDA.lat : (pickup_lat ?? null);
   const effectivePickupLng = isCleaningService(service_type) ? BASECAMP_SAMARINDA.lng : (pickup_lng ?? null);
 
-  const created = await orderV2Repo.withTransaction(async (client) => {
-    const order = await orderV2Repo.insertOrderV2(
+  const created = await orderRepo.withTransaction(async (client) => {
+    const order = await orderRepo.insertOrder(
       {
         nano_id: nanoId,
         service_type,
@@ -235,7 +235,7 @@ export const createCustomerOrder = async (payload) => {
 };
 
 export const getPublicTracking = async (nanoId) => {
-  const order = await orderV2Repo.findOrderByNanoId(nanoId);
+  const order = await orderRepo.findOrderByNanoId(nanoId);
   if (!order) {
     throw new NotFoundError(`Pesanan dengan resi ${nanoId} tidak ditemukan.`);
   }
@@ -298,7 +298,7 @@ export const getPublicTracking = async (nanoId) => {
 };
 
 export const cancelByCustomer = async ({ nanoId, expectedStatus = 'PENDING_REVIEW' }) => {
-  const order = await orderV2Repo.findOrderByNanoId(nanoId);
+  const order = await orderRepo.findOrderByNanoId(nanoId);
   if (!order) {
     throw new NotFoundError(`Pesanan dengan resi ${nanoId} tidak ditemukan.`);
   }
@@ -306,7 +306,7 @@ export const cancelByCustomer = async ({ nanoId, expectedStatus = 'PENDING_REVIE
     throw new ConflictError('Pesanan hanya dapat dibatalkan selama masih menunggu konfirmasi Admin.');
   }
 
-  const updated = await orderV2Repo.atomicUpdateOrder({
+  const updated = await orderRepo.atomicUpdateOrder({
     id: order.id,
     expectedStatus: 'PENDING_REVIEW',
     updateFields: { status: 'CANCELLED_BY_USER' },
@@ -318,7 +318,7 @@ export const cancelByCustomer = async ({ nanoId, expectedStatus = 'PENDING_REVIE
 };
 
 export const switchPaymentMethodByCustomer = async ({ nanoId, paymentMethod, expectedStatus = 'AWAITING_PAYMENT' }) => {
-  const order = await orderV2Repo.findOrderByNanoId(nanoId);
+  const order = await orderRepo.findOrderByNanoId(nanoId);
   if (!order) {
     throw new NotFoundError(`Pesanan dengan resi ${nanoId} tidak ditemukan.`);
   }
@@ -341,8 +341,8 @@ export const switchPaymentMethodByCustomer = async ({ nanoId, paymentMethod, exp
     });
   }
 
-  const payment = await orderV2Repo.withTransaction(async (client) => {
-    const updated = await orderV2Repo.atomicUpdateOrder(
+  const payment = await orderRepo.withTransaction(async (client) => {
+    const updated = await orderRepo.atomicUpdateOrder(
       {
         id: order.id,
         expectedStatus: 'AWAITING_PAYMENT',

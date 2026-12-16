@@ -80,7 +80,7 @@ test('Pengajuan refund dan penyelesaian memperbarui status order secara konsiste
 });
 
 test('Pesanan COD saat diubah status menjadi COMPLETED otomatis memperbarui payment_status ke PAID', async () => {
-  const { updateStatus } = await import('../src/controllers/admin.controller.js');
+  const { updateStatus } = await import('../src/controllers/legacyAdmin.controller.js');
 
   const order = await insertOrder({
     nano_id: 'ds_codcomplete',

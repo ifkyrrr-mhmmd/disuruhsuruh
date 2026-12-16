@@ -15,7 +15,7 @@ const { default: app } = await import('../src/app.js');
 const { createUser } = await import('../src/services/user.service.js');
 const { findById } = await import('../src/repositories/user.repository.js');
 const { upsertDetail } = await import('../src/repositories/orderDetail.repository.js');
-const { insertOrderV2 } = await import('../src/repositories/orderV2.repository.js');
+const { insertOrder } = await import('../src/repositories/order.repository.js');
 const { createReview, findReview, listPendingReviewIds } = await import('../src/repositories/orderReview.repository.js');
 const { resumePendingReviews } = await import('../src/services/orderReview.service.js');
 const phone = '081200000099';
@@ -34,7 +34,7 @@ const api = async (path, token, body) => {
   });
   return { ...(await response.json()).data, status: response.status };
 };
-const order = (fields = {}) => insertOrderV2({
+const order = (fields = {}) => insertOrder({
   nano_id: 'ds_' + randomUUID().slice(0, 12), service_type: 'antar_barang', status: 'COMPLETED',
   customer_phone: phone, mitra_id: mitraId, payment_status: 'PAID', ...fields,
 });

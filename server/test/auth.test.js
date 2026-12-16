@@ -41,7 +41,7 @@ const request = async (path, { method = 'GET', token, body } = {}) => {
   return { status: res.status, json };
 };
 
-test('Auth v2: Admin login, create Mitra, Mitra login, portal lock, dan refresh token rotation', async () => {
+test('Auth: Admin login, create Mitra, Mitra login, portal lock, dan refresh token rotation', async () => {
   await userService.createUser({
     name: 'Admin Uji',
     username: 'adminuji',
@@ -141,7 +141,7 @@ test('Auth v2: Admin login, create Mitra, Mitra login, portal lock, dan refresh 
   assert.equal(refreshAfterDisable.status, 401);
 });
 
-test('Auth v2: Admin tidak boleh menonaktifkan akun sendiri dan reset password mencabut sesi lama', async () => {
+test('Auth: Admin tidak boleh menonaktifkan akun sendiri dan reset password mencabut sesi lama', async () => {
   const admin = await userService.createUser({
     name: 'Admin Kedua',
     username: 'adminkedua',

@@ -9,7 +9,7 @@ Authoritative guide for building and refactoring the disuruhsuruh Samarinda plat
 
 ## Context Pointers
 
-- Database schema (14 tables, enums, ERD, indexes): read `docs/database-v2.md` before writing migrations, repositories, or validators.
+- Database schema (14 tables, enums, ERD, indexes): read `docs/database.md` before writing migrations, repositories, or validators.
 - Visual tokens and brand identity: read `design.md` before creating or restyling UI components.
 - UI/UX audits, mobile layouts, accessibility, and design changes: use [disuruhsuruh-ui-ux](../disuruhsuruh-ui-ux/SKILL.md) alongside these engineering standards.
 - Cloud deployment setup (Neon, Render, Vercel): read `docs/deployment-guide.md` when updating env vars or deploy configs.
@@ -49,7 +49,7 @@ Maintain a decoupled monorepo with clear boundaries:
 
 ## 3. PostgreSQL & Database Engineering (3NF)
 
-- Follow the 14-table Class Table Inheritance schema in `docs/database-v2.md`.
+- Follow the 14-table Class Table Inheritance schema in `docs/database.md`.
 - Store Customer initial inputs (`phase = 'initial'`) and Mitra field updates (`phase = 'actual'`) as separate rows enforced by `UNIQUE (order_id, phase)` on subtype tables (`order_deliveries`, `order_shoppings`, `order_house_cleanings`, `order_tank_cleanings`).
 - Manage schema evolution strictly via numbered SQL migration files; avoid destructive edits to live tables.
 - Use parameterized queries (`$1`, `$2`) everywhere; never interpolate user input into SQL strings.

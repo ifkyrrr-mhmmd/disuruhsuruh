@@ -2,7 +2,7 @@ import { predictSentiment } from '../adapters/sentiment.adapter.js';
 import { ClientError, ConflictError, NotFoundError } from '../exceptions/index.js';
 import { findDetailsByOrderId } from '../repositories/orderDetail.repository.js';
 import { createReview, findReview, listPendingReviewIds, saveAnalysis } from '../repositories/orderReview.repository.js';
-import { findOrderById, findOrderByNanoId } from '../repositories/orderV2.repository.js';
+import { findOrderById, findOrderByNanoId } from '../repositories/order.repository.js';
 
 const getServiceCategory = async (order) => {
   if (order.service_type === 'bersih_rumah') return 'cleaning_rumah';

@@ -5,14 +5,14 @@ import morgan from 'morgan';
 import healthRoutes from './routes/health.routes.js';
 import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
-import customerV2Routes from './routes/customerV2.routes.js';
+import customerRoutes from './routes/customer.routes.js';
 import mitraRoutes from './routes/mitra.routes.js';
-import adminV2Routes from './routes/adminV2.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 import chatRoutes from './routes/chat.routes.js';
 import pricingRoutes from './routes/pricing.routes.js';
-import orderRoutes from './routes/order.routes.js';
+import legacyOrderRoutes from './routes/legacyOrder.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
-import adminRoutes from './routes/admin.routes.js';
+import legacyAdminRoutes from './routes/legacyAdmin.routes.js';
 import errorHandler from './middlewares/errorHandler.js';
 
 const app = express();
@@ -65,14 +65,14 @@ app.get('/healthz', (req, res) => res.status(200).json({ status: 'ok' }));
 app.use('/api/v1', healthRoutes);
 app.use('/api/v1', authRoutes);
 app.use('/api/v1', userRoutes);
-app.use('/api/v1', customerV2Routes);
+app.use('/api/v1', customerRoutes);
 app.use('/api/v1', mitraRoutes);
-app.use('/api/v1', adminV2Routes);
+app.use('/api/v1', adminRoutes);
 app.use('/api/v1', chatRoutes);
 app.use('/api/v1', pricingRoutes);
-app.use('/api/v1', orderRoutes);
+app.use('/api/v1', legacyOrderRoutes);
 app.use('/api/v1', paymentRoutes);
-app.use('/api/v1', adminRoutes);
+app.use('/api/v1', legacyAdminRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

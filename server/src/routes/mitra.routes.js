@@ -9,7 +9,7 @@ import {
   mitraCompleteMatchSchema,
   mitraSubmitAdjustmentSchema,
   mitraConfirmCodSchema,
-} from '../validators/orderV2.validator.js';
+} from '../validators/order.validator.js';
 
 const router = Router();
 

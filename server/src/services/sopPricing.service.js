@@ -119,7 +119,7 @@ export const calculateMotorFallbackSop = ({ distance_km = 0, additional_stops = 
   return {
     service: 'antar_barang_motor',
     architecture: 'SOP Layer 1 Fallback (Bab 1)',
-    model_name: 'sop-fallback-motor-v2',
+    model_name: 'sop-fallback-motor',
     layer1_base_price: total,
     layer1_breakdown: {
       base_tariff: 15000,
@@ -147,7 +147,7 @@ export const calculateMobilFallbackSop = ({ distance_km = 0, additional_stops = 
   return {
     service: 'antar_barang_mobil',
     architecture: 'SOP Layer 1 Fallback (Bab 2)',
-    model_name: 'sop-fallback-mobil-v2',
+    model_name: 'sop-fallback-mobil',
     layer1_base_price: total,
     layer1_breakdown: {
       base_tariff: 175000,
@@ -183,7 +183,7 @@ export const calculateTitipBeliFallbackSop = ({
   return {
     service: 'titip_beli',
     architecture: 'SOP Layer 1 Fallback (Bab 1.3)',
-    model_name: 'sop-fallback-titip-beli-v2',
+    model_name: 'sop-fallback-titip-beli',
     layer1_base_price: layer1,
     layer1_breakdown: {
       base_tariff: 15000,

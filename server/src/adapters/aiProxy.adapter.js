@@ -1,3 +1,4 @@
+import { pricingModelName } from '../utils/pricingModelName.js';
 import axios from 'axios';
 import { logInferenceResult } from '../models/aiLog.model.js';
 
@@ -28,7 +29,7 @@ export const predictOrderWithFallback = async (features, orderId = null) => {
     const result = {
       predicted_duration_minutes: response.data.predicted_duration_minutes || 20,
       predicted_price: response.data.predicted_price || null,
-      model_name: response.data.model_name || 'disuruhsuruh-ai-python-v1',
+      model_name: pricingModelName(response.data.model_name, 'disuruhsuruh-ai-python'),
       is_fallback: false,
       latency_ms,
     };
@@ -63,7 +64,7 @@ export const predictOrderWithFallback = async (features, orderId = null) => {
     const fallbackResult = {
       predicted_duration_minutes: fallbackMinutes,
       predicted_price: null,
-      model_name: 'disuruhsuruh-heuristic-v1',
+      model_name: 'disuruhsuruh-heuristic',
       is_fallback: true,
       latency_ms,
     };

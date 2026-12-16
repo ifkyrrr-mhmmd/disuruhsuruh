@@ -1,3 +1,4 @@
+import { pricingModelName } from '../src/utils/pricingModelName.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { predictOrderWithFallback } from '../src/adapters/aiProxy.adapter.js';
@@ -17,5 +18,13 @@ test('AI Adapter graceful fallback saat service Python AI offline', async () => 
   assert.equal(result.is_fallback, true);
   assert.ok(result.predicted_duration_minutes > 0);
   assert.ok(result.latency_ms >= 0);
-  assert.equal(result.model_name, 'disuruhsuruh-heuristic-v1');
+  assert.equal(result.model_name, 'disuruhsuruh-heuristic');
+});
+
+test('Nama model harga tanpa versi untuk respons dan log', () => {
+  const fallback = 'ae-antar_barang_motor';
+  assert.equal(pricingModelName(undefined, fallback), fallback);
+  assert.equal(pricingModelName('ae-antar_barang_motor-v2', fallback), fallback);
+  assert.equal(pricingModelName('kurir_v1.2', fallback), 'kurir');
+  assert.equal(pricingModelName('kurir-2-layer', fallback), 'kurir-2-layer');
 });

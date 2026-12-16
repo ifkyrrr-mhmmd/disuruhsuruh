@@ -1,10 +1,10 @@
-# API Contract Final v2: disuruhsuruh Samarinda
+# Kontrak API: disuruhsuruh Samarinda
 
-Kontrak resmi antarmuka RESTful API versi 2 untuk proyek **disuruhsuruh** (Real Case Capstone Asah 2026). Mencakup dua batas komunikasi:
+Kontrak resmi antarmuka RESTful API untuk proyek **disuruhsuruh** (Real Case Capstone Asah 2026). Mencakup dua batas komunikasi:
 1. **Frontend React <-> Backend Express (Internal Tim FS)** di bawah prefix `/api/v1`.
 2. **Backend Express (FS) <-> Layanan Model Prediksi & Chatbot (Tim AE)**.
 
-- **Acuan Database:** `docs/database-v2.md` (14 Tabel Relasional 3NF)
+- **Acuan Database:** `docs/database.md` (14 Tabel Relasional 3NF)
 - **Standar Engineering & Security:** `.agents/skills/disuruhsuruh-dev/SKILL.md`
 
 ---
@@ -161,7 +161,7 @@ Kontrak login, refresh dan logout di bawah ini berlaku untuk komunikasi antarpel
         "urgency_fee": 0,
         "night_fee": 0
       },
-      "model_name": "antar_barang_motor_v1",
+      "model_name": "ae-antar_barang_motor",
       "is_fallback": false,
       "disclaimer": "Tarif ini adalah estimasi awal dan dapat berubah sewaktu-waktu menyesuaikan kondisi aktual di lapangan atas persetujuan Admin."
     }

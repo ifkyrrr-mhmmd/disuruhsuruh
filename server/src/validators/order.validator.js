@@ -71,7 +71,7 @@ export const routeQuerySchema = Joi.object({
   service_type: Joi.string().valid(...customerServiceTypes).default('antar_barang'),
 });
 
-export const estimateV2Schema = Joi.object({
+export const estimateSchema = Joi.object({
   service_type: Joi.string().valid(...customerServiceTypes).required(),
   distance_km: Joi.number().min(0).max(200).required(),
   pickup_district: Joi.string().valid(...SAMARINDA_DISTRICTS).allow(null, ''),
@@ -169,7 +169,7 @@ export const adminCancelOrderSchema = Joi.object({
   reason: Joi.string().trim().min(3).max(500).required(),
 });
 
-export const adminManualOrderV2Schema = Joi.object({
+export const adminManualOrderSchema = Joi.object({
   service_type: Joi.string().valid(...serviceTypes).required(),
   customer_name: Joi.string().trim().min(2).max(100).required(),
   customer_phone: Joi.string().trim().pattern(phonePattern).required(),
@@ -189,7 +189,7 @@ export default {
   uuidParamSchema,
   nanoIdParamSchema,
   routeQuerySchema,
-  estimateV2Schema,
+  estimateSchema,
   createCustomerOrderSchema,
   customerCancelSchema,
   customerReviewSchema,
@@ -202,5 +202,5 @@ export default {
   adminAssignMitraSchema,
   adminFinalizePriceSchema,
   adminCancelOrderSchema,
-  adminManualOrderV2Schema,
+  adminManualOrderSchema,
 };

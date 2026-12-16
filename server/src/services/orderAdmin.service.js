@@ -1,7 +1,7 @@
 import * as dashboard from '../repositories/dashboard.repository.js';
 import { pool } from '../db/connection.js';
 import { customAlphabet } from 'nanoid';
-import orderV2Repo from '../repositories/orderV2.repository.js';
+import orderRepo from '../repositories/order.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import { findReview, getReviewSummaries, getReviewStats } from '../repositories/orderReview.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
@@ -25,14 +25,14 @@ const refundStatuses = ['REFUND_REQUESTED', 'REFUNDED'];
 export const listAdminOrders = async ({ status, ...filters } = {}) => {
   if (status === 'ACTIVE') status = activeStatuses;
   if (status === 'REFUND') status = refundStatuses;
-  const orders = await orderV2Repo.listOrdersV2({ ...filters, status });
+  const orders = await orderRepo.listOrders({ ...filters, status });
   const completedIds = orders.filter((o) => o.status === 'COMPLETED').map((o) => o.id);
   const reviews = await getReviewSummaries(completedIds);
   return orders.map((order) => ({ ...order, review: reviews.get(order.id) ?? null }));
 };
 
 export const getAdminOrderDetail = async (orderId) => {
-  const order = await orderV2Repo.findOrderById(orderId);
+  const order = await orderRepo.findOrderById(orderId);
   if (!order) {
     throw new NotFoundError('Pesanan tidak ditemukan.');
   }
@@ -69,7 +69,7 @@ async function reserveTeam(client, ids, orderId = null) {
     for (const id of ids) {
       const user = await userRepo.findById(id);
       if (!user?.is_active || user.role !== 'MITRA' || !user.is_available) throw new ConflictError('Mitra tidak tersedia.');
-      const active = await orderV2Repo.listOrdersV2({ mitraId: id, scope: 'active' });
+      const active = await orderRepo.listOrders({ mitraId: id, scope: 'active' });
       if (active.some(o => o.id !== orderId && !(o.status === 'AWAITING_PAYMENT' && o.payment_method !== 'COD')))
         throw new ConflictError('Mitra sedang bertugas. Pilih mitra lain.');
     }
@@ -77,7 +77,7 @@ async function reserveTeam(client, ids, orderId = null) {
 }
 
 export const assignMitraByAdmin = async ({ orderId, mitraId, memberIds = [], expectedStatus, cleaningPlan }) => {
-  const order = await orderV2Repo.findOrderById(orderId);
+  const order = await orderRepo.findOrderById(orderId);
   if (!order) {
     throw new NotFoundError('Pesanan tidak ditemukan.');
   }
@@ -118,10 +118,10 @@ export const assignMitraByAdmin = async ({ orderId, mitraId, memberIds = [], exp
     }).recommended_price;
     fields.price_override_reason = 'Penyesuaian jumlah petugas dan durasi oleh admin.';
   }
-  return orderV2Repo.withTransaction(async (client) => {
+  return orderRepo.withTransaction(async (client) => {
     await reserveTeam(client, [mitra.id, ...memberIds], order.id);
     if (!client) fields.member_ids = memberIds;
-    const updated = await orderV2Repo.atomicUpdateOrder({
+    const updated = await orderRepo.atomicUpdateOrder({
       id: order.id, expectedStatus: order.status, updateFields: fields,
     }, client);
     if (!updated) throw new ConflictError('Status pesanan berubah. Periksa kembali penugasan.');
@@ -149,7 +149,7 @@ export const finalizePriceByAdmin = async ({
   finalPrice,
   priceOverrideReason,
 }) => {
-  const order = await orderV2Repo.findOrderById(orderId);
+  const order = await orderRepo.findOrderById(orderId);
   if (!order) {
     throw new NotFoundError('Pesanan tidak ditemukan.');
   }
@@ -197,8 +197,8 @@ export const finalizePriceByAdmin = async ({
     qrisData = await generateDynamicQRIS({ ...order, final_price: totalPayable });
   }
 
-  return orderV2Repo.withTransaction(async (client) => {
-    const updatedOrder = await orderV2Repo.atomicUpdateOrder(
+  return orderRepo.withTransaction(async (client) => {
+    const updatedOrder = await orderRepo.atomicUpdateOrder(
       {
         id: order.id,
         expectedStatus: 'AWAITING_FINAL_PRICE',
@@ -238,7 +238,7 @@ export const finalizePriceByAdmin = async ({
 };
 
 export const cancelOrderByAdmin = async ({ orderId, expectedStatus, reason }) => {
-  const order = await orderV2Repo.findOrderById(orderId);
+  const order = await orderRepo.findOrderById(orderId);
   if (!order) {
     throw new NotFoundError('Pesanan tidak ditemukan.');
   }
@@ -250,7 +250,7 @@ export const cancelOrderByAdmin = async ({ orderId, expectedStatus, reason }) =>
     throw new ConflictError(`Status pesanan sudah berubah menjadi ${order.status}.`);
   }
 
-  const updated = await orderV2Repo.atomicUpdateOrder({
+  const updated = await orderRepo.atomicUpdateOrder({
     id: order.id,
     expectedStatus: order.status,
     updateFields: {
@@ -264,7 +264,7 @@ export const cancelOrderByAdmin = async ({ orderId, expectedStatus, reason }) =>
   return updated;
 };
 
-export const createManualOrderV2 = async ({ adminId, payload }) => {
+export const createManualOrder = async ({ adminId, payload }) => {
   const {
     service_type,
     customer_name,
@@ -294,7 +294,7 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
     assignedMitra = mitra;
   }
 
-  const serviceRecord = await orderV2Repo.findServiceByCode(service_type);
+  const serviceRecord = await orderRepo.findServiceByCode(service_type);
   const prediction = await predictServicePrice({
     service_type,
     distance_km,
@@ -313,9 +313,9 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
   const method = payment_method === 'QRIS_DIGITAL' ? 'QRIS_DIGITAL' : 'COD';
   const initialStatus = assignedMitra ? 'MITRA_ASSIGNED' : 'CONFIRMED';
 
-  const result = await orderV2Repo.withTransaction(async (client) => {
+  const result = await orderRepo.withTransaction(async (client) => {
     if (assignedMitra) await reserveTeam(client, [assignedMitra.id]);
-    const order = await orderV2Repo.insertOrderV2(
+    const order = await orderRepo.insertOrder(
       {
         nano_id: nanoId,
         service_type,
@@ -366,9 +366,9 @@ export const createManualOrderV2 = async ({ adminId, payload }) => {
   };
 };
 
-export const getAdminStatsV2 = async () => {
+export const getAdminStats = async () => {
   if (pool) return dashboard.operationalStats();
-  const all = await orderV2Repo.listOrdersV2({ limit: Infinity });
+  const all = await orderRepo.listOrders({ limit: Infinity });
   return {
     total: all.length,
     pending_review: all.filter((o) => o.status === 'PENDING_REVIEW').length,
@@ -386,7 +386,7 @@ export const getAdminStatsV2 = async () => {
 
 export const getAdminAnalytics = async (filters = {}) => {
   if (pool) return dashboard.analytics(filters);
-  const [all, reviews] = await Promise.all([orderV2Repo.listOrdersV2({ limit: Infinity }), getReviewStats()]);
+  const [all, reviews] = await Promise.all([orderRepo.listOrders({ limit: Infinity }), getReviewStats()]);
 
   const byDistrict = {};
   const byService = {};
@@ -447,8 +447,8 @@ export default {
   assignMitraByAdmin,
   finalizePriceByAdmin,
   cancelOrderByAdmin,
-  createManualOrderV2,
-  getAdminStatsV2,
+  createManualOrder,
+  getAdminStats,
   getAdminAnalytics,
   listReviews: dashboard.reviews,
 };

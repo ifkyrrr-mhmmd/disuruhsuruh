@@ -1,21 +1,21 @@
 import { Router } from 'express';
-import orderV2Controller from '../controllers/orderV2.controller.js';
+import orderController from '../controllers/order.controller.js';
 import { getAdminPhone } from '../services/contact.service.js';
 import { validate } from '../middlewares/validate.js';
 import { rateLimit } from '../middlewares/rateLimit.js';
 import {
   nanoIdParamSchema,
   routeQuerySchema,
-  estimateV2Schema,
+  estimateSchema,
   createCustomerOrderSchema,
   customerCancelSchema,
   customerReviewSchema,
   switchPaymentMethodSchema,
-} from '../validators/orderV2.validator.js';
+} from '../validators/order.validator.js';
 
 const router = Router();
 
-router.get('/services', rateLimit({ max: 120 }), orderV2Controller.getServices);
+router.get('/services', rateLimit({ max: 120 }), orderController.getServices);
 
 router.get('/contact', rateLimit({ max: 120 }), async (req, res) => {
   res.json({ status: 'success', data: { whatsapp: await getAdminPhone() } });
@@ -25,21 +25,21 @@ router.get(
   '/pricing/route',
   rateLimit({ max: 60 }),
   validate(routeQuerySchema, 'query'),
-  orderV2Controller.getRoute
+  orderController.getRoute
 );
 
 router.post(
   '/pricing/estimate',
   rateLimit({ max: 20, windowMs: 60_000 }),
-  validate(estimateV2Schema),
-  orderV2Controller.estimatePrice
+  validate(estimateSchema),
+  orderController.estimatePrice
 );
 
 router.post(
   '/orders',
   rateLimit({ max: 15, message: 'Terlalu banyak pengajuan pesanan. Coba lagi nanti.' }),
   validate(createCustomerOrderSchema),
-  orderV2Controller.createOrder
+  orderController.createOrder
 );
 
 router.get(
@@ -47,7 +47,7 @@ router.get(
   rateLimit({ max: 120, windowMs: 60_000 }),
   validate(nanoIdParamSchema, 'params'),
   rateLimit({ max: 45, windowMs: 60_000, perOrder: true }),
-  orderV2Controller.trackOrder
+  orderController.trackOrder
 );
 
 router.post(
@@ -56,7 +56,7 @@ router.post(
   validate(nanoIdParamSchema, 'params'),
   rateLimit({ max: 10, perOrder: true }),
   validate(customerReviewSchema),
-  orderV2Controller.submitReview
+  orderController.submitReview
 );
 
 router.patch(
@@ -65,7 +65,7 @@ router.patch(
   validate(nanoIdParamSchema, 'params'),
   rateLimit({ max: 10, perOrder: true }),
   validate(customerCancelSchema),
-  orderV2Controller.cancelOrder
+  orderController.cancelOrder
 );
 
 router.patch(
@@ -74,7 +74,7 @@ router.patch(
   validate(nanoIdParamSchema, 'params'),
   rateLimit({ max: 15, perOrder: true }),
   validate(switchPaymentMethodSchema),
-  orderV2Controller.switchPaymentMethod
+  orderController.switchPaymentMethod
 );
 
 export default router;

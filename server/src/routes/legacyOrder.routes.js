@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createOrder, getOrderByNanoId, cancelOrderByCustomer } from '../controllers/order.controller.js';
+import { createOrder, getOrderByNanoId, cancelOrderByCustomer } from '../controllers/legacyOrder.controller.js';
 import { validate } from '../middlewares/validate.js';
 import { createOrderSchema } from '../schemas/order.schema.js';
 import { rateLimit } from '../middlewares/rateLimit.js';

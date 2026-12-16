@@ -5,7 +5,7 @@ const teamColumns = `o.*, ARRAY(SELECT mitra_id FROM order_members WHERE order_i
        ARRAY(SELECT name FROM order_members m JOIN users mu ON mu.id=m.mitra_id WHERE m.order_id=o.id) AS member_names,
        u.name AS mitra_user_name, u.phone AS mitra_user_phone`;
 
-const memoryOrdersV2 = new Map();
+const memoryOrders = new Map();
 const memoryServices = [
   { id: 1, category: 'antar_barang', title: 'Antar Barang / Kurir Instan', base_fare: 15000, per_km_rate: 2000, hourly_rate: 0, is_active: true },
   { id: 2, category: 'titip_beli', title: 'Titip Beli / Jastip Belanja', base_fare: 15000, per_km_rate: 2000, hourly_rate: 0, is_active: true },
@@ -44,7 +44,7 @@ export const findServiceByCode = async (code, dbClient = null) => {
   return res.rows[0] || null;
 };
 
-export const insertOrderV2 = async (orderData, dbClient = null) => {
+export const insertOrder = async (orderData, dbClient = null) => {
   const id = crypto.randomUUID();
   const now = new Date();
   const fullOrder = {
@@ -59,7 +59,7 @@ export const insertOrderV2 = async (orderData, dbClient = null) => {
   };
 
   if (!pool) {
-    memoryOrdersV2.set(id, fullOrder);
+    memoryOrders.set(id, fullOrder);
     return fullOrder;
   }
 
@@ -120,7 +120,7 @@ export const insertOrderV2 = async (orderData, dbClient = null) => {
 };
 
 export const findOrderById = async (id, dbClient = null) => {
-  if (!pool) return memoryOrdersV2.get(id) || null;
+  if (!pool) return memoryOrders.get(id) || null;
   const res = await exec(
     dbClient,
     `SELECT ${teamColumns}
@@ -134,7 +134,7 @@ export const findOrderById = async (id, dbClient = null) => {
 
 export const findOrderByNanoId = async (nanoId, dbClient = null) => {
   if (!pool) {
-    for (const order of memoryOrdersV2.values()) {
+    for (const order of memoryOrders.values()) {
       if (order.nano_id === nanoId) return order;
     }
     return null;
@@ -152,7 +152,7 @@ export const findOrderByNanoId = async (nanoId, dbClient = null) => {
 
 export const findOrderForMitra = async (orderId, mitraId, dbClient = null) => {
   if (!pool) {
-    const order = memoryOrdersV2.get(orderId);
+    const order = memoryOrders.get(orderId);
     if (!order || order.mitra_id !== mitraId) return null;
     return order;
   }
@@ -166,12 +166,12 @@ export const findOrderForMitra = async (orderId, mitraId, dbClient = null) => {
 
 export const atomicUpdateOrder = async ({ id, expectedStatus, mitraId = null, updateFields }, dbClient = null) => {
   if (!pool) {
-    const existing = memoryOrdersV2.get(id);
+    const existing = memoryOrders.get(id);
     if (!existing) return null;
     if (expectedStatus && existing.status !== expectedStatus) return null;
     if (mitraId && existing.mitra_id !== mitraId) return null;
     const updated = { ...existing, ...updateFields, updated_at: new Date() };
-    memoryOrdersV2.set(id, updated);
+    memoryOrders.set(id, updated);
     return updated;
   }
 
@@ -201,13 +201,13 @@ export const atomicUpdateOrder = async ({ id, expectedStatus, mitraId = null, up
   return res.rows[0] || null;
 };
 
-export const listOrdersV2 = async ({ status, district, serviceType, mitraId, scope, search, limit = 50, offset = 0 } = {}) => {
+export const listOrders = async ({ status, district, serviceType, mitraId, scope, search, limit = 50, offset = 0 } = {}) => {
   const statuses = Array.isArray(status) ? status : [status];
   const activeMitraStatuses = ['MITRA_ASSIGNED', 'IN_PROGRESS', 'AWAITING_FINAL_PRICE', 'AWAITING_PAYMENT'];
   const historyMitraStatuses = ['COMPLETED', 'CANCELLED_BY_ADMIN', 'REFUND_REQUESTED', 'REFUNDED'];
 
   if (!pool) {
-    let rows = Array.from(memoryOrdersV2.values());
+    let rows = Array.from(memoryOrders.values());
     if (status) rows = rows.filter((o) => statuses.includes(o.status));
     if (search) rows = rows.filter(o => [o.nano_id, o.customer_name].join(' ').toLowerCase().includes(search.toLowerCase()));
     if (district) rows = rows.filter((o) => o.dropoff_district === district);
@@ -270,7 +270,7 @@ export const listOrdersV2 = async ({ status, district, serviceType, mitraId, sco
 
 export async function countCompletedByMitra(mitraId) {
   if (!pool) {
-    return [...memoryOrdersV2.values()].filter(o => (o.mitra_id === mitraId || o.member_ids?.includes(mitraId)) && o.status === 'COMPLETED').length;
+    return [...memoryOrders.values()].filter(o => (o.mitra_id === mitraId || o.member_ids?.includes(mitraId)) && o.status === 'COMPLETED').length;
   }
   const { rows } = await query(
     "SELECT COUNT(*)::int AS completed FROM orders o JOIN order_team t ON t.order_id=o.id WHERE t.mitra_id = $1 AND status = 'COMPLETED'", [mitraId]
@@ -278,17 +278,17 @@ export async function countCompletedByMitra(mitraId) {
   return rows[0].completed;
 }
 
-export const clearMemoryOrdersV2 = () => memoryOrdersV2.clear();
+export const clearMemoryOrders = () => memoryOrders.clear();
 
 export default {
   withTransaction,
   listActiveServices,
   findServiceByCode,
-  insertOrderV2,
+  insertOrder,
   findOrderById,
   findOrderByNanoId,
   findOrderForMitra,
   atomicUpdateOrder,
-  listOrdersV2,
-  clearMemoryOrdersV2,
+  listOrders,
+  clearMemoryOrders,
 };

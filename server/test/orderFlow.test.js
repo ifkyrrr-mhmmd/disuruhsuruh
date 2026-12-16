@@ -16,7 +16,7 @@ const { default: app } = await import('../src/app.js');
 const { default: userService } = await import('../src/services/user.service.js');
 const { default: userRepo } = await import('../src/repositories/user.repository.js');
 const { default: authRepo } = await import('../src/repositories/auth.repository.js');
-const { default: orderV2Repo } = await import('../src/repositories/orderV2.repository.js');
+const { default: orderRepo } = await import('../src/repositories/order.repository.js');
 const { default: orderDetailRepo } = await import('../src/repositories/orderDetail.repository.js');
 const { default: paymentRepo } = await import('../src/repositories/payment.repository.js');
 const { default: aiLogRepo } = await import('../src/repositories/aiLog.repository.js');
@@ -55,7 +55,7 @@ const api = async (path, { method = 'GET', token, body } = {}) => {
 test.before(async () => {
   userRepo.clearMemoryUsers();
   authRepo.clearMemoryTokens();
-  orderV2Repo.clearMemoryOrdersV2();
+  orderRepo.clearMemoryOrders();
   orderDetailRepo.clearMemoryOrderDetails();
   paymentRepo.clearMemoryPayments();
   aiLogRepo.clearMemoryAiLogs();
@@ -721,7 +721,7 @@ test('Filter Admin diterapkan sebelum pembagian halaman dan sesuai ringkasan', a
     return response.body.data;
   };
   for (const status of ['REFUNDED', 'IN_PROGRESS', 'REFUND_REQUESTED', 'COMPLETED', 'PAYMENT_CONFIRMED']) {
-    await orderV2Repo.insertOrderV2({ status });
+    await orderRepo.insertOrder({ status });
   }
   const stats = await get('/admin/stats');
   const active = await get('/admin/orders?status=ACTIVE');

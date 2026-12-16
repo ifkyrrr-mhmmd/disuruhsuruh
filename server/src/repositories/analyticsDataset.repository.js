@@ -1,5 +1,5 @@
 import { pool, query } from '../db/connection.js';
-import { withTransaction } from './orderV2.repository.js';
+import { withTransaction } from './order.repository.js';
 
 let memoryFiles = [];
 

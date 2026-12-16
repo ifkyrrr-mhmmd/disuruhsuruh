@@ -12,8 +12,8 @@ import OrderDetailModal from '../../components/admin/OrderDetailModal';
 import ModernAlertDialog from '../../components/ui/ModernAlertDialog';
 import AdminHeader from './AdminHeader';
 import AdminStatsGrid from './AdminStatsGrid';
-import OrderTableV2 from './OrderTableV2';
-import AssignMitraDialogV2 from './AssignMitraDialogV2';
+import OrderTable from './OrderTable';
+import AssignMitraDialog from './AssignMitraDialog';
 import FinalizePriceDialog from './FinalizePriceDialog';
 import CancelOrderDialog from './CancelOrderDialog';
 import ManualOrderModal from './ManualOrderModal';
@@ -226,7 +226,7 @@ export default function AdminDashboardPage() {
               </p>
             )}
             {orders && (
-              <OrderTableV2
+              <OrderTable
                 orders={orders.slice(0, PAGE_SIZE)}
                 onViewDetail={setSelectedDetailOrder}
                 onAssignMitra={setSelectedAssignOrder}
@@ -282,7 +282,7 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      <AssignMitraDialogV2
+      <AssignMitraDialog
         key={selectedAssignOrder?.id}
         order={selectedAssignOrder}
         onClose={() => setSelectedAssignOrder(null)}

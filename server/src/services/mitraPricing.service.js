@@ -1,5 +1,5 @@
 import { InvariantError } from '../exceptions/index.js';
-import { houseCleaningDetailsSchema, shoppingDetailsSchema, tankCleaningDetailsSchema } from '../validators/orderV2.validator.js';
+import { houseCleaningDetailsSchema, shoppingDetailsSchema, tankCleaningDetailsSchema } from '../validators/order.validator.js';
 import { predictServicePrice } from './aePricing.service.js';
 import { calculateValidatedRoute } from './orderCustomer.service.js';
 import { isCleaningService } from './sopPricing.service.js';

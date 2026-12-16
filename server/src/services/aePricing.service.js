@@ -1,3 +1,4 @@
+import { pricingModelName } from '../utils/pricingModelName.js';
 import { LIFT_RATE } from '../utils/pickupTariff.js';
 import axios from 'axios';
 import aiLogRepository from '../repositories/aiLog.repository.js';
@@ -60,7 +61,7 @@ const callAePredictEndpoint = async (serviceKey, payload) => {
   return {
     service: body.service || serviceKey,
     architecture: body.architecture || '2-Layer Additive Bounded',
-    model_name: body.model_name || `ae-${serviceKey}-v2`,
+    model_name: pricingModelName(body.model_name, `ae-${serviceKey}`),
     layer1_base_price: Number(body.layer1_base_price) || price,
     layer1_breakdown: body.layer1_breakdown || {},
     layer2_delta_rp: Number(body.layer2_delta_rp) || 0,

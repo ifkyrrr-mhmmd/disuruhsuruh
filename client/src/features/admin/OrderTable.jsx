@@ -22,7 +22,7 @@ const BADGE_MAP = {
 
 const TERMINAL_STATUSES = ['COMPLETED', 'CANCELLED_BY_USER', 'CANCELLED_BY_ADMIN', 'REFUNDED'];
 
-export default function OrderTableV2({ orders, onViewDetail, onAssignMitra, onFinalizePrice, onCancelOrder }) {
+export default function OrderTable({ orders, onViewDetail, onAssignMitra, onFinalizePrice, onCancelOrder }) {
   const [notice, setNotice] = React.useState('');
   async function copy(id) {
     try {

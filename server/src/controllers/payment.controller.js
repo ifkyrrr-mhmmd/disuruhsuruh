@@ -1,7 +1,7 @@
 import { ConflictError } from '../exceptions/index.js';
 import { verifyMidtransSignature, verifyPaidTransaction } from '../adapters/midtrans.adapter.js';
 import { findByNanoId as findLegacyByNanoId, updateOrder as updateLegacyOrder } from '../models/order.model.js';
-import orderV2Repo from '../repositories/orderV2.repository.js';
+import orderRepo from '../repositories/order.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 
 const resolveOrderByNotificationId = async (rawOrderId) => {
@@ -11,16 +11,16 @@ const resolveOrderByNotificationId = async (rawOrderId) => {
   }
 
   for (const nanoId of candidates) {
-    const v2Order = await orderV2Repo.findOrderByNanoId(nanoId);
-    if (v2Order) return { order: v2Order, isV2: true };
+    const currentOrder = await orderRepo.findOrderByNanoId(nanoId);
+    if (currentOrder) return { order: currentOrder, usesOrderRepository: true };
   }
 
   for (const nanoId of candidates) {
     const legacyOrder = await findLegacyByNanoId(nanoId);
-    if (legacyOrder) return { order: legacyOrder, isV2: false };
+    if (legacyOrder) return { order: legacyOrder, usesOrderRepository: false };
   }
 
-  return { order: null, isV2: false };
+  return { order: null, usesOrderRepository: false };
 };
 
 export const handleMidtransNotification = async (req, res, next) => {
@@ -37,7 +37,7 @@ export const handleMidtransNotification = async (req, res, next) => {
       return res.status(403).json({ status: 'fail', message: 'Signature Midtrans tidak valid' });
     }
 
-    const { order, isV2 } = await resolveOrderByNotificationId(String(order_id));
+    const { order, usesOrderRepository } = await resolveOrderByNotificationId(String(order_id));
     if (!order && !mockAllowed && process.env.MIDTRANS_IS_PRODUCTION === 'false'
       && /^ds_sandbox_check_\d+$/.test(order_id) && transaction_status === 'expire') {
       return res.status(200).json({ status: 'success', message: 'Pemeriksaan Sandbox selesai.' });
@@ -46,7 +46,7 @@ export const handleMidtransNotification = async (req, res, next) => {
       return res.status(404).json({ status: 'fail', message: `Order ${order_id} tidak ditemukan` });
     }
 
-    const latestPayment = isV2 ? await paymentRepo.findLatestByOrderId(order.id) : null;
+    const latestPayment = usesOrderRepository ? await paymentRepo.findLatestByOrderId(order.id) : null;
     const activeMethod = latestPayment?.method || order.payment_method;
     if (activeMethod !== 'QRIS_DIGITAL') {
       return res.status(409).json({
@@ -90,8 +90,8 @@ export const handleMidtransNotification = async (req, res, next) => {
 
     if (closedStatuses.includes(order.status)) {
       if (isPaid && order.status !== 'REFUNDED') {
-        if (isV2) {
-          await orderV2Repo.atomicUpdateOrder({
+        if (usesOrderRepository) {
+          await orderRepo.atomicUpdateOrder({
             id: order.id,
             updateFields: {
               payment_status: 'PAID',
@@ -118,14 +118,14 @@ export const handleMidtransNotification = async (req, res, next) => {
       });
     }
 
-    if (isV2) {
+    if (usesOrderRepository) {
       if (isPaid) {
         const nextStatus = order.status === 'AWAITING_PAYMENT'
           ? 'COMPLETED'
           : (order.mitra_id ? 'MITRA_ASSIGNED' : 'CONFIRMED');
 
-        await orderV2Repo.withTransaction(async (client) => {
-          const updated = await orderV2Repo.atomicUpdateOrder(
+        await orderRepo.withTransaction(async (client) => {
+          const updated = await orderRepo.atomicUpdateOrder(
             {
               id: order.id,
               expectedStatus: order.status,

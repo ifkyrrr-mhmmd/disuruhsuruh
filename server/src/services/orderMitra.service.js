@@ -1,6 +1,6 @@
-import { countCompletedByMitra } from '../repositories/orderV2.repository.js';
+import { countCompletedByMitra } from '../repositories/order.repository.js';
 import { findById } from '../repositories/user.repository.js';
-import orderV2Repo from '../repositories/orderV2.repository.js';
+import orderRepo from '../repositories/order.repository.js';
 import orderDetailRepo from '../repositories/orderDetail.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 import { predictMitraConditions } from './mitraPricing.service.js';
@@ -9,7 +9,7 @@ import { generateDynamicQRIS } from '../adapters/midtrans.adapter.js';
 import { AuthorizationError, ConflictError, InvariantError, NotFoundError } from '../exceptions/index.js';
 
 const requireOwnedOrder = async (orderId, mitraId) => {
-  const order = await orderV2Repo.findOrderById(orderId);
+  const order = await orderRepo.findOrderById(orderId);
   if (!order) {
     throw new NotFoundError('Pesanan tidak ditemukan.');
   }
@@ -27,12 +27,12 @@ export async function getProfileStats(mitraId) {
 }
 
 export const listMitraOrders = async ({ mitraId, scope = 'active' }) => {
-  const orders = await orderV2Repo.listOrdersV2({ mitraId, scope, limit: 100 });
+  const orders = await orderRepo.listOrders({ mitraId, scope, limit: 100 });
   return orders.map((order) => ({ ...order, is_member: order.mitra_id !== mitraId, requires_survey: requiresCleaningReview(order) }));
 };
 
 export const getMitraOrderDetail = async ({ orderId, mitraId }) => {
-  const order = await orderV2Repo.findOrderById(orderId);
+  const order = await orderRepo.findOrderById(orderId);
   if (!order) throw new NotFoundError('Pesanan tidak ditemukan.');
   if (order.mitra_id !== mitraId && !order.member_ids?.includes(mitraId)) {
     throw new AuthorizationError('Anda bukan anggota tim pesanan ini.');
@@ -60,7 +60,7 @@ export const startMitraOrder = async ({ orderId, mitraId, expectedStatus = 'MITR
     throw new ConflictError(`Pesanan tidak berada pada status MITRA_ASSIGNED (saat ini: ${order.status}).`);
   }
 
-  const updated = await orderV2Repo.atomicUpdateOrder({
+  const updated = await orderRepo.atomicUpdateOrder({
     id: order.id,
     expectedStatus: 'MITRA_ASSIGNED',
     mitraId,
@@ -117,7 +117,7 @@ export const completeMatchByMitra = async ({
   }
 
   if (order.dynamic_payload?.vehicle_type === 'mobil' && order.dynamic_payload.needs_helper) {
-    const updated = await orderV2Repo.atomicUpdateOrder({
+    const updated = await orderRepo.atomicUpdateOrder({
       id: order.id, expectedStatus: 'IN_PROGRESS', mitraId,
       updateFields: { status: 'AWAITING_FINAL_PRICE', mitra_predicted_price: servicePrice,
         mitra_adjustment_notes: 'Konfirmasi total jasa termasuk biaya helper.' },
@@ -139,8 +139,8 @@ export const completeMatchByMitra = async ({
     qrisData = await generateDynamicQRIS({ ...order, final_price: totalPayable });
   }
 
-  return orderV2Repo.withTransaction(async (client) => {
-    const updatedOrder = await orderV2Repo.atomicUpdateOrder(
+  return orderRepo.withTransaction(async (client) => {
+    const updatedOrder = await orderRepo.atomicUpdateOrder(
       {
         id: order.id,
         expectedStatus: 'IN_PROGRESS',
@@ -199,13 +199,13 @@ export const submitAdjustmentByMitra = async ({
     ? Math.max(0, Math.round(Number(itemsReimbursementAmount) || 0))
     : 0;
 
-  return orderV2Repo.withTransaction(async (client) => {
+  return orderRepo.withTransaction(async (client) => {
     const savedDetail = await orderDetailRepo.upsertDetail(
       { orderId: order.id, serviceType: order.service_type, phase: 'actual', details },
       client
     );
 
-    const updatedOrder = await orderV2Repo.atomicUpdateOrder(
+    const updatedOrder = await orderRepo.atomicUpdateOrder(
       {
         id: order.id,
         expectedStatus: 'IN_PROGRESS',
@@ -254,8 +254,8 @@ export const confirmCodByMitra = async ({
     throw new ConflictError(`Nominal tagihan terbaru adalah Rp${actualAmount.toLocaleString('id-ID')}. Harap konfirmasi ulang.`);
   }
 
-  return orderV2Repo.withTransaction(async (client) => {
-    const updatedOrder = await orderV2Repo.atomicUpdateOrder(
+  return orderRepo.withTransaction(async (client) => {
+    const updatedOrder = await orderRepo.atomicUpdateOrder(
       {
         id: order.id,
         expectedStatus: 'AWAITING_PAYMENT',
