@@ -1,4 +1,4 @@
-# Disuruhsuruh | Full-Stack
+# Disuruhsuruh 
 
 Aplikasi web pemesanan jasa di Samarinda untuk pelanggan, admin, dan mitra. Proyek Full-Stack tim A26-CS031, Asah 2026.
 
