@@ -4,7 +4,7 @@ import { findById } from './user.repository.js';
 
 const memoryReviews = new Map();
 
-export async function getReviewStats() {
+export async function getReviewStats(orderIds) {
   if (pool) {
     const { rows } = await query(`
       SELECT COUNT(*)::int AS count, ROUND(AVG(rating), 1)::float AS average_rating,
@@ -17,9 +17,11 @@ export async function getReviewStats() {
     return rows[0];
   }
 
-  const stats = { count: memoryReviews.size, positive: 0, negative: 0, pending: 0, stars_only: 0, needs_manual_review: 0 };
+  const stats = { count: 0, positive: 0, negative: 0, pending: 0, stars_only: 0, needs_manual_review: 0 };
   let sum = 0;
-  for (const { rating, review_text, analysis } of memoryReviews.values()) {
+  for (const [id, { rating, review_text, analysis }] of memoryReviews) {
+    if (orderIds && !orderIds.has(id)) continue;
+    stats.count++;
     sum += rating;
     if (!review_text) stats.stars_only++;
     else if (!analysis) stats.pending++;

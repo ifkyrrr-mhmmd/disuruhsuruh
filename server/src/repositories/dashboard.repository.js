@@ -60,7 +60,10 @@ export async function analytics({ from, to, service: category, method }) {
   FROM metrics`,
     [from, to, category, method],
   );
-  const { metrics, trend, by_service, by_district, payments } = rows[0];
+  return formatAnalytics(rows[0]);
+}
+
+export function formatAnalytics({ metrics, trend, by_service, by_district, payments }) {
   const hours = Array.from({ length: 24 }, (_, i) => ({ hour: String(i).padStart(2, '0') + ':00', count: 0 }));
   for (const point of trend || []) hours[Number(point.stamp.slice(-2))].count += point.count;
   const { comparable, adjusted, difference } = metrics;

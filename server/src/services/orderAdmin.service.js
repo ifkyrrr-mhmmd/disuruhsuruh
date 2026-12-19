@@ -386,59 +386,66 @@ export const getAdminStats = async () => {
 
 export const getAdminAnalytics = async (filters = {}) => {
   if (pool) return dashboard.analytics(filters);
-  const [all, reviews] = await Promise.all([orderRepo.listOrders({ limit: Infinity }), getReviewStats()]);
-
-  const byDistrict = {};
-  const byService = {};
-  const byHour = {};
-  let comparable = 0;
-  let adjustedCount = 0;
-  let totalAbsDiff = 0;
-  const hourFormatter = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Makassar',
-    hour: '2-digit',
-    hour12: false,
+  const orders = await orderRepo.listOrders({ limit: Infinity });
+  const { from, to, service, method } = filters;
+  const ids = new Set();
+  const trend = new Map();
+  const districts = new Map();
+  const services = new Map();
+  const payments = new Map();
+  const count = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+  const groups = (map, field) => Array.from(map, ([key, count]) => ({ [field]: key, count }))
+    .sort((a, b) => b.count - a.count);
+  const metrics = { total_orders: 0, completed: 0, paid_count: 0, revenue: 0, comparable: 0, adjusted: 0 };
+  const clock = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Makassar', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit',
+    hourCycle: 'h23',
   });
+  let difference = 0;
+  for (const order of orders) {
+    const category = order.service_type === 'bersih_rumah' ? 'cleaning_rumah' : order.service_type;
+    if ((service && category !== service) || (method && order.payment_method !== method)) continue;
+    const stamp = clock.format(new Date(order.created_at));
+    const date = stamp.slice(0, 10);
+    if ((from && date < from) || (to && date > to)) continue;
 
-  for (const order of all) {
-    const dist = order.dropoff_district || 'Belum Terpetakan';
-    byDistrict[dist] = (byDistrict[dist] || 0) + 1;
-
-    const svc = order.service_type || 'unknown';
-    byService[svc] = (byService[svc] || 0) + 1;
-
-    const witaHour = hourFormatter.format(new Date(order.created_at));
-    const hourKey = `${witaHour === '24' ? '00' : witaHour}:00`;
-    byHour[hourKey] = (byHour[hourKey] || 0) + 1;
-
-    const init = Number(order.initial_estimated_price) || 0;
-    const fin = Number(order.final_price) || init;
-    if (order.status !== 'COMPLETED' || init <= 0) continue;
-    comparable++;
-    if (fin !== init) {
-      adjustedCount += 1;
-      totalAbsDiff += Math.abs(fin - init);
+    ids.add(order.id);
+    metrics.total_orders++;
+    count(districts, order.dropoff_district || 'Belum tercatat');
+    count(services, category);
+    const point = trend.get(stamp) || { stamp, count: 0, revenue: 0 };
+    point.count++;
+    trend.set(stamp, point);
+    const fee = Number(order.final_price) || 0;
+    if (order.payment_status === 'PAID' &&
+        !['REFUNDED', 'CANCELLED_BY_ADMIN', 'CANCELLED_BY_USER'].includes(order.status)) {
+      count(payments, order.payment_method);
+      metrics.paid_count++;
+      metrics.revenue += fee;
+      point.revenue += fee;
+    }
+    if (order.status !== 'COMPLETED') continue;
+    metrics.completed++;
+    const initial = Number(order.initial_estimated_price);
+    if (!(initial > 0)) continue;
+    metrics.comparable++;
+    if (order.final_price != null && fee !== initial) {
+      metrics.adjusted++;
+      difference += Math.abs(fee - initial);
     }
   }
 
-  return {
-    total_orders: all.length,
-    reviews,
-    by_district: Object.entries(byDistrict)
-      .map(([district, count]) => ({ district, count }))
-      .sort((a, b) => b.count - a.count),
-    by_service: Object.entries(byService)
-      .map(([service_type, count]) => ({ service_type, count }))
-      .sort((a, b) => b.count - a.count),
-    by_hour: Object.entries(byHour)
-      .map(([hour, count]) => ({ hour, count }))
-      .sort((a, b) => a.hour.localeCompare(b.hour)),
-    pricing_accuracy: {
-      adjusted_orders: adjustedCount,
-      adjustment_rate_pct: comparable > 0 ? Math.round((adjustedCount / comparable) * 10000) / 100 : 0,
-      avg_abs_diff_idr: adjustedCount > 0 ? Math.round(totalAbsDiff / adjustedCount) : 0,
+  return dashboard.formatAnalytics({
+    metrics: {
+      ...metrics,
+      reviews: await getReviewStats(ids),
+      difference: metrics.adjusted ? Math.round(difference / metrics.adjusted) : null,
     },
-  };
+    trend: Array.from(trend.values()).sort((a, b) => a.stamp.localeCompare(b.stamp)),
+    by_district: groups(districts, 'district'),
+    by_service: groups(services, 'service_type'),
+    payments: groups(payments, 'method'),
+  });
 };
 
 export default {
