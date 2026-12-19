@@ -1,6 +1,5 @@
 import { ConflictError } from '../exceptions/index.js';
 import { verifyMidtransSignature, verifyPaidTransaction } from '../adapters/midtrans.adapter.js';
-import { findByNanoId as findLegacyByNanoId, updateOrder as updateLegacyOrder } from '../models/order.model.js';
 import orderRepo from '../repositories/order.repository.js';
 import paymentRepo from '../repositories/payment.repository.js';
 
@@ -12,15 +11,10 @@ const resolveOrderByNotificationId = async (rawOrderId) => {
 
   for (const nanoId of candidates) {
     const currentOrder = await orderRepo.findOrderByNanoId(nanoId);
-    if (currentOrder) return { order: currentOrder, usesOrderRepository: true };
+    if (currentOrder) return currentOrder;
   }
 
-  for (const nanoId of candidates) {
-    const legacyOrder = await findLegacyByNanoId(nanoId);
-    if (legacyOrder) return { order: legacyOrder, usesOrderRepository: false };
-  }
-
-  return { order: null, usesOrderRepository: false };
+  return null;
 };
 
 export const handleMidtransNotification = async (req, res, next) => {
@@ -37,7 +31,7 @@ export const handleMidtransNotification = async (req, res, next) => {
       return res.status(403).json({ status: 'fail', message: 'Signature Midtrans tidak valid' });
     }
 
-    const { order, usesOrderRepository } = await resolveOrderByNotificationId(String(order_id));
+    const order = await resolveOrderByNotificationId(String(order_id));
     if (!order && !mockAllowed && process.env.MIDTRANS_IS_PRODUCTION === 'false'
       && /^ds_sandbox_check_\d+$/.test(order_id) && transaction_status === 'expire') {
       return res.status(200).json({ status: 'success', message: 'Pemeriksaan Sandbox selesai.' });
@@ -46,7 +40,7 @@ export const handleMidtransNotification = async (req, res, next) => {
       return res.status(404).json({ status: 'fail', message: `Order ${order_id} tidak ditemukan` });
     }
 
-    const latestPayment = usesOrderRepository ? await paymentRepo.findLatestByOrderId(order.id) : null;
+    const latestPayment = await paymentRepo.findLatestByOrderId(order.id);
     const activeMethod = latestPayment?.method || order.payment_method;
     if (activeMethod !== 'QRIS_DIGITAL') {
       return res.status(409).json({
@@ -90,22 +84,15 @@ export const handleMidtransNotification = async (req, res, next) => {
 
     if (closedStatuses.includes(order.status)) {
       if (isPaid && order.status !== 'REFUNDED') {
-        if (usesOrderRepository) {
-          await orderRepo.atomicUpdateOrder({
-            id: order.id,
-            updateFields: {
-              payment_status: 'PAID',
-              payment_transaction_id: transaction_id || order.payment_transaction_id,
-            },
-          });
-          if (latestPayment) {
-            await paymentRepo.markPaymentPaid(latestPayment.id, order.id);
-          }
-        } else {
-          await updateLegacyOrder(order.id, {
+        await orderRepo.atomicUpdateOrder({
+          id: order.id,
+          updateFields: {
             payment_status: 'PAID',
             payment_transaction_id: transaction_id || order.payment_transaction_id,
-          });
+          },
+        });
+        if (latestPayment) {
+          await paymentRepo.markPaymentPaid(latestPayment.id, order.id);
         }
         return res.status(200).json({
           status: 'success',
@@ -118,84 +105,52 @@ export const handleMidtransNotification = async (req, res, next) => {
       });
     }
 
-    if (usesOrderRepository) {
-      if (isPaid) {
-        const nextStatus = order.status === 'AWAITING_PAYMENT'
-          ? 'COMPLETED'
-          : (order.mitra_id ? 'MITRA_ASSIGNED' : 'CONFIRMED');
+    if (isPaid) {
+      const nextStatus = order.status === 'AWAITING_PAYMENT'
+        ? 'COMPLETED'
+        : (order.mitra_id ? 'MITRA_ASSIGNED' : 'CONFIRMED');
 
-        await orderRepo.withTransaction(async (client) => {
-          const updated = await orderRepo.atomicUpdateOrder(
-            {
-              id: order.id,
-              expectedStatus: order.status,
-              updateFields: {
-                status: nextStatus,
-                payment_status: 'PAID',
-                payment_transaction_id: transaction_id || order.payment_transaction_id,
-              },
+      await orderRepo.withTransaction(async (client) => {
+        const updated = await orderRepo.atomicUpdateOrder(
+          {
+            id: order.id,
+            expectedStatus: order.status,
+            updateFields: {
+              status: nextStatus,
+              payment_status: 'PAID',
+              payment_transaction_id: transaction_id || order.payment_transaction_id,
             },
-            client
-          );
-          if (!updated) throw new ConflictError('Status tagihan telah berubah.');
-          if (latestPayment && !(await paymentRepo.markPaymentPaid(latestPayment.id, order.id, client))) {
-            throw new ConflictError('Tagihan ini tidak lagi aktif.');
-          }
-        });
-
-        return res.status(200).json({
-          status: 'success',
-          message: 'Notifikasi pembayaran QRIS berhasil diproses.',
-          data: { order_id, order_status: nextStatus, payment_status: 'PAID' },
-        });
-      }
-
-      if (transaction_status === 'expire' || transaction_status === 'cancel' || transaction_status === 'deny') {
-        // Postpaid safety: pekerjaan mitra sudah selesai, jangan batalkan pesanan.
-        // Cukup kedaluwarsakan tagihan QRIS agar customer bisa ganti COD atau buat QRIS baru.
-        if (latestPayment) await paymentRepo.expireUnpaidPayments(order.id, null, latestPayment.id);
-        return res.status(200).json({
-          status: 'success',
-          message: 'Tagihan QRIS kedaluwarsa. Pelanggan dapat mengganti metode pembayaran atau memuat ulang QRIS.',
-          data: { order_id, order_status: order.status, payment_status: 'UNPAID' },
-        });
-      }
+          },
+          client
+        );
+        if (!updated) throw new ConflictError('Status tagihan telah berubah.');
+        if (latestPayment && !(await paymentRepo.markPaymentPaid(latestPayment.id, order.id, client))) {
+          throw new ConflictError('Tagihan ini tidak lagi aktif.');
+        }
+      });
 
       return res.status(200).json({
         status: 'success',
-        message: 'Status notifikasi tidak memerlukan perubahan.',
-        data: { order_id, order_status: order.status, payment_status: order.payment_status },
+        message: 'Notifikasi pembayaran QRIS berhasil diproses.',
+        data: { order_id, order_status: nextStatus, payment_status: 'PAID' },
       });
     }
 
-    let nextOrderStatus = order.status;
-    let nextPaymentStatus = order.payment_status;
-    if (isPaid) {
-      nextOrderStatus = order.assigned_mitra_name ? 'MITRA_ASSIGNED' : 'CONFIRMED';
-      nextPaymentStatus = 'PAID';
-    } else if (transaction_status === 'expire') {
-      nextOrderStatus = 'EXPIRED';
-      nextPaymentStatus = 'UNPAID';
-    } else if (transaction_status === 'cancel' || transaction_status === 'deny') {
-      nextOrderStatus = 'CANCELLED_BY_ADMIN';
-      nextPaymentStatus = 'UNPAID';
-    } else if (transaction_status === 'pending') {
-      nextOrderStatus = 'AWAITING_PAYMENT';
-      nextPaymentStatus = 'UNPAID';
-    } else {
-      return res.status(200).json({ status: 'success', message: 'Status notifikasi tidak memerlukan perubahan.' });
+    if (transaction_status === 'expire' || transaction_status === 'cancel' || transaction_status === 'deny') {
+      // Postpaid safety: pekerjaan mitra sudah selesai, jangan batalkan pesanan.
+      // Cukup kedaluwarsakan tagihan QRIS agar customer bisa ganti COD atau buat QRIS baru.
+      if (latestPayment) await paymentRepo.expireUnpaidPayments(order.id, null, latestPayment.id);
+      return res.status(200).json({
+        status: 'success',
+        message: 'Tagihan QRIS kedaluwarsa. Pelanggan dapat mengganti metode pembayaran atau memuat ulang QRIS.',
+        data: { order_id, order_status: order.status, payment_status: 'UNPAID' },
+      });
     }
-
-    await updateLegacyOrder(order.id, {
-      status: nextOrderStatus,
-      payment_status: nextPaymentStatus,
-      payment_transaction_id: transaction_id || order.payment_transaction_id,
-    });
 
     return res.status(200).json({
       status: 'success',
-      message: 'Notifikasi pembayaran berhasil diproses',
-      data: { order_id, order_status: nextOrderStatus, payment_status: nextPaymentStatus },
+      message: 'Status notifikasi tidak memerlukan perubahan.',
+      data: { order_id, order_status: order.status, payment_status: order.payment_status },
     });
   } catch (error) {
     return next(error);

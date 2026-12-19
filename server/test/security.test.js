@@ -13,7 +13,7 @@ const secret = () => randomBytes(32).toString('hex');
 test('Production requires distinct keys, an HTTPS origin, TLS and matching payment mode', () => {
   const env = {
     NODE_ENV: 'production', FRONTEND_URL: 'https://demo.example',
-    JWT_ACCESS_SECRET: secret(), JWT_REFRESH_SECRET: secret(), REFUND_ENCRYPTION_KEY: secret(),
+    JWT_ACCESS_SECRET: secret(), JWT_REFRESH_SECRET: secret(),
     MIDTRANS_SERVER_KEY: 'SB-' + secret(), MIDTRANS_SIGNATURE_SECRET_KEY: secret(),
     MIDTRANS_IS_PRODUCTION: 'false', DATABASE_URL: 'postgresql://db.example/app?sslmode=disable',
   };
@@ -24,7 +24,7 @@ test('Production requires distinct keys, an HTTPS origin, TLS and matching payme
   for (const [key, value] of Object.entries({
     JWT_REFRESH_SECRET: env.JWT_ACCESS_SECRET, FRONTEND_URL: '*', PAYMENT_MOCK_ENABLED: 'true',
     MIDTRANS_IS_PRODUCTION: 'true', MIDTRANS_SIGNATURE_SECRET_KEY: '', TRUST_PROXY_HOPS: 'true',
-    REFUND_ENCRYPTION_KEY: '', RAG_API_URL: 'http://demo.example',
+    RAG_API_URL: 'http://demo.example',
   })) {
     assert.throws(() => validateDeployment({ ...env, [key]: value }), new RegExp(key));
   }

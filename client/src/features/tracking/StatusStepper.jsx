@@ -52,16 +52,16 @@ export default function StatusStepper({ status, hasPriceAdjustment = false }) {
         <div>
           <span className="font-bold block text-sm">
             {status === 'REFUNDED'
-              ? 'Pesanan Telah Direfund 100%'
+              ? 'Dana dikembalikan'
               : status === 'REFUND_REQUESTED'
-              ? 'Pengajuan Refund Diproses Admin'
+              ? 'Riwayat pengajuan'
               : 'Pesanan Dibatalkan'}
           </span>
           <span className="text-red-700">
             {status === 'REFUNDED'
               ? 'Dana telah ditransfer kembali ke rekening Anda.'
               : status === 'REFUND_REQUESTED'
-              ? 'Admin sedang memverifikasi rekening pengembalian dana.'
+              ? 'Hubungi admin untuk memeriksa status transaksi ini.'
               : status === 'CANCELLED_BY_USER'
               ? 'Pesanan dibatalkan atas permintaan Anda.'
               : 'Pesanan dibatalkan oleh Admin.'}

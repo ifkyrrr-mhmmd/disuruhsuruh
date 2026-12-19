@@ -9,10 +9,7 @@ import customerRoutes from './routes/customer.routes.js';
 import mitraRoutes from './routes/mitra.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import chatRoutes from './routes/chat.routes.js';
-import pricingRoutes from './routes/pricing.routes.js';
-import legacyOrderRoutes from './routes/legacyOrder.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
-import legacyAdminRoutes from './routes/legacyAdmin.routes.js';
 import errorHandler from './middlewares/errorHandler.js';
 
 const app = express();
@@ -69,10 +66,7 @@ app.use('/api/v1', customerRoutes);
 app.use('/api/v1', mitraRoutes);
 app.use('/api/v1', adminRoutes);
 app.use('/api/v1', chatRoutes);
-app.use('/api/v1', pricingRoutes);
-app.use('/api/v1', legacyOrderRoutes);
 app.use('/api/v1', paymentRoutes);
-app.use('/api/v1', legacyAdminRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

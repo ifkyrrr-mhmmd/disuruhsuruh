@@ -37,3 +37,12 @@ Thumbs.db
 # Coverage & testing
 coverage/
 *.lcov
+
+# Local working material
+/.agents/
+/anti-slop/
+/plan/
+/design.md
+/prd.md
+/Use Case UMKM disuruhsuruh.md
+/demo-video/

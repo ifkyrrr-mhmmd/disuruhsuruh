@@ -6,8 +6,6 @@ import {
   Bike,
   Check,
   Copy,
-
-  ShieldCheck,
 } from 'lucide-react';
 import api from '../../lib/api';
 import { usePolling } from '../../hooks/usePolling';
@@ -17,7 +15,6 @@ import TrackingPricingCard from './TrackingPricingCard';
 import TrackingPaymentSection from './TrackingPaymentSection';
 import OrderReviewCard from './OrderReviewCard';
 import WhatsAppSmartButton from '../../components/tracking/WhatsAppSmartButton';
-import RefundClaimModal from '../../components/tracking/RefundClaimModal';
 import ModernConfirmDialog from '../../components/ui/ModernConfirmDialog';
 import ModernAlertDialog from '../../components/ui/ModernAlertDialog';
 
@@ -27,7 +24,6 @@ export default function TrackingPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isCopied, setIsCopied] = useState(false);
-  const [showRefundModal, setShowRefundModal] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [actionError, setActionError] = useState(null);
@@ -108,7 +104,6 @@ export default function TrackingPage() {
 
   const customerLabel = order.customer_name_masked || order.customer_name;
   const mitraName = [order.mitra_name || order.assigned_mitra?.name, ...(order.member_names || [])].filter(Boolean).join(', ');
-  const paymentStatus = order.payment?.status || order.payment_status;
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-charcoal-900 pb-20">
@@ -196,32 +191,7 @@ export default function TrackingPage() {
         )}
 
         <WhatsAppSmartButton nanoId={order.nano_id} />
-
-        {order.service_type === 'titip_beli' &&
-          paymentStatus === 'PAID' &&
-          ['CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS'].includes(order.status) && (
-            <button
-              type="button"
-              onClick={() => setShowRefundModal(true)}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-3 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-700 font-bold text-xs shadow-sm transition"
-            >
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Ajukan Refund (Jika Barang Tidak Tersedia)</span>
-            </button>
-          )}
       </main>
-
-      {showRefundModal && (
-        <RefundClaimModal
-          nanoId={order.nano_id}
-          finalPrice={order.pricing?.total_payable || order.final_price}
-          onClose={() => setShowRefundModal(false)}
-          onSuccess={() => {
-            setShowRefundModal(false);
-            fetchOrder();
-          }}
-        />
-      )}
 
       <ModernConfirmDialog
         isOpen={showCancelConfirm}

@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createTrackingWaLink } from '../server/src/utils/whatsapp.js';
+import { createTrackingWaLink } from '../src/utils/whatsapp.js';
 
 // Aktifkan penyimpanan sementara sebelum aplikasi membaca konfigurasi database.
 Object.assign(process.env, {
@@ -12,16 +12,15 @@ Object.assign(process.env, {
   DATABASE_URL: 'npg_xxxx',
   JWT_ACCESS_SECRET: randomUUID(),
   JWT_REFRESH_SECRET: randomUUID(),
-  REFUND_ENCRYPTION_KEY: randomBytes(32).toString('hex'),
   PAYMENT_MOCK_ENABLED: 'true',
   MIDTRANS_SERVER_KEY: 'SB-Mid-server-xxxx',
   MIDTRANS_IS_PRODUCTION: 'false',
 });
 
-const { pool } = await import('../server/src/db/connection.js');
+const { pool } = await import('../src/db/connection.js');
 assert.equal(pool, null, 'Smoke test hanya boleh berjalan di memori.');
-const { default: app } = await import('../server/src/app.js');
-const { createUser } = await import('../server/src/services/user.service.js');
+const { default: app } = await import('../src/app.js');
+const { createUser } = await import('../src/services/user.service.js');
 
 const customer = {
   service_type: 'titip_beli', customer_name: 'Faris Pratama', customer_phone: '081254329876',
@@ -75,7 +74,7 @@ test.after(() => {
   model?.close();
 });
 
-test('API v2 merespons dan menghitung ongkir motor sesuai SOP', async () => {
+test('API merespons dan menghitung ongkir motor sesuai SOP', async () => {
   const health = await fetch(baseUrl + '/health');
   assert.equal(health.status, 200);
   assert.equal((await health.json()).status, 'ok');
@@ -84,9 +83,10 @@ test('API v2 merespons dan menghitung ongkir motor sesuai SOP', async () => {
   });
   assert.equal(price.layer1_breakdown.base_tariff, 15000);
   assert.equal(price.recommended_price, 19000);
+  assert.equal(price.is_fallback, true);
 });
 
-test('Titip Beli v2 dari pemesanan sampai pembayaran COD, rating dan sentimen admin', async () => {
+test('Titip Beli dari pemesanan sampai pembayaran COD, rating, sentimen dan ekspor CSV', async () => {
   const credentials = { username: 'mitrauji', password: randomUUID() };
   const { user } = await api('POST', '/admin/users', {
     token: admin, status: 201,
@@ -163,35 +163,14 @@ test('Titip Beli v2 dari pemesanan sampai pembayaran COD, rating dan sentimen ad
   const rated = await api('GET', tracking);
   assert.equal(rated.rating, 5);
   assert.equal(rated.review, undefined);
-});
 
-test('QRIS simulasi, refund penuh dan ekspor CSV pada rute lama', async () => {
-  // Dalam mode memori, rute refund dan CSV memakai penyimpanan pesanan lama yang terpisah.
-  const order = await api('POST', '/admin/orders', {
-    token: admin, status: 201,
-    body: { ...customer, initial_status: 'PENDING_REVIEW', payment_method: 'QRIS_DIGITAL', distance_km: 3.5 },
-  });
-  const approved = await api('PATCH', `/admin/orders/${order.id}/approve`, {
-    token: admin, body: { final_price: 65000, price_override_reason: 'Penyesuaian biaya parkir' },
-  });
-  assert.equal(approved.status, 'AWAITING_PAYMENT');
-  assert.ok(approved.qris_qr_url);
-  const payment = await api('POST', '/payments/notification', {
-    body: { order_id: order.nano_id, transaction_status: 'settlement', gross_amount: 65000, is_test_mock: true },
-  });
-  assert.equal(payment.payment_status, 'PAID');
-  const refund = await api('POST', `/orders/${order.nano_id}/refund-request`, {
-    status: 201, body: { bank_name: 'Bank Uji', account_number: '1234567890', account_holder_name: customer.customer_name },
-  });
-  assert.equal(refund.refund_amount, 65000);
-  const completed = await api('PATCH', `/admin/refunds/${refund.id}/complete`, {
-    token: admin, body: { transfer_receipt_url: 'https://example.com/bukti-uji.jpg' },
-  });
-  assert.equal(completed.is_completed, true);
-  const csv = await fetch(baseUrl + '/admin/export', { headers: { Authorization: 'Bearer ' + admin } });
+  const url = baseUrl + '/admin/export';
+  const download = token => fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+  assert.equal((await fetch(url)).status, 401);
+  assert.equal((await download(mitra)).status, 403);
+  const csv = await download(admin);
   assert.equal(csv.status, 200);
   assert.match(csv.headers.get('content-type'), /^text\/csv/);
   const rows = (await csv.text()).split(/\r?\n/);
-  assert.ok(rows[0].includes('NanoID'));
-  assert.ok(rows.some((row) => row.includes(order.nano_id) && row.includes('REFUNDED')));
+  assert.ok(rows.some(row => row.includes(order.nano_id) && row.includes('COMPLETED')));
 });

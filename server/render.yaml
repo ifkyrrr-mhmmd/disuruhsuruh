@@ -23,7 +23,5 @@ services:
         sync: false
       - key: PAYMENT_MOCK_ENABLED
         value: false
-      - key: REFUND_ENCRYPTION_KEY
-        sync: false
       - key: FRONTEND_URL
         sync: false

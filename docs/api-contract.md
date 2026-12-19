@@ -4,8 +4,7 @@ Kontrak resmi antarmuka RESTful API untuk proyek **disuruhsuruh** (Real Case Cap
 1. **Frontend React <-> Backend Express (Internal Tim FS)** di bawah prefix `/api/v1`.
 2. **Backend Express (FS) <-> Layanan Model Prediksi & Chatbot (Tim AE)**.
 
-- **Acuan Database:** `docs/database.md` (14 Tabel Relasional 3NF)
-- **Standar Engineering & Security:** `.agents/skills/disuruhsuruh-dev/SKILL.md`
+- [Skema dan migrasi PostgreSQL](database.md)
 
 ---
 
@@ -109,7 +108,6 @@ Kontrak login, refresh dan logout di bawah ini berlaku untuk komunikasi antarpel
 | `POST` | `/orders/:nanoId/review` | Satu penilaian untuk pesanan berstatus `COMPLETED` |
 | `PATCH` | `/orders/:nanoId/cancel` | Batalkan pesanan oleh Customer (hanya saat `PENDING_REVIEW`) |
 | `PATCH` | `/orders/:nanoId/payment-method` | Ganti metode bayar `COD <-> QRIS_DIGITAL` (hanya saat `AWAITING_PAYMENT` & `UNPAID`) |
-| `POST` | `/orders/:nanoId/refund-request` | Ajukan klaim refund pasca-bayar (enkripsi rekening AES-256-GCM) |
 | `POST` | `/chat` | Kirim pesan ke Floating Chatbot Gen AI (proxy ke AE `POST /companion/chat`) |
 | `GET` | `/chat/:sessionToken` | Muat riwayat percakapan sesi chatbot Customer |
 
@@ -364,9 +362,7 @@ Seluruh endpoint di bawah prefix `/api/v1/admin/*` wajib melewati `authenticate`
 | `PATCH` | `/admin/orders/:id/assign` | Tugaskan Mitra (`PENDING_REVIEW`/`CONFIRMED -> MITRA_ASSIGNED`) atau Re-assign saat `MITRA_ASSIGNED` |
 | `PATCH` | `/admin/orders/:id/finalize-price` | Finalisasi harga dari `AWAITING_FINAL_PRICE -> AWAITING_PAYMENT` |
 | `PATCH` | `/admin/orders/:id/cancel` | Tolak order baru atau batalkan order darurat (`CANCELLED_BY_ADMIN`) + alasan wajib |
-| `GET` | `/admin/export` | Ekspor rekap CSV aman (anti formula injection, tanpa data rahasia) |
-| `GET` | `/admin/refunds` | Daftar klaim refund (dekripsi rekening khusus Admin) |
-| `PATCH` | `/admin/refunds/:id/complete` | Selesaikan transfer refund + simpan `transfer_receipt_url` & `processed_by` |
+| `GET` | `/admin/export` | Ekspor maksimal 10.000 pesanan terbaru. CSV berisi data kontak dan alamat pelanggan, khusus admin. |
 
 ### `PATCH /api/v1/admin/orders/:id/assign`
 - **Request Body:**

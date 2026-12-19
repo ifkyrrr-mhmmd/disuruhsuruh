@@ -24,7 +24,6 @@ export function validateDeployment(env) {
     check(env[key]?.trim().length >= 32 && !/change[_-]?me|xxxx|placeholder/i.test(env[key]), key);
   }
   check(env.JWT_ACCESS_SECRET !== env.JWT_REFRESH_SECRET, 'JWT_ACCESS_SECRET / JWT_REFRESH_SECRET');
-  check(/^[0-9a-f]{64}$/i.test(env.REFUND_ENCRYPTION_KEY || ''), 'REFUND_ENCRYPTION_KEY');
   check(env.FRONTEND_URL?.split(',').every(item => {
     const origin = item.trim();
     return URL.canParse(origin) && origin.startsWith('https://') &&
@@ -38,7 +37,7 @@ export function validateDeployment(env) {
     env.MIDTRANS_SERVER_KEY.startsWith('SB-') === sandbox, 'MIDTRANS_SERVER_KEY / MIDTRANS_IS_PRODUCTION');
   check(env.MIDTRANS_SIGNATURE_SECRET_KEY?.trim() &&
     env.MIDTRANS_SIGNATURE_SECRET_KEY !== env.MIDTRANS_SERVER_KEY, 'MIDTRANS_SIGNATURE_SECRET_KEY');
-  for (const key of ['AE_PREDICT_BASE_URL', 'RAG_API_URL', 'SENTIMENT_API_URL', 'AI_SERVICE_URL']) {
+  for (const key of ['AE_PREDICT_BASE_URL', 'RAG_API_URL', 'SENTIMENT_API_URL']) {
     if (env[key]) check(URL.canParse(env[key]) && new URL(env[key]).protocol === 'https:', key);
   }
 }

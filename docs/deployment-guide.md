@@ -5,7 +5,7 @@ Frontend memakai Vercel, backend memakai Render dan PostgreSQL memakai Neon. Gun
 ## 1. Persiapan
 
 - Siapkan backup database dan catat deployment frontend serta backend yang akan dipakai jika perlu rollback. Jangan memasukkan kredensial, file .env, dump, atau data pelanggan ke Git.
-- Bandingkan `server/.env.example` dengan konfigurasi Render. Buat nilai rahasia baru secara terpisah melalui pengelola rahasia, misalnya `openssl rand -hex 32` untuk setiap kunci baru. Pertahankan kunci enkripsi refund jika data lama masih dipakai.
+- Bandingkan `server/.env.example` dengan konfigurasi Render. Buat nilai rahasia baru secara terpisah melalui pengelola rahasia, misalnya `openssl rand -hex 32` untuk setiap kunci baru.
 - Jalankan `npm ci` dan `npm test` dari `server`. Dari `client` jalankan `npm ci` dan `npm run build`. Gunakan checkout lengkap karena tes sesi juga membaca fungsi Vercel.
 - Pastikan ada akun admin aktif sebelum berpindah dari versi PIN. Untuk instalasi baru saja, jalankan `npm run seed` setelah migrasi dengan `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_PHONE` dan `SEED_ADMIN_NAME`. Hapus variabel seed dari layanan setelah inisialisasi. Jangan jalankan seed demo pada data riil.
 
@@ -18,7 +18,6 @@ Gunakan root `server`, build `npm ci` dan start `npm start`. Isi variabel beriku
 | `NODE_ENV` | `production`, termasuk untuk demo publik |
 | `DATABASE_URL` | URL PostgreSQL Neon. Gunakan peran runtime dengan izin minimum. Aktifkan TLS, pertahankan verifikasi sertifikat dan nama host |
 | `JWT_ACCESS_SECRET` dan `JWT_REFRESH_SECRET` | Dua nilai acak berbeda, masing-masing minimal 32 karakter |
-| `REFUND_ENCRYPTION_KEY` | 64 digit heksadesimal acak untuk AES-256-GCM. Simpan cadangan di pengelola rahasia |
 | `FRONTEND_URL` | Origin HTTPS Vercel yang tepat, tanpa path atau slash akhir. Pisahkan dengan koma bila perlu. Hindari wildcard |
 | `TRUST_PROXY_HOPS` | Default `0`. Pakai `1` hanya setelah memastikan ada tepat satu proxy tepercaya yang mengatur alamat klien dan backend tidak bisa dicapai lewat jalur lebih pendek |
 | `PAYMENT_MOCK_ENABLED` | `false` |

@@ -1,3 +1,4 @@
+import { exportOrdersCsv } from '../controllers/export.controller.js';
 import { Router } from 'express';
 import multer from 'multer';
 import Joi from 'joi';
@@ -29,6 +30,7 @@ const filters = Joi.object({
   staff_name: Joi.string().max(200), service_type: Joi.string().max(200), area: Joi.string().max(200),
 });
 
+router.get('/admin/export', ...requireAdmin, exportOrdersCsv);
 router.get('/admin/stats', ...requireAdmin, adminController.getStats);
 router.get('/admin/analytics', ...requireAdmin, validate(analyticsQuery, 'query'), adminController.getAnalytics);
 router.get('/admin/reviews', ...requireAdmin, validate(reviewQuery, 'query'), adminController.listReviews);

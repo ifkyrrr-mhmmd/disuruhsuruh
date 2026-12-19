@@ -12,8 +12,6 @@ export async function operationalStats() {
     count(*) FILTER (WHERE status='AWAITING_FINAL_PRICE')::int AS awaiting_final_price,
     count(*) FILTER (WHERE status='AWAITING_PAYMENT')::int AS awaiting_payment,
     count(*) FILTER (WHERE status IN ('CONFIRMED','PAYMENT_CONFIRMED','MITRA_ASSIGNED','IN_PROGRESS'))::int AS active,
-    count(*) FILTER (WHERE status IN ('REFUND_REQUESTED','REFUNDED'))::int AS refund,
-    count(*) FILTER (WHERE status='REFUND_REQUESTED')::int AS refund_requested,
     count(*) FILTER (WHERE status='COMPLETED')::int AS completed,
     COALESCE(sum(final_price) FILTER (WHERE ${paid}),0)::float AS revenue_idr
     FROM orders o`);

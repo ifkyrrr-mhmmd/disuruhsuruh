@@ -1,8 +1,8 @@
-# Desain Database Final v2: disuruhsuruh Samarinda
+# PostgreSQL Disuruhsuruh Samarinda
 
-Spesifikasi resmi basis data relasional PostgreSQL (Neon DB) untuk sistem produksi **disuruhsuruh** (Real Case Capstone Asah 2026).
+Gunakan [migrasi SQL](../server/src/db/migrations) sebagai acuan skema PostgreSQL di Neon. Cadangkan database sebelum perubahan. Dari folder `server`, periksa `npm run migrate:status`, jalankan `npm run migrate`, lalu periksa kembali statusnya. Tabel `schema_migrations` mencatat migrasi yang telah diterapkan.
 
-- **Arsitektur:** 14 Tabel Relasional Klasik 3NF (*Class Table Inheritance* / Supertype-Subtype Pattern)
+- **Arsitektur:** 14 tabel dasar relasional Klasik 3NF (*Class Table Inheritance* / Supertype-Subtype Pattern)
 - **Strategi Revisi Lapangan:** Kolom `phase` (`'initial'` | `'actual'`) dengan constraint `UNIQUE (order_id, phase)` pada tiap tabel detail layanan untuk membandingkan **Prediksi #1 (Customer)** vs **Prediksi #2 (Revisi Mitra)** tanpa duplikasi kolom.
 - **Alur Pembayaran:** Bayar di akhir (`AWAITING_PAYMENT` setelah pengerjaan), metode bayar `COD`/`QRIS_DIGITAL` dapat diganti Customer di tahap akhir, dan uang talangan `titip_beli` dipisah dari ongkos jasa AI.
 
@@ -230,7 +230,7 @@ erDiagram
 
 ---
 
-## 3. Rincian 14 Tabel (5 Kelompok Domain)
+## 3. Rincian 14 Tabel Dasar (5 Kelompok Domain)
 
 ### Kelompok 1: Akun & Autentikasi (Sesuai Materi Doc 4 Asah)
 
@@ -411,7 +411,7 @@ Memisahkan riwayat pembayaran dari `orders`. Mendukung pergantian metode bayar (
 | `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` | Waktu status berubah |
 
 #### 10. `refunds`
-Klaim dan penyelesaian pengembalian dana pasca-bayar (maksimal 1 klaim per order).
+Tabel historis dari migrasi 004. Aplikasi tidak menyediakan pengajuan atau penyelesaian refund. Pertahankan data lama dan simpan kunci enkripsi historis secara terpisah jika masih diperlukan.
 
 | Kolom | Tipe Data | Constraint | Keterangan |
 | :--- | :--- | :--- | :--- |
@@ -486,6 +486,13 @@ Daftar hitam nomor WA / IP pemesan fiktif untuk proteksi order COD.
 
 ---
 
+### Perubahan skema setelah migrasi 005
+
+- **006** menjadikan lokasi belanja opsional untuk Titip Beli.
+- **007 dan 008** menambahkan `users.rating` dan `order_reviews`. Setiap pesanan memiliki maksimal satu penilaian dengan rating, ulasan opsional hingga 500 karakter, dan hasil analisis dalam JSONB.
+- **009** mencatat anggota tim di `order_members` dan mempertahankan penanggung jawab di `orders.mitra_id`. View `order_team` menyatukan tim. View `busy_mitra` menandai mitra yang ditugaskan, sedang bekerja, menunggu harga akhir, atau menunggu pembayaran COD.
+- **010** menyimpan berkas asli dan baris hasil impor di `analytics_datasets` untuk Analisis Bisnis. Nama berkas aktif harus unik tanpa membedakan huruf besar dan kecil. Analitik Website tetap menggunakan data pesanan aplikasi.
+
 ## 4. Index Wajib (Performa Query)
 
 - `idx_orders_nano_id` pada `orders(nano_id)` (pelacakan publik)
@@ -503,7 +510,7 @@ Daftar hitam nomor WA / IP pemesan fiktif untuk proteksi order COD.
 ## 5. Aturan Integritas & Keamanan Database
 
 1. **Integritas Fase (`UNIQUE (order_id, phase)`)**: Mencegah data awal Customer tertimpa saat Mitra mengajukan revisi lapangan.
-2. **Transaksi Atomik**: Operasi lintas tabel (`orders` + detail layanan, finalisasi harga + `payments`, konfirmasi COD + update `payments`, penyelesaian `refunds`) wajib berjalan dalam satu transaksi SQL.
+2. **Transaksi Atomik**: Operasi lintas tabel (`orders` + detail layanan, finalisasi harga + `payments`, konfirmasi COD + update `payments`) wajib berjalan dalam satu transaksi SQL.
 3. **Isolasi Akses Mitra**: Seluruh query mutasi Mitra wajib mengikat `WHERE id = $1 AND mitra_id = $2`.
-4. **Kerahasiaan Data**: Password memakai `bcrypt`, refresh token disimpan sebagai `token_hash`, nomor & nama rekening refund dienkripsi AES-256-GCM sebelum ditulis ke DB.
+4. **Kerahasiaan Data**: Password memakai `bcrypt`, refresh token disimpan sebagai `token_hash`.
 5. **Kebijakan Seed & Uji Coba**: Seluruh data uji coba dan seed wajib menggunakan data dummy (dilarang memasukkan data pribadi nyata pelanggan tanpa izin).

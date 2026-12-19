@@ -10,7 +10,6 @@ process.env.JWT_REFRESH_SECRET = 'test_refresh_secret_minimum_32_characters_long
 process.env.PAYMENT_MOCK_ENABLED = 'true';
 process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-xxxx';
 process.env.MIDTRANS_SIGNATURE_SECRET_KEY = 'test-signature-secret';
-process.env.REFUND_ENCRYPTION_KEY = 'a'.repeat(64);
 
 const { default: app } = await import('../src/app.js');
 const { default: userService } = await import('../src/services/user.service.js');
@@ -720,19 +719,15 @@ test('Filter Admin diterapkan sebelum pembagian halaman dan sesuai ringkasan', a
     assert.equal(response.status, 200);
     return response.body.data;
   };
-  for (const status of ['REFUNDED', 'IN_PROGRESS', 'REFUND_REQUESTED', 'COMPLETED', 'PAYMENT_CONFIRMED']) {
+  for (const status of ['IN_PROGRESS', 'COMPLETED', 'PAYMENT_CONFIRMED']) {
     await orderRepo.insertOrder({ status });
   }
   const stats = await get('/admin/stats');
   const active = await get('/admin/orders?status=ACTIVE');
   assert.equal(active.orders.length, stats.active);
   assert.ok(active.orders.every((order) => ['CONFIRMED', 'PAYMENT_CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS'].includes(order.status)));
-  const refunds = await get('/admin/orders?status=REFUND');
-  assert.equal(refunds.orders.length, stats.refund);
-  assert.ok(refunds.orders.some((order) => order.status === 'REFUNDED'));
-  assert.ok(refunds.orders.some((order) => order.status === 'REFUND_REQUESTED'));
-  const page = await get('/admin/orders?status=REFUND&limit=1&offset=1');
-  assert.deepEqual(page.orders, refunds.orders.slice(1, 2));
+  const page = await get('/admin/orders?status=ACTIVE&limit=1&offset=1');
+  assert.deepEqual(page.orders, active.orders.slice(1, 2));
 });
 
 test('Kontak publik hanya memberikan nomor WhatsApp Admin resmi yang aktif', async () => {
@@ -803,10 +798,10 @@ test('Pickup dengan helper: penugasan tim, harga admin, satu ulasan untuk kedua 
 test('Nama orang hanya menerima huruf dan spasi, username tetap alfanumerik', async () => {
   const { personName } = await import('../src/validators/personName.js');
   const { createUserSchema } = await import('../src/validators/user.validator.js');
-  const { createOrderSchema } = await import('../src/schemas/order.schema.js');
+  const { createCustomerOrderSchema } = await import('../src/validators/order.validator.js');
   for (const input of ['Siti2', 'Ayu\u{1F600}', 'Budi!', 'A.B', 'A-B', "O'Neil", 'A\u200BB', 'A\tB', 'A\u3164B', '  ', 'A', 'B'.repeat(101), null, 123]) {
     assert.ok(personName.required().validate(input).error);
-    assert.ok(createOrderSchema.extract('customer_name').validate(input).error);
+    assert.ok(createCustomerOrderSchema.extract('customer_name').validate(input).error);
   }
   assert.equal(personName.validate('  Jose\u0301   Putra ').value, 'Jos\u00e9 Putra');
   assert.ifError(personName.validate('Ab').error);
@@ -814,15 +809,11 @@ test('Nama orang hanya menerima huruf dan spasi, username tetap alfanumerik', as
   assert.ifError(createUserSchema.extract('username').validate('mitra01').error);
 });
 
-test('API menolak nama tidak valid pada pesanan, akun, penugasan dan refund', async () => {
+test('API menolak nama tidak valid pada pesanan dan akun', async () => {
   for (const [path, field, method = 'POST'] of [
     ['/orders', 'customer_name'],
     ['/admin/orders/manual', 'customer_name'],
     ['/admin/users', 'name'],
-    ['/admin/orders', 'customer_name'],
-    ['/admin/orders/tes/approve', 'assigned_mitra_name', 'PATCH'],
-    ['/admin/orders/tes/status', 'assigned_mitra_name', 'PATCH'],
-    ['/orders/tes/refund-request', 'account_holder_name'],
   ]) {
     const result = await api(path, {
       method,
@@ -831,5 +822,16 @@ test('API menolak nama tidak valid pada pesanan, akun, penugasan dan refund', as
     });
     assert.equal(result.status, 400, path);
     assert.ok(result.body.errors?.some((e) => e.field === field && e.message.includes('huruf dan spasi')), path);
+  }
+});
+
+test('Rute pengajuan dan pemrosesan refund sudah tidak tersedia', async () => {
+  for (const [method, path] of [
+    ['POST', '/orders/ds_demo/refund-request'],
+    ['GET', '/admin/refunds'],
+    ['PATCH', '/admin/refunds/123/complete'],
+  ]) {
+    const response = await api(path, { method, token: adminToken });
+    assert.equal(response.status, 404, path);
   }
 });

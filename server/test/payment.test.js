@@ -6,7 +6,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import { generateDynamicQRIS, verifyMidtransSignature } from '../src/adapters/midtrans.adapter.js';
-import { insertOrder, findByNanoId } from '../src/models/order.model.js';
 
 test('Midtrans adapter mengenerate QRIS dinamis 15 menit', async () => {
   const mockOrder = {

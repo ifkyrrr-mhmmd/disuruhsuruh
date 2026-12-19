@@ -20,11 +20,9 @@ const needsCleaningQuote = (order, details) => cleaningRequiresSurvey({
 }) || (isCleaningService(order.service_type) && order.status === 'AWAITING_FINAL_PRICE' && !order.mitra_predicted_price);
 
 const activeStatuses = ['CONFIRMED', 'PAYMENT_CONFIRMED', 'MITRA_ASSIGNED', 'IN_PROGRESS'];
-const refundStatuses = ['REFUND_REQUESTED', 'REFUNDED'];
 
 export const listAdminOrders = async ({ status, ...filters } = {}) => {
   if (status === 'ACTIVE') status = activeStatuses;
-  if (status === 'REFUND') status = refundStatuses;
   const orders = await orderRepo.listOrders({ ...filters, status });
   const completedIds = orders.filter((o) => o.status === 'COMPLETED').map((o) => o.id);
   const reviews = await getReviewSummaries(completedIds);
@@ -375,9 +373,7 @@ export const getAdminStats = async () => {
     awaiting_final_price: all.filter((o) => o.status === 'AWAITING_FINAL_PRICE').length,
     awaiting_payment: all.filter((o) => o.status === 'AWAITING_PAYMENT').length,
     active: all.filter((o) => activeStatuses.includes(o.status)).length,
-    refund: all.filter((o) => refundStatuses.includes(o.status)).length,
     completed: all.filter((o) => o.status === 'COMPLETED').length,
-    refund_requested: all.filter((o) => o.status === 'REFUND_REQUESTED').length,
     revenue_idr: all
       .filter((o) => o.payment_status === 'PAID')
       .reduce((acc, o) => acc + (Number(o.final_price) || 0), 0),

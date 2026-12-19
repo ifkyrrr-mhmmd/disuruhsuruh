@@ -148,7 +148,6 @@ export default function AdminDashboardPage() {
     { id: 'ACTIVE', label: 'Aktif', count: stats?.active },
     { id: 'AWAITING_PAYMENT', label: 'Menunggu Bayar', count: stats?.awaiting_payment },
     { id: 'COMPLETED', label: 'Selesai', count: stats?.completed },
-    { id: 'REFUND', label: 'Refund', count: stats?.refund },
   ];
   const filterLabel = ({ label, count }) => (count == null ? label : `${label} (${count})`);
 
